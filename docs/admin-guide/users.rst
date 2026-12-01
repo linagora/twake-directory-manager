@@ -224,8 +224,11 @@ If the user no longer knows the password, reset it too (see
 :ref:`reset-password`).
 
 An account locked by an administrator or by a provisioning tool, rather than
-after failed sign-ins, shows :guilabel:`Locked` with no time and no
-:guilabel:`Unlock`: it is lifted where it was set.
+after failed sign-ins, shows :guilabel:`Locked` and says so, with the time of
+the lock when it has one, but no :guilabel:`Unlock`: it is lifted where it
+was set. The directory does not record who locked an account; the console
+takes a lock for one after failed sign-ins when the account still holds
+failed sign-ins.
 
 Deleting an account
 -------------------

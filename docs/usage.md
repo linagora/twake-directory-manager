@@ -174,8 +174,8 @@ definition — see [flat-generic](https://github.com/linagora/ldap-rest/blob/mas
   an account after failed sign-ins (`pwdLockout` in its password policy), the
   card shows _Locked_ and since when, and offers _Unlock_ to whoever may
   change the account: a local administrator for the accounts of their
-  organizations. A lock with no date, set by an administrator or by SCIM
-  (`active: false`), is shown without _Unlock_. Unlocking needs ldap-rest
+  organizations. A lock held with no failed sign-in, set by an administrator
+  or by SCIM (`active: false`), is shown as theirs, without _Unlock_. Unlocking needs ldap-rest
   2.6.2: before it, the directory refuses the change.
 - **The page size is remembered**, along with the chosen language.
 - **A group may open its members to other organizations.** When
