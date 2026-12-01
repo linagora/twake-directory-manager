@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.19.0 (2026-12-01)
+
+Built on ldap-rest 2.6.2.
+
+### Features
+
+- An account the directory locked after failed sign-ins shows _Locked_ on
+  its card, with the time of the lock, and _Unlock_ for the administrators
+  who may change it, local administrators included. A lock set by an
+  administrator or by provisioning (SCIM's `active: false`) is shown as
+  theirs, without _Unlock_ (#400)
+- `DM_CONSOLE_PASSWORD_RULES` says what the password policy asks, by
+  language, under the password fields (_Reset password_, a new account) and
+  in place of the directory's English refusal of a weak password, a CSV
+  import's line included. Without it, that refusal says, translated, that the
+  password does not meet the policy (#402)
+
+### Bug Fixes
+
+- From ldap-rest 2.6.2: unlocking an account works; the directory refused
+  every unlock before
+  ([linagora/ldap-rest#802](https://github.com/linagora/ldap-rest/pull/802))
+
+### Deprecations
+
+- `ConsoleApiClient.appList` and `ConsoleApiClient.fullNameFormat`, for a
+  page that builds the exported client itself: read
+  `ConsoleApiClient.settings.appList` and `.fullNameFormat`. Both go in
+  0.20.0
+
 ## v0.18.0 (2026-11-28)
 
 Built on ldap-rest 2.6.1.
