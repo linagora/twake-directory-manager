@@ -49,7 +49,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     │                           kept by the console, for where each list was left
     ├── actions/
     │   ├── passwords.ts        Reset password, the first password of an account created
-    │   │                       without one, the generated password shown once
+    │   │                       without one, the generated password shown once; Unlock
     │   ├── state.ts            an account's state from its card, and Change state… on a selection
     │   ├── transit.ts          Claim… into one of the caller's organizations, and Hand over,
     │   │                       the groups the caller writes offered to leave
@@ -67,11 +67,14 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   ├── AttachedTables.ts   the people and groups of an organization
     │   ├── GroupPicker.ts      "Add to a group…" and "Add members…"
     │   └── PasswordPolicies.ts the policies table and form
-    ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint, the error
-    │                           model, compatibility with older ldap-rest answers
+    ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint but the password
+    │                           policy's, the error model, compatibility with older
+    │                           ldap-rest answers
     ├── api/consoleSettings.ts  what the deployment decided about the console:
     │                           full names, applications, password rules, hidden
     │                           attributes
+    ├── api/passwordPolicy.ts   the password policy's routes: the policies, and an
+    │                           account's lock read and lifted by DN
     ├── api/mailDomains.ts      the mail domains a form offers, to an address
     │                           and to an organization's links
         ├── importer.ts, csv.ts     reading a CSV file and resolving its values
@@ -252,7 +255,7 @@ report)`; `DirectoryConsole.report` shows _Something went wrong: …_, logs
   for the same account, without a password — and offered back once signed in
   again, never replayed.
 - **The supported ldap-rest range is declared.** `package.json` says it
-  (`ldapRest.min` to `ldapRest.tested`, 2.1.0 and 2.6.1 today); `npm run lint`
+  (`ldapRest.min` to `ldapRest.tested`, 2.1.0 and 2.6.2 today); `npm run lint`
   runs `scripts/check-compat.mjs`, which holds the `Dockerfile` to the tested
   version and refuses a `compat(ldap-rest<X.Y.Z)` fallback once the floor
   passes it, until it is removed (a rule for fallbacks added from now on: none

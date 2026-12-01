@@ -1,14 +1,15 @@
 /**
  * Passwords: the reset of an account's, and the first one of an account
  * created without one, a generated password shown once in the panel that
- * asked for it (#220).
+ * asked for it (#220); and the lock the directory puts on an account after
+ * failed sign-ins, lifted.
  *
  * @module twake-directory-manager/actions/passwords
  */
 
 import { roleAttribute } from '../api/ConsoleApiClient';
 import type { ConsoleContext } from '../console/context';
-import { passwordRefusal, resolveText } from '../format';
+import { explainRefusal, passwordRefusal, resolveText } from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
 import type { EntityDescriptor } from '../types';
@@ -146,6 +147,38 @@ export class PasswordActions {
         );
       });
     });
+  }
+
+  /**
+   * Lift the directory's lock on an account, from its card, then draw the
+   * card again: the lock read anew, gone or, when refused, still there. The
+   * focus goes back to Unlock, still offered after a refusal, else to Edit.
+   *
+   * @param entity the account's entity
+   * @param dn the account, by DN (see `AccountLocks`)
+   * @param name the account, as its card names it
+   */
+  async unlock(
+    entity: EntityDescriptor,
+    dn: string,
+    name: string
+  ): Promise<void> {
+    const { ctx } = this;
+    try {
+      await ctx.api.passwordPolicy.locks?.unlock(dn);
+      ctx.toast(ctx.t('lock.unlocked', { name }));
+    } catch (err) {
+      ctx.toast(
+        explainRefusal(err, entity.schema, ctx.translator(), name).message,
+        true
+      );
+    }
+    await ctx.refresh();
+    const main = ctx.main();
+    (
+      main?.querySelector<HTMLElement>('[data-unlock]') ??
+      main?.querySelector<HTMLElement>('[data-edit]')
+    )?.focus();
   }
 
   /**

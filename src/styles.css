@@ -13,6 +13,8 @@
   --dc-accent-soft: rgb(11 99 214 / 10%);
   --dc-danger: #c4232f;
   --dc-danger-soft: rgb(196 35 47 / 9%);
+  /* Text on --dc-danger-soft: darker than --dc-danger, for 4.5:1 there */
+  --dc-danger-ink: #8a1820;
   --dc-ink: #1d1d1f;
   /* Dark enough for 4.5:1 on the tinted grounds the text sits on too — a
      hovered row, an accent chip, the import's drop zone — not only on white:
@@ -546,6 +548,11 @@
   color: var(--dc-accent-dark);
 }
 
+.dc-tag-locked {
+  color: var(--dc-danger-ink);
+  background: var(--dc-danger-soft);
+}
+
 /* An account's state when it is an exception, caught by a scan down the
    Status column: its text stays, so the colour is never the only cue. */
 .dc-state {
@@ -570,7 +577,7 @@
 }
 
 .dc-state-toDelete {
-  --dc-state-ink: #8a1820;
+  --dc-state-ink: var(--dc-danger-ink);
   --dc-state-ground: var(--dc-danger-soft);
 }
 
@@ -2639,6 +2646,7 @@ textarea.dc-policy-text {
     --dc-accent-soft: rgb(75 157 255 / 15%);
     --dc-danger: #ff6961;
     --dc-danger-soft: rgb(255 105 97 / 14%);
+    --dc-danger-ink: #ffa39e;
     --dc-shadow: none;
     --dc-shadow-raised: 0 16px 48px rgb(0 0 0 / 55%);
   }
@@ -2657,10 +2665,6 @@ textarea.dc-policy-text {
   .dc-state-noAccess {
     --dc-state-ink: #ffd27a;
     --dc-state-ground: rgb(255 179 0 / 16%);
-  }
-
-  .dc-state-toDelete {
-    --dc-state-ink: #ffa39e;
   }
 
   .dc-nav-list > li:nth-child(5n + 1) .dc-nav-icon {
@@ -2747,6 +2751,7 @@ textarea.dc-policy-text {
   --dc-accent-soft: #e8eefa;
   --dc-danger: #a3001b;
   --dc-danger-soft: #fbe6ea;
+  --dc-danger-ink: #8a1820;
   --dc-focus: 0 0 0 2px #ffffff, 0 0 0 5px #000000;
   --dc-focus-inset: inset 0 0 0 3px #000000, inset 0 0 0 5px #ffffff;
 }

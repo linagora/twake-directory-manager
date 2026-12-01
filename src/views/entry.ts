@@ -76,9 +76,15 @@ export class EntryView {
       .querySelector('[data-back]')
       ?.addEventListener('click', () => ctx.go(entity.key));
 
-    const [named, relations] = await Promise.all([
+    // Read for an account only, and without holding the card: a server that
+    // fails to tell leaves it drawn as if unlocked.
+    const dn = entry.dn ? String(entry.dn) : undefined;
+    const [named, relations, lock] = await Promise.all([
       naming,
       ctx.relations(entity, entry),
+      entity.password && dn
+        ? ctx.api.passwordPolicy.locks?.read(dn).catch(() => undefined)
+        : undefined,
     ]);
     if (!ctx.current(generation)) return;
     const rights = ctx.rights();
@@ -163,6 +169,16 @@ export class EntryView {
           ctx.report
         );
       },
+      lock,
+      onUnlock:
+        canWrite && dn && ctx.api.passwordPolicy.locks?.unlocks
+          ? (): void =>
+              background(
+                () => ctx.unlockAccount(entity, dn, detail.heading()),
+                'unlock',
+                ctx.report
+              )
+          : undefined,
       onResetPassword: (): void => {
         background(
           () => ctx.resetPassword(entity, id),

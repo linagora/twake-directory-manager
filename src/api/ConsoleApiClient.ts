@@ -49,6 +49,7 @@ import {
   withinDn,
 } from '../format';
 import { readGroupEntries } from './groupEntries';
+import { PasswordPolicyRoutes } from './passwordPolicy';
 import { mailDomainLookup, type MailDomains } from './mailDomains';
 
 export type { MailDomains } from './mailDomains';
@@ -95,7 +96,7 @@ interface ConfigResponse {
     /** ldap-rest's `twake/james` */
     james?: { teamMailboxAnyDomain?: boolean };
     /** ldap-rest's `core/ldap/passwordPolicy`, which manages policies from 0.21.0 */
-    ldapPasswordPolicy?: { endpoints?: { listPolicies?: string } };
+    ldapPasswordPolicy?: { endpoints?: Record<string, string | undefined> };
   };
 }
 
@@ -401,8 +402,10 @@ export class ConsoleApiClient {
   get fullNameFormat(): string | undefined {
     return this.settings.fullNameFormat;
   }
-  /** Where the password policies are served, when they are */
-  private policiesPath?: string;
+  /** The password policies' routes, and the accounts' locks */
+  readonly passwordPolicy = new PasswordPolicyRoutes((path, init) =>
+    this.call(path, init)
+  );
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -475,7 +478,7 @@ export class ConsoleApiClient {
 
   /** Whether the server lets password policies be managed. */
   get servesPasswordPolicies(): boolean {
-    return !!this.policiesPath;
+    return !!this.passwordPolicy.policies;
   }
 
   /**
@@ -560,8 +563,7 @@ export class ConsoleApiClient {
             ),
           }
         : undefined;
-    this.policiesPath =
-      config.features.ldapPasswordPolicy?.endpoints?.listPolicies;
+    this.passwordPolicy.discover(config.features.ldapPasswordPolicy?.endpoints);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);
@@ -1070,7 +1072,7 @@ export class ConsoleApiClient {
   /** The password policies, sorted by name, and the attributes they take. */
   async passwordPolicies(): Promise<PasswordPolicies> {
     const { policies, attributes } = await this.call<PasswordPolicies>(
-      this.policyPath()
+      this.passwordPolicy.policy()
     );
     return { policies, attributes };
   }
@@ -1086,7 +1088,7 @@ export class ConsoleApiClient {
     cn: string,
     values: Record<string, unknown>
   ): Promise<PasswordPolicy> {
-    return this.call<PasswordPolicy>(this.policyPath(), {
+    return this.call<PasswordPolicy>(this.passwordPolicy.policy(), {
       method: 'POST',
       body: JSON.stringify({ ...values, cn }),
     });
@@ -1103,7 +1105,7 @@ export class ConsoleApiClient {
     cn: string,
     changes: Record<string, unknown>
   ): Promise<PasswordPolicy> {
-    return this.call<PasswordPolicy>(this.policyPath(cn), {
+    return this.call<PasswordPolicy>(this.passwordPolicy.policy(cn), {
       method: 'PATCH',
       body: JSON.stringify(changes),
     });
@@ -1111,15 +1113,7 @@ export class ConsoleApiClient {
 
   /** Delete a password policy. */
   async deletePasswordPolicy(cn: string): Promise<void> {
-    await this.call(this.policyPath(cn), { method: 'DELETE' });
-  }
-
-  private policyPath(cn?: string): string {
-    if (!this.policiesPath)
-      throw new Error('The server manages no password policy');
-    return cn === undefined
-      ? this.policiesPath
-      : `${this.policiesPath}/${encodeURIComponent(cn)}`;
+    await this.call(this.passwordPolicy.policy(cn), { method: 'DELETE' });
   }
 
   /**
