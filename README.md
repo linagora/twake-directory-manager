@@ -238,8 +238,9 @@ line of a CSV import, in the administrator's language:
 | `DM_CONSOLE_PASSWORD_RULES` | (none)  | `{"en": "At least 12 characters…", "mn": "…"}`, or one text |
 
 A language the object leaves out gets the English text, else the first one.
-A value that looks like JSON (`{`, `[` or `"` first) but is no object of
-texts says no rules, and the server warns of it in its log.
+A value that looks like JSON (`{`, `[` or `"` first) but is no object
+holding at least one text says no rules, and the server warns of it in its
+log; in an object, a value that is no text is left out.
 Without the variable, a refusal for the password's strength says only that
 the password policy refused it, in the administrator's language. The console
 cannot read the rules itself: an organization's administrators may not read

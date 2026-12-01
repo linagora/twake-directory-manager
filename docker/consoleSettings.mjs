@@ -71,15 +71,16 @@ export function passwordRules(value) {
   if (!/^[[{"]/.test(text)) return text;
   try {
     const texts = JSON.parse(text);
-    if (texts && typeof texts === 'object' && !Array.isArray(texts))
-      return Object.fromEntries(
-        Object.entries(texts).filter(([, said]) => typeof said === 'string')
-      );
+    const said =
+      texts && typeof texts === 'object' && !Array.isArray(texts)
+        ? Object.entries(texts).filter(([, words]) => typeof words === 'string')
+        : [];
+    if (said.length) return Object.fromEntries(said);
   } catch {
-    // Said below, as for JSON that is no object.
+    // Said below, as for JSON that holds no text.
   }
   console.warn(
-    'DM_CONSOLE_PASSWORD_RULES is not a JSON object of texts: no rules said'
+    'DM_CONSOLE_PASSWORD_RULES is no JSON object holding a text: no rules said'
   );
   return '';
 }

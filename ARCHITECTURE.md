@@ -294,7 +294,8 @@ refinements aside. Entity and attribute names are **not** translated here: they 
   `test/components/`, one file per module, and `test/console/` for the
   console's own behaviours (helpers, organizations, the panel and the toast,
   the shell and the overview, the group picker's keyboard), `test/views/` and
-  `test/actions/` for the views and actions moved out of it. A DOM
+  `test/actions/` for the views and actions moved out of it, and
+  `test/docker/` for the image's plugins (`docker/*.mjs`), outside `src/`. A DOM
   (happy-dom, `test/support/dom.ts`) is registered before any test, and
   nothing reaches the network: the API is `nock`, with no connection allowed
   otherwise. A console test mounts one into the page with `mountConsole`
