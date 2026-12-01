@@ -672,6 +672,8 @@ describe('views/entry', () => {
                 dn: aliceDn,
                 isLocked: still,
                 lockedAt: still ? lockedAt : null,
+                // The failures that locked her, cleared with the lock
+                failureCount: still ? 3 : 0,
               },
             ];
           });
@@ -781,14 +783,43 @@ describe('views/entry', () => {
         account: alice,
         answers: server => {
           server.get('/api/v1/config').reply(200, served);
-          server
-            .get(at(statusPath))
-            .reply(200, { dn: aliceDn, isLocked: true, lockedAt });
+          server.get(at(statusPath)).reply(200, {
+            dn: aliceDn,
+            isLocked: true,
+            lockedAt,
+            failureCount: 3,
+          });
         },
       });
       expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
         null
       );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should leave a dated lock with no failure to whoever set it', async () => {
+      // A date written by hand, or by SCIM with --scim-user-lock-value: the
+      // directory keeps no trace of who locked, and a lock it set follows
+      // failures, which stay while it lasts.
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server.get(at(statusPath)).reply(200, {
+            dn: aliceDn,
+            isLocked: true,
+            lockedAt,
+            failureCount: 0,
+          });
+        },
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      const notice =
+        root.querySelector('[data-main] [data-lock-notice]')?.textContent ?? '';
+      expect(notice).to.include('Locked on').and.include('2026');
+      expect(notice).to.include('not by failed sign-ins');
       expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
     });
 

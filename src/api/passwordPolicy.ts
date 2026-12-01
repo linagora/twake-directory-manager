@@ -15,7 +15,21 @@ export interface AccountLock {
    * (`000001010000Z`) an administrator or SCIM sets, which carries no date
    */
   lockedAt: string | null;
+  /** Failed sign-ins the directory still holds (`pwdFailureTime`) */
+  failures: number;
 }
+
+/**
+ * Whether the directory set the lock itself, after failed sign-ins. It keeps
+ * no trace of who set a lock: one it set follows failures, which stay on the
+ * account while it is locked, so a lock held with none was written by an
+ * administrator or a provisioning tool — the "locked forever" marker
+ * `000001010000Z`, which carries no date, or a date some tool chose.
+ *
+ * @param lock the account's, if read
+ */
+export const lockedByFailures = (lock?: AccountLock): boolean =>
+  !!lock?.locked && !!lock.lockedAt && lock.failures > 0;
 
 /** A request through the client, rejecting with the answer's `status`. */
 type Call = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -41,8 +55,13 @@ export class AccountLocks {
     const status = await this.call<{
       isLocked?: boolean;
       lockedAt?: string | null;
+      failureCount?: number;
     }>(this.path(this.paths.status, dn));
-    return { locked: !!status.isLocked, lockedAt: status.lockedAt ?? null };
+    return {
+      locked: !!status.isLocked,
+      lockedAt: status.lockedAt ?? null,
+      failures: status.failureCount ?? 0,
+    };
   }
 
   /** Whether the server lifts a lock. */

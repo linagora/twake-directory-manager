@@ -28,7 +28,7 @@ import {
   resolveText,
   stateMarkup,
 } from '../format';
-import type { AccountLock } from '../api/passwordPolicy';
+import { lockedByFailures, type AccountLock } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
 import type { Translator } from '../i18n';
@@ -323,9 +323,7 @@ export class EntityDetail {
       canWrite && entity.password
         ? button('data-password', 'password.title')
         : '',
-      this.options.lock?.locked &&
-      this.options.lock.lockedAt &&
-      this.options.onUnlock
+      lockedByFailures(this.options.lock) && this.options.onUnlock
         ? button('data-unlock', 'lock.unlock')
         : '',
       this.statusMarkup(),
@@ -573,26 +571,31 @@ export class EntityDetail {
   }
 
   /**
-   * Why the account cannot sign in although its state says it may. The
-   * directory dates a lock after failed sign-ins: said with the time, a lock
-   * being a matter of minutes as often as of days, and Unlock offered. A
-   * lock with no date is the "locked forever" marker an administrator or
-   * SCIM (`active: false`) sets: Unlock would undo a deactivation, so it is
-   * left to whoever set it.
+   * What the card says of the account's lock, under its name. One the
+   * directory set after failed sign-ins (see `lockedByFailures`) is said
+   * with its time, a lock being a matter of minutes as often as of days, and
+   * Unlock is offered. Any other is an administrator's or a provisioning
+   * tool's — SCIM's `active: false`, a deactivation by hand: Unlock would
+   * undo it, so it is left to whoever set it, said with its time when it
+   * has one.
    */
   private lockMarkup(): SafeHtml {
     const { lock, translator } = this.options;
     if (!lock?.locked) return html``;
     const at = lock.lockedAt ? new Date(lock.lockedAt) : undefined;
-    return html`<p class="dc-muted dc-detail-notice" data-lock-notice>${
+    const date =
       at && !Number.isNaN(at.getTime())
-        ? translator.t('lock.since', {
-            date: new Intl.DateTimeFormat(translator.language, {
-              dateStyle: 'long',
-              timeStyle: 'short',
-            }).format(at),
-          })
-        : translator.t('lock.administrative')
+        ? new Intl.DateTimeFormat(translator.language, {
+            dateStyle: 'long',
+            timeStyle: 'short',
+          }).format(at)
+        : undefined;
+    return html`<p class="dc-muted dc-detail-notice" data-lock-notice>${
+      !date
+        ? translator.t('lock.administrative')
+        : lockedByFailures(lock)
+          ? translator.t('lock.since', { date })
+          : translator.t('lock.administrativeSince', { date })
     }</p>`;
   }
 

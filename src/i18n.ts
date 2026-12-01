@@ -332,6 +332,8 @@ const en: Catalogue = {
   'lock.since': 'Locked on {date}, after too many failed sign-ins.',
   'lock.administrative':
     'Locked by an administrator or a provisioning tool, not by failed sign-ins: it is lifted where it was set.',
+  'lock.administrativeSince':
+    'Locked on {date} by an administrator or a provisioning tool, not by failed sign-ins: it is lifted where it was set.',
   'lock.unlock': 'Unlock',
   'lock.unlocked': '{name} is unlocked and can sign in again.',
 
@@ -859,6 +861,8 @@ const fr: Catalogue = {
   'lock.since': 'Verrouillé le {date}, après trop d’échecs de connexion.',
   'lock.administrative':
     'Verrouillé par un administrateur ou un outil de provisionnement, pas après des échecs de connexion : il se lève là où il a été posé.',
+  'lock.administrativeSince':
+    'Verrouillé le {date} par un administrateur ou un outil de provisionnement, pas après des échecs de connexion : il se lève là où il a été posé.',
   'lock.unlock': 'Déverrouiller',
   'lock.unlocked':
     'Le compte de {name} est déverrouillé : la connexion est de nouveau possible.',
@@ -1341,6 +1345,8 @@ const mn: Catalogue = {
   'lock.since': 'Олон удаа амжилтгүй нэвтэрсэн тул түгжигдсэн ({date}).',
   'lock.administrative':
     'Администратор эсвэл бүртгэлийн хэрэгсэл түгжсэн, амжилтгүй нэвтрэлтээс болоогүй: түгжсэн газраа тайлна.',
+  'lock.administrativeSince':
+    'Администратор эсвэл бүртгэлийн хэрэгсэл түгжсэн ({date}), амжилтгүй нэвтрэлтээс болоогүй: түгжсэн газраа тайлна.',
   'lock.unlock': 'Түгжээ тайлах',
   'lock.unlocked': '{name}-ийн түгжээг тайлсан, дахин нэвтрэх боломжтой.',
 
