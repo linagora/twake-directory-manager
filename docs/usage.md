@@ -96,6 +96,7 @@ _Exported pieces_), which escapes it.
 | `core/ldap/groups`           | Same, for groups                                   |
 | `core/ldap/organizations`    | The tree, with `--organization-schema` set         |
 | `core/ldap/accountLifecycle` | The state and password actions on an account       |
+| `core/ldap/passwordPolicy`   | The policies page, and an account's lock           |
 | `core/auth/authzScope`       | The scope banner, and which actions to offer       |
 
 Only `core/configApi` and one entity plugin are required; the rest add
@@ -169,6 +170,14 @@ definition — see [flat-generic](https://github.com/linagora/ldap-rest/blob/mas
   client; a proxy giving up on a slow search (`502`, `504`) is read the same
   way, hedged. A failure of the server's own (`500`) says the list could not
   be loaded, with the cause the server names, if any.
+- **A locked account says so on its card.** When the directory has locked
+  an account after failed sign-ins (`pwdLockout` in its password policy), the
+  card shows _Locked_ and since when, and offers _Unlock_ to whoever may
+  change the account: a local administrator for the accounts of their
+  organizations. A lock held with no failed sign-in, set by an administrator
+  or by SCIM (`active: false`), is shown as an administrator's or a tool's,
+  without _Unlock_. Unlocking needs ldap-rest 2.6.2: before it, the directory
+  refuses the change.
 - **The page size is remembered**, along with the chosen language.
 - **A group may open its members to other organizations.** When
   `/v1/authz/scope` lists a group in `delegatedGroups`, the console offers its

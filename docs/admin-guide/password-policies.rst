@@ -42,7 +42,8 @@ fields are grouped:
        the directory checks passwords with (ppm, for instance), one per line.
    * - :guilabel:`Lockout`
      - Whether accounts are locked out, after how many failures, and for how
-       long.
+       long. A lock with no end lasts until an administrator lifts it (see
+       :ref:`unlock-account`).
    * - :guilabel:`Changes`
      - Whether a password must be changed after an administrator resets it,
        and whether users may change their own.

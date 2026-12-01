@@ -640,4 +640,235 @@ describe('views/entry', () => {
       expect(card(root)).to.include('No related entry');
     });
   });
+
+  describe('the lock the directory put on an account', () => {
+    const aliceDn = 'uid=alice,ou=users,dc=example,dc=com';
+    const statusPath = `/api/v1/users/${aliceDn}/password-status`;
+    const unlockPath = `/api/v1/users/${aliceDn}/unlock`;
+    const lockedAt = '2026-12-01T08:30:00.000Z';
+
+    /** Alice's card, her lock lifted by `unlock` as the server answers it. */
+    const locked = async (
+      unlock: { status: number; body: unknown } = {
+        status: 200,
+        body: { success: true, message: 'Account unlocked' },
+      },
+      scope?: Scope
+    ): Promise<Mounted & { unlocked: () => number; asked: string[] }> => {
+      let still = true;
+      let unlocks = 0;
+      // As sent, before nock's matching decodes them
+      const asked: string[] = [];
+      const mounted = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        ...(scope ? { scope } : {}),
+        answers: server => {
+          server.get(at(statusPath)).reply(uri => {
+            asked.push(uri);
+            return [
+              200,
+              {
+                dn: aliceDn,
+                isLocked: still,
+                lockedAt: still ? lockedAt : null,
+                // The failures that locked her, cleared with the lock
+                failureCount: still ? 3 : 0,
+              },
+            ];
+          });
+          server.post(at(unlockPath)).reply(uri => {
+            asked.push(uri);
+            unlocks += 1;
+            if (unlock.status === 200) still = false;
+            return [unlock.status, unlock.body];
+          });
+        },
+      });
+      await mounted.idle();
+      return { ...mounted, unlocked: () => unlocks, asked };
+    };
+
+    it('should say the account is locked, and since when', async () => {
+      const { root } = await locked();
+      expect(
+        root.querySelector('[data-main] [data-locked]')?.textContent
+      ).to.equal('Locked');
+      const notice =
+        root.querySelector('[data-main] [data-lock-notice]')?.textContent ?? '';
+      expect(notice).to.include('Locked on').and.include('2026');
+      expect(root.querySelector('[data-main] [data-unlock]')).to.not.equal(
+        null
+      );
+    });
+
+    it('should unlock it, say so, and draw the card unlocked', async () => {
+      const { root, idle, unlocked, asked } = await locked();
+      click(root, '[data-main] [data-unlock]');
+      // The card drawn again, its lock read anew
+      await until(
+        () =>
+          toast(root) !== '' &&
+          heading(root) === 'Alice Moreau' &&
+          !root.querySelector('[data-main] [data-locked]')
+      );
+      await idle();
+      expect(unlocked()).to.equal(1);
+      // By DN, encoded whole: the server reads an id holding `=` as a DN
+      const encoded = `/api/v1/users/${encodeURIComponent(aliceDn)}`;
+      expect(asked).to.include(`${encoded}/password-status`);
+      expect(asked).to.include(`${encoded}/unlock`);
+      expect(toast(root)).to.equal(
+        'Alice Moreau is unlocked and can sign in again.'
+      );
+      expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should say a refusal, and leave the account locked', async () => {
+      const { root, idle } = await locked({
+        status: 403,
+        body: { error: 'Forbidden' },
+      });
+      click(root, '[data-main] [data-unlock]');
+      await until(
+        () =>
+          toast(root) !== '' &&
+          !!root.querySelector('[data-main] [data-unlock]:not([disabled])')
+      );
+      await idle();
+      expect(toast(root)).to.equal('The server refused: Forbidden');
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      const unlock = root.querySelector<HTMLButtonElement>(
+        '[data-main] [data-unlock]'
+      );
+      expect(unlock?.disabled).to.equal(false);
+      // Back on Unlock, drawn after Edit
+      expect(document.activeElement).to.equal(unlock);
+    });
+
+    it('should offer no Unlock once the lock has run out', async () => {
+      // The directory keeps pwdAccountLockedTime until the next sign-in
+      // after its pwdLockoutDuration: dated, and no longer a lock.
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server
+            .get(at(statusPath))
+            .reply(200, { dn: aliceDn, isLocked: false, lockedAt });
+        },
+      });
+      expect(heading(root)).to.equal('Alice Moreau');
+      expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
+      expect(root.querySelector('[data-main] [data-lock-notice]')).to.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should show the lock of a server that lifts none, and offer no Unlock', async () => {
+      const served = JSON.parse(
+        readFileSync(join(__dirname, '..', 'fixtures', 'config.json'), 'utf8')
+      ) as {
+        features: {
+          ldapPasswordPolicy: { endpoints: Record<string, string> };
+        };
+      };
+      delete served.features.ldapPasswordPolicy.endpoints.unlockUser;
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server.get('/api/v1/config').reply(200, served);
+          server.get(at(statusPath)).reply(200, {
+            dn: aliceDn,
+            isLocked: true,
+            lockedAt,
+            failureCount: 3,
+          });
+        },
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should leave a dated lock with no failure to whoever set it', async () => {
+      // A date written by hand, or by SCIM with --scim-user-lock-value: the
+      // directory keeps no trace of who locked, and a lock it set follows
+      // failures, which stay while it lasts.
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server.get(at(statusPath)).reply(200, {
+            dn: aliceDn,
+            isLocked: true,
+            lockedAt,
+            failureCount: 0,
+          });
+        },
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      const notice =
+        root.querySelector('[data-main] [data-lock-notice]')?.textContent ?? '';
+      expect(notice).to.include('Locked on').and.include('2026');
+      expect(notice).to.include('not by failed sign-ins');
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should leave a lock with no date to whoever set it', async () => {
+      // The "locked forever" marker, set by SCIM's active: false or by hand:
+      // Unlock would undo a deactivation.
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server
+            .get(at(statusPath))
+            .reply(200, { dn: aliceDn, isLocked: true, lockedAt: null });
+        },
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(
+        root.querySelector('[data-main] [data-lock-notice]')?.textContent
+      ).to.include('not by failed sign-ins');
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should show the lock to a reader, but offer no Unlock', async () => {
+      const { root } = await locked(undefined, {
+        user: aliceDn,
+        unrestricted: false,
+        described: true,
+        branches: [{ dn: users, read: true, write: false }],
+        entities: [],
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should draw the card as unlocked when the server cannot tell', async () => {
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server.get(at(statusPath)).reply(500, { error: 'Internal error' });
+        },
+      });
+      expect(heading(root)).to.equal('Alice Moreau');
+      expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+  });
 });

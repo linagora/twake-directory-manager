@@ -328,6 +328,15 @@ const en: Catalogue = {
   'state.noAccess': 'No access',
   'state.toDelete': 'To delete',
 
+  'lock.badge': 'Locked',
+  'lock.since': 'Locked on {date}, after too many failed sign-ins.',
+  'lock.administrative':
+    'Locked by an administrator or a provisioning tool, not by failed sign-ins: it is lifted where it was set.',
+  'lock.administrativeSince':
+    'Locked on {date} by an administrator or a provisioning tool, not by failed sign-ins: it is lifted where it was set.',
+  'lock.unlock': 'Unlock',
+  'lock.unlocked': '{name} is unlocked and can sign in again.',
+
   'password.title': 'Reset password',
   'password.generateHint': 'Leave empty to generate a password',
   'password.choose': 'Set a password',
@@ -848,6 +857,16 @@ const fr: Catalogue = {
   'state.noAccess': 'Sans accès',
   'state.toDelete': 'À supprimer',
 
+  'lock.badge': 'Verrouillé',
+  'lock.since': 'Verrouillé le {date}, après trop d’échecs de connexion.',
+  'lock.administrative':
+    'Verrouillé par un administrateur ou un outil de provisionnement, pas après des échecs de connexion : il se lève là où il a été posé.',
+  'lock.administrativeSince':
+    'Verrouillé le {date} par un administrateur ou un outil de provisionnement, pas après des échecs de connexion : il se lève là où il a été posé.',
+  'lock.unlock': 'Déverrouiller',
+  'lock.unlocked':
+    'Le compte de {name} est déverrouillé : la connexion est de nouveau possible.',
+
   'password.title': 'Réinitialiser le mot de passe',
   'password.generateHint': 'Laissez vide pour générer un mot de passe',
   'password.choose': 'Définir un mot de passe',
@@ -1321,6 +1340,15 @@ const mn: Catalogue = {
   'state.disabled': 'Идэвхгүй',
   'state.noAccess': 'Хандах эрхгүй',
   'state.toDelete': 'Устгагдах',
+
+  'lock.badge': 'Түгжигдсэн',
+  'lock.since': 'Олон удаа амжилтгүй нэвтэрсэн тул түгжигдсэн ({date}).',
+  'lock.administrative':
+    'Администратор эсвэл бүртгэлийн хэрэгсэл түгжсэн, амжилтгүй нэвтрэлтээс болоогүй: түгжсэн газраа тайлна.',
+  'lock.administrativeSince':
+    'Администратор эсвэл бүртгэлийн хэрэгсэл түгжсэн ({date}), амжилтгүй нэвтрэлтээс болоогүй: түгжсэн газраа тайлна.',
+  'lock.unlock': 'Түгжээ тайлах',
+  'lock.unlocked': '{name}-ийн түгжээг тайлсан, дахин нэвтрэх боломжтой.',
 
   'password.title': 'Нууц үг дахин тохируулах',
   'password.generateHint': 'Нууц үг үүсгэхийн тулд талбарыг хоосон орхино уу',

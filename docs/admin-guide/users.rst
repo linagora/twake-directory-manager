@@ -202,6 +202,34 @@ without having clicked :guilabel:`Copy` first asks
 :guilabel:`Close` or :guilabel:`Back`. A typed password ends with the message
 :guilabel:`Password changed` instead.
 
+.. _unlock-account:
+
+Unlocking an account
+--------------------
+
+When the password policy locks accounts out (see :doc:`password-policies`),
+an account locked after too many failed sign-ins shows :guilabel:`Locked`
+beside its name, and the time of the lock under it. The user cannot sign in,
+even with the right password, until the lock ends or is lifted.
+
+#. On the account’s card, click :guilabel:`Unlock`.
+
+The message :guilabel:`<name> is unlocked and can sign in again.` confirms
+it, and the card no longer shows the lock. :guilabel:`Unlock` is offered
+wherever :guilabel:`Edit` is; the server lifts the lock only for the
+administrators of the account's organization, and of the organizations above
+it.
+
+If the user no longer knows the password, reset it too (see
+:ref:`reset-password`).
+
+An account locked by an administrator or by a provisioning tool, rather than
+after failed sign-ins, shows :guilabel:`Locked` and says so, with the time of
+the lock when it has one, but no :guilabel:`Unlock`: it is lifted where it
+was set. The directory does not record who locked an account; the console
+takes a lock for one after failed sign-ins when the account still holds
+failed sign-ins.
+
 Deleting an account
 -------------------
 
