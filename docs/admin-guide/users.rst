@@ -222,6 +222,10 @@ and of the organizations above it.
 If the user no longer knows the password, reset it too (see
 :ref:`reset-password`).
 
+An account locked by an administrator or by a provisioning tool, rather than
+after failed sign-ins, shows :guilabel:`Locked` with no time and no
+:guilabel:`Unlock`: it is lifted where it was set.
+
 Deleting an account
 -------------------
 

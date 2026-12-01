@@ -323,7 +323,7 @@ export class EntityDetail {
       canWrite && entity.password
         ? button('data-password', 'password.title')
         : '',
-      this.options.lock?.locked && this.options.onUnlock
+      this.options.lock?.lockedAt && this.options.onUnlock
         ? button('data-unlock', 'lock.unlock')
         : '',
       this.statusMarkup(),
@@ -571,9 +571,12 @@ export class EntityDetail {
   }
 
   /**
-   * Why the account cannot sign in although its state says it may: the
-   * directory locked it after failed sign-ins. Said with the time, a lock
-   * being a matter of minutes as often as of days.
+   * Why the account cannot sign in although its state says it may. The
+   * directory dates a lock after failed sign-ins: said with the time, a lock
+   * being a matter of minutes as often as of days, and Unlock offered. A
+   * lock with no date is the "locked forever" marker an administrator or
+   * SCIM (`active: false`) sets: Unlock would undo a deactivation, so it is
+   * left to whoever set it.
    */
   private lockMarkup(): SafeHtml {
     const { lock, translator } = this.options;
@@ -587,7 +590,7 @@ export class EntityDetail {
               timeStyle: 'short',
             }).format(at),
           })
-        : translator.t('lock.locked')
+        : translator.t('lock.administrative')
     }</p>`;
   }
 

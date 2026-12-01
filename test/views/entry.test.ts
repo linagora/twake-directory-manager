@@ -735,6 +735,27 @@ describe('views/entry', () => {
       ).to.equal(false);
     });
 
+    it('should leave a lock with no date to whoever set it', async () => {
+      // The "locked forever" marker, set by SCIM's active: false or by hand:
+      // Unlock would undo a deactivation.
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server
+            .get(at(statusPath))
+            .reply(200, { dn: aliceDn, isLocked: true, lockedAt: null });
+        },
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(
+        root.querySelector('[data-main] [data-lock-notice]')?.textContent
+      ).to.include('not by failed sign-ins');
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
     it('should show the lock to a reader, but offer no Unlock', async () => {
       const { root } = await locked(undefined, {
         user: aliceDn,

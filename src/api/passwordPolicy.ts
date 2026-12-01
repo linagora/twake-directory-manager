@@ -10,7 +10,10 @@
 /** Whether the directory has locked an account, and since when. */
 export interface AccountLock {
   locked: boolean;
-  /** ISO-8601; null for a lock with no date, and for no lock */
+  /**
+   * ISO-8601; null for no lock, and for the "locked forever" marker
+   * (`000001010000Z`) an administrator or SCIM sets, which carries no date
+   */
   lockedAt: string | null;
 }
 

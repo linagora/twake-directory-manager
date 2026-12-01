@@ -6,7 +6,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-01, [Product] An account's lock is shown on its card and lifted from it
 
-- Decision: when the directory has locked an account after failed sign-ins (`pwdAccountLockedTime`, read through ldap-rest's `password-status`), its card shows a _Locked_ tag and the time of the lock, and offers _Unlock_ to whoever may change the account (`canWrite`, so a local administrator for the accounts of their organizations). Unlocking asks no confirmation. A server that cannot tell the lock leaves the card drawn as if unlocked.
+- Decision: when the directory has locked an account after failed sign-ins (`pwdAccountLockedTime`, read through ldap-rest's `password-status`), its card shows a _Locked_ tag and the time of the lock, and offers _Unlock_ to whoever may change the account (`canWrite`, so a local administrator for the accounts of their organizations). Unlocking asks no confirmation. A lock with no date, the "locked forever" marker `000001010000Z` that an administrator or SCIM (`active: false`) sets, is shown as an administrative lock with no _Unlock_: lifting it would undo a deactivation. A server that cannot tell the lock leaves the card drawn as if unlocked.
 - Decided by: Xavier Guimard, at the request of the email.gov.mn deployment (local administrators must unlock their users), 2026-12-01; agent (this PR) for the UI, to be confirmed by the designer.
-- Why: lifting the lock gives no new right and can be undone by failing again, and only the directory administrator could do it before.
+- Why: lifting a lock the directory set after failed sign-ins gives no new right and comes back with the next failures; only the directory administrator could lift it before.
 - Scope: desktop and mobile, an account's card.
