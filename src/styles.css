@@ -546,6 +546,11 @@
   color: var(--dc-accent-dark);
 }
 
+.dc-tag-locked {
+  color: #8a1820;
+  background: var(--dc-danger-soft);
+}
+
 /* An account's state when it is an exception, caught by a scan down the
    Status column: its text stays, so the colour is never the only cue. */
 .dc-state {
@@ -2661,6 +2666,10 @@ textarea.dc-policy-text {
 
   .dc-state-toDelete {
     --dc-state-ink: #ffa39e;
+  }
+
+  .dc-tag-locked {
+    color: #ffa39e;
   }
 
   .dc-nav-list > li:nth-child(5n + 1) .dc-nav-icon {

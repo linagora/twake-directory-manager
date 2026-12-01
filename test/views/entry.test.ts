@@ -640,4 +640,126 @@ describe('views/entry', () => {
       expect(card(root)).to.include('No related entry');
     });
   });
+
+  describe('the lock the directory put on an account', () => {
+    const aliceDn = 'uid=alice,ou=users,dc=example,dc=com';
+    const statusPath = `/api/v1/users/${aliceDn}/password-status`;
+    const unlockPath = `/api/v1/users/${aliceDn}/unlock`;
+    const lockedAt = '2026-12-01T08:30:00.000Z';
+
+    /** Alice's card, her lock lifted by `unlock` as the server answers it. */
+    const locked = async (
+      unlock: { status: number; body: unknown } = {
+        status: 200,
+        body: { success: true, message: 'Account unlocked' },
+      },
+      scope?: Scope
+    ): Promise<Mounted & { unlocked: () => number }> => {
+      let still = true;
+      let unlocks = 0;
+      const mounted = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        ...(scope ? { scope } : {}),
+        answers: server => {
+          server.get(at(statusPath)).reply(() => [
+            200,
+            {
+              dn: aliceDn,
+              isLocked: still,
+              lockedAt: still ? lockedAt : null,
+            },
+          ]);
+          server.post(at(unlockPath)).reply(() => {
+            unlocks += 1;
+            if (unlock.status === 200) still = false;
+            return [unlock.status, unlock.body];
+          });
+        },
+      });
+      await mounted.idle();
+      return { ...mounted, unlocked: () => unlocks };
+    };
+
+    it('should say the account is locked, and since when', async () => {
+      const { root } = await locked();
+      expect(
+        root.querySelector('[data-main] [data-locked]')?.textContent
+      ).to.equal('Locked');
+      const notice =
+        root.querySelector('[data-main] [data-lock-notice]')?.textContent ?? '';
+      expect(notice).to.include('Locked on').and.include('2026');
+      expect(root.querySelector('[data-main] [data-unlock]')).to.not.equal(
+        null
+      );
+    });
+
+    it('should unlock it, say so, and draw the card unlocked', async () => {
+      const { root, idle, unlocked } = await locked();
+      click(root, '[data-main] [data-unlock]');
+      // The card drawn again, its lock read anew
+      await until(
+        () =>
+          toast(root) !== '' &&
+          heading(root) === 'Alice Moreau' &&
+          !root.querySelector('[data-main] [data-locked]')
+      );
+      await idle();
+      expect(unlocked()).to.equal(1);
+      expect(toast(root)).to.equal(
+        'Alice Moreau is unlocked and can sign in again.'
+      );
+      expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should say a refusal, and leave the account locked', async () => {
+      const { root, idle } = await locked({
+        status: 403,
+        body: { error: 'Forbidden' },
+      });
+      click(root, '[data-main] [data-unlock]');
+      await until(
+        () =>
+          toast(root) !== '' &&
+          !!root.querySelector('[data-main] [data-unlock]:not([disabled])')
+      );
+      await idle();
+      expect(toast(root)).to.not.include('unlocked');
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(
+        root.querySelector<HTMLButtonElement>('[data-main] [data-unlock]')
+          ?.disabled
+      ).to.equal(false);
+    });
+
+    it('should show the lock to a reader, but offer no Unlock', async () => {
+      const { root } = await locked(undefined, {
+        user: aliceDn,
+        unrestricted: false,
+        described: true,
+        branches: [{ dn: users, read: true, write: false }],
+        entities: [],
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should draw the card as unlocked when the server cannot tell', async () => {
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server.get(at(statusPath)).reply(500, { error: 'Internal error' });
+        },
+      });
+      expect(heading(root)).to.equal('Alice Moreau');
+      expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+  });
 });

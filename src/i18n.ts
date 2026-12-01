@@ -328,6 +328,12 @@ const en: Catalogue = {
   'state.noAccess': 'No access',
   'state.toDelete': 'To delete',
 
+  'lock.badge': 'Locked',
+  'lock.since': 'Locked on {date}, after too many failed sign-ins.',
+  'lock.locked': 'Locked after too many failed sign-ins.',
+  'lock.unlock': 'Unlock',
+  'lock.unlocked': '{name} is unlocked and can sign in again.',
+
   'password.title': 'Reset password',
   'password.generateHint': 'Leave empty to generate a password',
   'password.choose': 'Set a password',
@@ -848,6 +854,12 @@ const fr: Catalogue = {
   'state.noAccess': 'Sans accès',
   'state.toDelete': 'À supprimer',
 
+  'lock.badge': 'Verrouillé',
+  'lock.since': 'Verrouillé le {date}, après trop d’échecs de connexion.',
+  'lock.locked': 'Verrouillé après trop d’échecs de connexion.',
+  'lock.unlock': 'Déverrouiller',
+  'lock.unlocked': '{name} est déverrouillé et peut de nouveau se connecter.',
+
   'password.title': 'Réinitialiser le mot de passe',
   'password.generateHint': 'Laissez vide pour générer un mot de passe',
   'password.choose': 'Définir un mot de passe',
@@ -1321,6 +1333,12 @@ const mn: Catalogue = {
   'state.disabled': 'Идэвхгүй',
   'state.noAccess': 'Хандах эрхгүй',
   'state.toDelete': 'Устгагдах',
+
+  'lock.badge': 'Түгжигдсэн',
+  'lock.since': 'Олон удаа амжилтгүй нэвтэрсэн тул {date}-нд түгжигдсэн.',
+  'lock.locked': 'Олон удаа амжилтгүй нэвтэрсэн тул түгжигдсэн.',
+  'lock.unlock': 'Түгжээ тайлах',
+  'lock.unlocked': '{name}-ийн түгжээг тайлсан, дахин нэвтрэх боломжтой.',
 
   'password.title': 'Нууц үг дахин тохируулах',
   'password.generateHint': 'Нууц үг үүсгэхийн тулд талбарыг хоосон орхино уу',

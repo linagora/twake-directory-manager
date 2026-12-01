@@ -73,6 +73,7 @@ describe('the contract with the ldap-rest tested', () => {
     );
     expect(organizations?.kind).to.equal('organization');
     expect(api.servesPasswordPolicies).to.equal(true);
+    expect(api.passwordPolicy.locks).to.not.equal(undefined);
     expect(api.logoutUrl).to.be.a('string');
   });
 

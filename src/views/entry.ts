@@ -7,7 +7,7 @@
 
 import { EntityDetail } from '../components/EntityDetail';
 import type { ConsoleContext } from '../console/context';
-import { readFailure } from '../format';
+import { explainRefusal, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
@@ -76,9 +76,15 @@ export class EntryView {
       .querySelector('[data-back]')
       ?.addEventListener('click', () => ctx.go(entity.key));
 
-    const [named, relations] = await Promise.all([
+    // Read for an account only, and without holding the card: a server that
+    // fails to tell leaves it drawn as if unlocked.
+    const dn = entry.dn ? String(entry.dn) : undefined;
+    const [named, relations, lock] = await Promise.all([
       naming,
       ctx.relations(entity, entry),
+      entity.password && dn
+        ? ctx.api.passwordPolicy.locks?.read(dn).catch(() => undefined)
+        : undefined,
     ]);
     if (!ctx.current(generation)) return;
     const rights = ctx.rights();
@@ -163,6 +169,16 @@ export class EntryView {
           ctx.report
         );
       },
+      lock,
+      onUnlock:
+        canWrite && dn && ctx.api.passwordPolicy.locks
+          ? (): void =>
+              background(
+                () => this.unlock(entity, dn, detail.heading()),
+                'unlock',
+                ctx.report
+              )
+          : undefined,
       onResetPassword: (): void => {
         background(
           () => ctx.resetPassword(entity, id),
@@ -204,5 +220,31 @@ export class EntryView {
       main.querySelector<HTMLElement>('[data-detail]') as HTMLElement
     );
     ctx.titlePage(detail.heading());
+  }
+
+  /**
+   * Lift the directory's lock on an account, then draw its card again: the
+   * lock read anew, gone or, when refused, still there.
+   */
+  private async unlock(
+    entity: EntityDescriptor,
+    dn: string,
+    name: string
+  ): Promise<void> {
+    const { ctx } = this;
+    try {
+      await ctx.api.passwordPolicy.locks?.unlock(dn);
+      ctx.toast(ctx.t('lock.unlocked', { name }));
+    } catch (err) {
+      ctx.toast(
+        explainRefusal(err, entity.schema, ctx.translator(), name).message,
+        true
+      );
+    }
+    await ctx.refresh();
+    ctx
+      .main()
+      ?.querySelector<HTMLElement>('[data-unlock], [data-edit]')
+      ?.focus();
   }
 }

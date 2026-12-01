@@ -28,6 +28,7 @@ import {
   resolveText,
   stateMarkup,
 } from '../format';
+import type { AccountLock } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
 import type { Translator } from '../i18n';
@@ -116,6 +117,10 @@ export interface DetailOptions {
   onClaim?: () => void;
   /** Let it go into the transit branch, when they may */
   onHandOver?: () => void;
+  /** The lock the directory put on the account after failed sign-ins */
+  lock?: AccountLock;
+  /** Lift that lock, when the caller may */
+  onUnlock?: () => void;
   /** Create an organization under this one, when they may */
   onCreateChild?: () => void;
   /** Readable name of the entry a pointer lands on, when its schema has one */
@@ -212,6 +217,12 @@ export class EntityDetail {
                     'transit.badge'
                   )}</span>`
                 : ''
+            }${
+              this.options.lock?.locked
+                ? html` <span class="dc-tag dc-tag-locked" data-locked>${translator.t(
+                    'lock.badge'
+                  )}</span>`
+                : ''
             }</h2>
             ${
               subtitle.length
@@ -230,6 +241,7 @@ export class EntityDetail {
               }</p>`
             : ''
         }
+        ${this.lockMarkup()}
 
         <section class="dc-card">
           <h3>${translator.t('detail.attributes')}</h3>
@@ -310,6 +322,9 @@ export class EntityDetail {
       onCreateChild ? button('data-create-child', 'tree.addChild') : '',
       canWrite && entity.password
         ? button('data-password', 'password.title')
+        : '',
+      this.options.lock?.locked && this.options.onUnlock
+        ? button('data-unlock', 'lock.unlock')
         : '',
       this.statusMarkup(),
       more.length
@@ -556,6 +571,27 @@ export class EntityDetail {
   }
 
   /**
+   * Why the account cannot sign in although its state says it may: the
+   * directory locked it after failed sign-ins. Said with the time, a lock
+   * being a matter of minutes as often as of days.
+   */
+  private lockMarkup(): SafeHtml {
+    const { lock, translator } = this.options;
+    if (!lock?.locked) return html``;
+    const at = lock.lockedAt ? new Date(lock.lockedAt) : undefined;
+    return html`<p class="dc-muted dc-detail-notice" data-lock-notice>${
+      at && !Number.isNaN(at.getTime())
+        ? translator.t('lock.since', {
+            date: new Intl.DateTimeFormat(translator.language, {
+              dateStyle: 'long',
+              timeStyle: 'short',
+            }).format(at),
+          })
+        : translator.t('lock.locked')
+    }</p>`;
+  }
+
+  /**
    * Change state…, for an account its schema gives states. A button, not a
    * select: a select wrote the state as soon as its value changed, and an
    * arrow key on it was enough to lock a colleague out.
@@ -692,6 +728,12 @@ export class EntityDetail {
     container
       .querySelector('[data-password]')
       ?.addEventListener('click', () => this.options.onResetPassword());
+    const unlock = container.querySelector<HTMLButtonElement>('[data-unlock]');
+    unlock?.addEventListener('click', () => {
+      // Once: the card is drawn again when the server has answered.
+      unlock.disabled = true;
+      this.options.onUnlock?.();
+    });
     container
       .querySelector('[data-claim]')
       ?.addEventListener('click', () => this.options.onClaim?.());
