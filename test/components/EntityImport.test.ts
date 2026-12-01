@@ -2,6 +2,8 @@ import { expect } from 'chai';
 import { EntityImport } from '../../src/components/EntityImport';
 import { Translator } from '../../src/i18n';
 import { users } from '../fixtures/entities';
+import { writeCsv } from '../../src/csv';
+import { drivenImport } from '../support/importer';
 
 describe('EntityImport', () => {
   /** An import drawn into the page, its file read as the input would. */
@@ -95,5 +97,47 @@ describe('EntityImport', () => {
     expect(document.activeElement).to.equal(
       root.querySelector('p.dc-error[data-step-lead]')
     );
+  });
+
+  it('should say a password refused for its strength in the deployment’s words', async () => {
+    const sales = 'ou=Sales,ou=organization,dc=example,dc=com';
+    const rules = {
+      en: 'At least 12 characters, with a digit.',
+      mn: 'Багадаа 12 тэмдэгт, нэг тоотой.',
+    };
+    const driven = drivenImport({
+      entity: users,
+      translator: new Translator('mn'),
+      passwordRules: rules,
+      pointerOptions: () => Promise.resolve([{ dn: sales, label: 'Sales' }]),
+      create: () =>
+        Promise.reject(
+          Object.assign(
+            new Error(
+              'The directory refused this write to uid=jo,ou=users,dc=example,dc=com: ConstraintViolationError: Password fails quality checking policy Code: 0x13'
+            ),
+            { status: 400 }
+          )
+        ),
+      onDone: () => undefined,
+      onClose: () => undefined,
+    });
+    const columns = [
+      'uid',
+      'cn',
+      'mail',
+      'userPassword',
+      'twakeDepartmentLink',
+    ];
+    await driven.choose(
+      writeCsv([columns, ['jo', 'Jo', 'jo@example.com', 'weak', 'Sales']])
+    );
+    await driven.map(columns);
+    await driven.check();
+    await driven.run();
+    expect(
+      driven.root.querySelector('.dc-import-problems .dc-import-message')
+        ?.textContent
+    ).to.equal(`Нууц үгийг хүлээн аваагүй. ${rules.mn}`);
   });
 });

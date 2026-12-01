@@ -207,7 +207,7 @@ without having clicked :guilabel:`Copy` first asks
 .. _password-rules:
 
 What a password must hold
-~~~~~~~~~~~~~~~~~~~~~~~~~
+-------------------------
 
 The directory refuses a password its policy finds too weak. When the
 deployment has written what its policy asks (``DM_CONSOLE_PASSWORD_RULES``),
@@ -220,8 +220,9 @@ account's :guilabel:`Password`, in the interface's language, for example:
 A password refused all the same is said the same way:
 :guilabel:`Password refused.` followed by those rules, in a message for
 :guilabel:`Reset password`, under the :guilabel:`Password` field for a new
-account. Without them, the message only says that the password does not meet
-the password policy.
+account, and against its line for an account of a CSV import (see
+:doc:`import`). Without them, the message only says that the password
+does not meet the password policy.
 
 Deleting an account
 -------------------

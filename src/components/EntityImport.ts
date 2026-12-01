@@ -11,7 +11,12 @@
  */
 
 import { parseCsv, writeCsv, type CsvTable } from '../csv';
-import { attributeLabel, explainRefusal, rdnValue } from '../format';
+import {
+  attributeLabel,
+  explainRefusal,
+  passwordRefusal,
+  rdnValue,
+} from '../format';
 import type { Translator } from '../i18n';
 import { roleAttribute, tooBroad } from '../api/ConsoleApiClient';
 import {
@@ -30,7 +35,7 @@ import {
   type PreparedRow,
 } from '../importer';
 import { EntityList, listFailure } from './EntityList';
-import type { EntityDescriptor } from '../types';
+import type { EntityDescriptor, LocalizedText } from '../types';
 import { background, type Reporter } from '../shared/background';
 import { html, render, type SafeHtml } from '../shared/html';
 import { dataTable } from '../ui/table';
@@ -38,6 +43,8 @@ import { dataTable } from '../ui/table';
 export interface ImportOptions {
   entity: EntityDescriptor;
   translator: Translator;
+  /** What the directory asks of a password, said when it refuses a row's */
+  passwordRules?: LocalizedText;
   /**
    * Told of a failure in work the component starts without waiting for it
    * (see `background`); the console's own reporter, or the log when absent
@@ -566,12 +573,18 @@ export class EntityImport {
           // which is what the server judged, not the entry it would create.
           this.failures.push({
             row,
-            message: explainRefusal(
-              err,
-              this.options.entity.schema,
-              this.options.translator,
-              this.organizationName(row) ?? this.rowName(row)
-            ).message,
+            message:
+              passwordRefusal(
+                err,
+                this.options.passwordRules,
+                this.options.translator
+              ) ??
+              explainRefusal(
+                err,
+                this.options.entity.schema,
+                this.options.translator,
+                this.organizationName(row) ?? this.rowName(row)
+              ).message,
           });
         }
         this.processed++;

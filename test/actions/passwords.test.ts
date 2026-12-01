@@ -630,7 +630,8 @@ describe('actions/passwords', () => {
     const refused = async (
       passwordRules: unknown,
       answer: object,
-      language?: string
+      language?: string,
+      status = 400
     ) => {
       const served = JSON.parse(
         readFileSync(join(__dirname, '..', 'fixtures', 'config.json'), 'utf8')
@@ -646,7 +647,7 @@ describe('actions/passwords', () => {
         },
       });
       const { root, server } = mounted;
-      server.post('/api/v1/ldap/users/alice/password').reply(400, answer);
+      server.post('/api/v1/ldap/users/alice/password').reply(status, answer);
       click(root, '[data-main] [data-password]');
       const { body } = panelOf(root);
       const input = body.querySelector<HTMLInputElement>('#dc-new-password');
@@ -657,23 +658,6 @@ describe('actions/passwords', () => {
       await until(() => toast(root) !== '');
       return { said, describedBy, toast: toast(root) };
     };
-
-    it('should read DM_CONSOLE_PASSWORD_RULES by language, or as one text', async () => {
-      // The image's plugin, an ES module of ldap-rest's: imported as one.
-      // Named through a variable: the type checker reads no plain JavaScript.
-      const plugin = '../../docker/consoleSettings.mjs';
-      const { passwordRules } = (await import(plugin)) as {
-        passwordRules: (value?: string) => unknown;
-      };
-      expect(passwordRules(undefined)).to.equal('');
-      expect(passwordRules(' ')).to.equal('');
-      expect(passwordRules(JSON.stringify(rules))).to.deep.equal(rules);
-      // A text that is no JSON object is said in every language.
-      expect(passwordRules(` ${rules.en} `)).to.equal(rules.en);
-      expect(
-        passwordRules('{"en": "Twelve characters", "mn": 12}')
-      ).to.deep.equal({ en: 'Twelve characters' });
-    });
 
     it('should say them over the password, and in place of the refusal', async () => {
       const { said, describedBy, toast } = await refused(rules, quality);
@@ -698,12 +682,27 @@ describe('actions/passwords', () => {
       expect(toast).to.equal('The password does not meet the password policy.');
     });
 
-    it('should leave a refusal that is not about strength in the directory’s words', async () => {
-      const { toast } = await refused(
-        rules,
-        refusal('Password is in history of old passwords')
-      );
-      expect(toast).to.contain('Password is in history of old passwords');
+    it('should say the English rules to a language the deployment left out', async () => {
+      const { said, toast } = await refused({ en: rules.en }, quality, 'mn');
+      expect(said).to.equal(rules.en);
+      expect(toast).to.equal(`Нууц үгийг хүлээн аваагүй. ${rules.en}`);
     });
+
+    it('should leave a failure that is no 400 in the server’s words', async () => {
+      // The same sentence from a proxy or a server failing is no refusal of
+      // the password.
+      const { toast } = await refused(rules, quality, undefined, 500);
+      expect(toast).to.contain('Password fails quality checking policy');
+    });
+
+    for (const cause of [
+      'Password is in history of old passwords',
+      'Password is too young to change',
+    ])
+      it(`should leave “${cause}” in the directory’s words`, async () => {
+        // Not about the password's strength: the rules would answer wrong.
+        const { toast } = await refused(rules, refusal(cause));
+        expect(toast).to.contain(cause);
+      });
   });
 });

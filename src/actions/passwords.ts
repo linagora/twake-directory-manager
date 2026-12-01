@@ -38,7 +38,10 @@ export class PasswordActions {
   reset(entity: EntityDescriptor, id: string): void {
     const { ctx } = this;
     const t = ctx.t;
-    const rules = resolveText(ctx.api.passwordRules, ctx.translator().language);
+    const rules = resolveText(
+      ctx.api.settings.passwordRules,
+      ctx.translator().language
+    );
     ctx.panel.open(t('password.title'), body => {
       render(
         body,
@@ -132,7 +135,7 @@ export class PasswordActions {
                 ctx.toast(
                   passwordRefusal(
                     err,
-                    ctx.api.passwordRules,
+                    ctx.api.settings.passwordRules,
                     ctx.translator()
                   ) ?? err.message,
                   true

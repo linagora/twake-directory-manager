@@ -314,8 +314,9 @@ describe('actions/forms', () => {
     });
 
     it('should say the directory’s password rules under the password, and its refusal there', async () => {
+      // Written without a full stop: the form ends it, before its own.
       const rules =
-        'The password must be at least 12 characters long and contain at least 1 special character, 1 uppercase letter, 1 lowercase letter, and 1 number.';
+        'The password must be at least 12 characters long and contain at least 1 special character, 1 uppercase letter, 1 lowercase letter, and 1 number';
       const served = read<{ features: { console: Record<string, unknown> } }>(
         'config.json'
       );
@@ -331,7 +332,7 @@ describe('actions/forms', () => {
           '[data-field="userPassword"] [data-hint]'
         )?.textContent
       ).to.equal(
-        `${rules} Leave empty to generate one: it is shown once the account is created`
+        `${rules}. Leave empty to generate one: it is shown once the account is created`
       );
       server.post('/api/v1/ldap/users').reply(400, {
         error:

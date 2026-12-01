@@ -152,7 +152,7 @@ describe('ConsoleApiClient', () => {
         .get('/api/v1/config')
         .reply(200, { apiPrefix: '/api', features: { console } });
       await client.discover();
-      return client.fullNameFormat;
+      return client.settings.fullNameFormat;
     };
     expect(await learn({ fullNameFormat: '{surname} {givenName}' })).to.equal(
       '{surname} {givenName}'

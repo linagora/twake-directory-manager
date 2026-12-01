@@ -45,6 +45,13 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 }
 
 /**
+ * The deployment's text, ended as a sentence: the form says another one
+ * after it, which would otherwise run on from it.
+ */
+const sentence = (text: string | undefined): string | undefined =>
+  text && !/[.!?…。]$/u.test(text) ? `${text}.` : text;
+
+/**
  * The create and edit forms, in the side panel. A class given the context,
  * as the other actions are: it holds nothing between two forms — what one
  * waits for is the panel's (`ctx.panel`) and the form's own — and the
@@ -117,10 +124,9 @@ export class FormActions {
         | undefined => ctx.api.memberSearch(role, ctx.entities()),
       externalMembers: ctx.api.externalMembers,
       teamMailboxesKeepDomain: ctx.api.teamMailboxesKeepDomain,
-      fullNameFormat: ctx.api.fullNameFormat,
-      passwordRules: resolveText(
-        ctx.api.passwordRules,
-        ctx.translator().language
+      fullNameFormat: ctx.api.settings.fullNameFormat,
+      passwordRules: sentence(
+        resolveText(ctx.api.settings.passwordRules, ctx.translator().language)
       ),
       onCancel: (): void => {
         forgetDraft();
@@ -704,7 +710,7 @@ export class FormActions {
     const { ctx } = this;
     const password = passwordRefusal(
       err,
-      ctx.api.passwordRules,
+      ctx.api.settings.passwordRules,
       ctx.translator()
     );
     const { message, attribute } = password

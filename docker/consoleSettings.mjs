@@ -23,8 +23,9 @@
  *
  * - `passwordRules`, from DM_CONSOLE_PASSWORD_RULES: what the directory's
  *   password policy asks, in words an administrator reads under every
- *   password field and in place of the directory's refusal. A JSON object
- *   by language, `{"en": "…", "mn": "…"}`, or one text for every language.
+ *   password field and in place of the directory's refusal, a CSV import's
+ *   too. A JSON object by language, `{"en": "…", "mn": "…"}`, or one text
+ *   for every language; JSON that is no object of texts gives none.
  *   The console cannot say it itself: an organization's administrators may
  *   not read the policy, and the quality module's rules are not in it.
  *
@@ -62,17 +63,25 @@ export function appList(value) {
  * @returns {string | Record<string, string>} the rules, '' when unset
  */
 export function passwordRules(value) {
-  if (!value || !value.trim()) return '';
+  const text = (value || '').trim();
+  if (!text) return '';
+  // Plain words: one text, said in every language. What looks like JSON
+  // and is no object of texts would be shown as it is written, braces and
+  // quotes included, under every password field.
+  if (!/^[[{"]/.test(text)) return text;
   try {
-    const texts = JSON.parse(value);
+    const texts = JSON.parse(text);
     if (texts && typeof texts === 'object' && !Array.isArray(texts))
       return Object.fromEntries(
-        Object.entries(texts).filter(([, text]) => typeof text === 'string')
+        Object.entries(texts).filter(([, said]) => typeof said === 'string')
       );
   } catch {
-    // Not JSON: one text, said in every language.
+    // Said below, as for JSON that is no object.
   }
-  return value.trim();
+  console.warn(
+    'DM_CONSOLE_PASSWORD_RULES is not a JSON object of texts: no rules said'
+  );
+  return '';
 }
 
 export default class ConsoleSettings extends DmPlugin {

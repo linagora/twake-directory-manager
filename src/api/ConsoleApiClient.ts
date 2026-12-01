@@ -8,9 +8,8 @@
  * @module twake-directory-manager/api/ConsoleApiClient
  */
 
-import { readAppList } from '../console/apps';
+import { ConsoleSettings } from './consoleSettings';
 import type {
-  AppLink,
   AttachedEntries,
   AttachedEntry,
   ConsoleFeatures,
@@ -389,18 +388,8 @@ export class ConsoleApiClient {
   private external?: ExternalMembers;
   /** Whether the server keeps team mailboxes to their domain; see below */
   private teamMailboxDomain = false;
-  /** Attributes the deployment hides, lowercased; see describe() */
-  private hidden = new Set<string>();
-  /**
-   * How a full name is written from its parts, as the deployment says
-   * (`DM_CONSOLE_FULL_NAME_FORMAT`): `{givenName}` and `{surname}` stand for
-   * the attributes of those roles. Undefined when it says nothing.
-   */
-  fullNameFormat?: string;
-  /** The Workplace's applications (`DM_CONSOLE_APP_LIST`), checked */
-  appList: AppLink[] = [];
-  /** What the directory asks of a password (`DM_CONSOLE_PASSWORD_RULES`) */
-  passwordRules?: LocalizedText;
+  /** What the deployment decided about the console */
+  readonly settings = new ConsoleSettings();
   /** Where the password policies are served, when they are */
   private policiesPath?: string;
   /**
@@ -564,14 +553,7 @@ export class ConsoleApiClient {
       config.features.ldapPasswordPolicy?.endpoints?.listPolicies;
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
-    this.fullNameFormat = config.features.console?.fullNameFormat || undefined;
-    this.appList = readAppList(config.features.console?.appList, this.origin);
-    this.passwordRules = config.features.console?.passwordRules || undefined;
-    this.hidden = new Set(
-      (config.features.console?.hiddenAttributes || []).map(name =>
-        name.toLowerCase()
-      )
-    );
+    this.settings.read(config.features.console, this.origin);
     const entities: EntityDescriptor[] = [];
 
     for (const resource of config.features.ldapFlatGeneric?.flatResources ||
@@ -668,7 +650,7 @@ export class ConsoleApiClient {
         ...entity.schema,
         attributes: Object.fromEntries(
           Object.entries(entity.schema.attributes).filter(
-            ([name]) => !this.hidden.has(name.toLowerCase())
+            ([name]) => !this.settings.hides(name)
           )
         ),
       },

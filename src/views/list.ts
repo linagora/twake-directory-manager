@@ -246,6 +246,7 @@ export class ListsView {
           report: ctx.report,
           entity,
           translator: ctx.translator(),
+          passwordRules: ctx.api.settings.passwordRules,
           pointerOptions: (
             branch: string
           ): Promise<{ dn: string; label: string }[]> =>

@@ -246,7 +246,7 @@ export class DirectoryConsole {
       plural: (entity: EntityDescriptor): string => this.names.plural(entity),
       logoutUrl: (): string | undefined => this.api.logoutUrl,
       // Inside the Home, its bar offers them already.
-      apps: (): AppLink[] => (framed() ? [] : this.api.appList),
+      apps: (): AppLink[] => (framed() ? [] : this.api.settings.appList),
       transitLabel: (): string => this.transitService.label(),
       main: (): HTMLElement | null => this.main(),
       go: (path: string): void => this.go(path),
