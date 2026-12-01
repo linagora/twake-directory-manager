@@ -1,13 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Features
-
-- An account the directory locked after failed sign-ins shows _Locked_ on
-  its card, with the time, and offers _Unlock_ to whoever may change it;
-  unlocking needs an ldap-rest carrying linagora/ldap-rest#802
-
 ## v0.18.0 (2026-11-28)
 
 Built on ldap-rest 2.6.1.
