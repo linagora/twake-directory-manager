@@ -603,4 +603,106 @@ describe('actions/passwords', () => {
       );
     });
   });
+
+  describe('the directory’s password rules', () => {
+    // What the policy of the Mongolian deployment asks, as it writes it.
+    const rules = {
+      en: 'The password must be at least 12 characters long and contain at least 1 special character, 1 uppercase letter, 1 lowercase letter, and 1 number.',
+      mn: 'Нууц үг багадаа 12 урттай, 1 тэмдэг, 1 том үсэг, 1 жижиг үсэг, 1 тоо ашиглах ёстой.',
+    };
+    const dn = 'uid=alice,ou=users,dc=example,dc=com';
+    /** A refusal as ldap-rest words the directory's. */
+    const refusal = (cause: string): object => ({
+      error: `The directory refused this write to ${dn}: ConstraintViolationError: ${cause} Code: 0x13`,
+    });
+    const quality = refusal('Password fails quality checking policy');
+    const strength = refusal(
+      `Password for dn="${dn}" does not pass required number of strength checks (3 of 4)`
+    );
+
+    /**
+     * Reset password open on Alice's card, a password typed and sent.
+     *
+     * @param passwordRules what the deployment serves, nothing if undefined
+     * @param answer the server's refusal
+     * @param language the interface's
+     */
+    const refused = async (
+      passwordRules: unknown,
+      answer: object,
+      language?: string,
+      status = 400
+    ) => {
+      const served = JSON.parse(
+        readFileSync(join(__dirname, '..', 'fixtures', 'config.json'), 'utf8')
+      ) as { features: { console: Record<string, unknown> } };
+      if (passwordRules !== undefined)
+        served.features.console.passwordRules = passwordRules;
+      const mounted = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        language,
+        answers: server => {
+          server.get('/api/v1/config').reply(200, served);
+        },
+      });
+      const { root, server } = mounted;
+      server.post('/api/v1/ldap/users/alice/password').reply(status, answer);
+      click(root, '[data-main] [data-password]');
+      const { body } = panelOf(root);
+      const input = body.querySelector<HTMLInputElement>('#dc-new-password');
+      const said = body.querySelector('[data-password-rules]')?.textContent;
+      const describedBy = input?.getAttribute('aria-describedby');
+      type(input, 'weak');
+      click(body, 'button[type="submit"]');
+      await until(() => toast(root) !== '');
+      return { said, describedBy, toast: toast(root) };
+    };
+
+    it('should say them over the password, and in place of the refusal', async () => {
+      const { said, describedBy, toast } = await refused(rules, quality);
+      expect(said).to.equal(rules.en);
+      expect(describedBy).to.equal(
+        'dc-new-password-rules dc-new-password-hint'
+      );
+      expect(toast).to.equal(`Password refused. ${rules.en}`);
+    });
+
+    it('should say them in the interface’s language', async () => {
+      // The quality module's refusal, and its sentence, are English.
+      const { said, toast } = await refused(rules, strength, 'mn');
+      expect(said).to.equal(rules.mn);
+      expect(toast).to.equal(`Нууц үгийг хүлээн аваагүй. ${rules.mn}`);
+    });
+
+    it('should say the policy refused it when the deployment wrote none', async () => {
+      const { said, describedBy, toast } = await refused(undefined, strength);
+      expect(said).to.equal(undefined);
+      expect(describedBy).to.equal('dc-new-password-hint');
+      expect(toast).to.equal('The password does not meet the password policy.');
+    });
+
+    it('should say the English rules to a language the deployment left out', async () => {
+      const { said, toast } = await refused({ en: rules.en }, quality, 'mn');
+      expect(said).to.equal(rules.en);
+      expect(toast).to.equal(`Нууц үгийг хүлээн аваагүй. ${rules.en}`);
+    });
+
+    it('should leave a failure that is no 400 in the server’s words', async () => {
+      // The same sentence from a proxy or a server failing is no refusal of
+      // the password.
+      const { toast } = await refused(rules, quality, undefined, 500);
+      expect(toast).to.contain('Password fails quality checking policy');
+    });
+
+    for (const cause of [
+      'Password is in history of old passwords',
+      'Password is too young to change',
+    ])
+      it(`should leave “${cause}” in the directory’s words`, async () => {
+        // Not about the password's strength: the rules would answer wrong.
+        const { toast } = await refused(rules, refusal(cause));
+        expect(toast).to.contain(cause);
+      });
+  });
 });

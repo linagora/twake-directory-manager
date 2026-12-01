@@ -66,31 +66,6 @@ describe('console/apps', () => {
     expect(readAppList({ name: 'Mail' }, origin)).to.deep.equal([]);
   });
 
-  it('should read DM_CONSOLE_APP_LIST as a JSON array, or none', async () => {
-    // The image's plugin, an ES module of ldap-rest's: imported as one.
-    // Named through a variable: the type checker reads no plain JavaScript.
-    const plugin = '../../docker/consoleSettings.mjs';
-    const { appList } = (await import(plugin)) as {
-      appList: (value?: string) => unknown[];
-    };
-    const warn = console.warn;
-    const warned: unknown[] = [];
-    console.warn = (...args: unknown[]): void => {
-      warned.push(args[0]);
-    };
-    try {
-      expect(appList(undefined)).to.deep.equal([]);
-      expect(appList(' ')).to.deep.equal([]);
-      expect(appList(JSON.stringify(workplace))).to.deep.equal(workplace);
-      expect(warned).to.deep.equal([]);
-      expect(appList('{not json')).to.deep.equal([]);
-      expect(appList('{"name": "Mail"}')).to.deep.equal([]);
-      expect(warned).to.have.length(2);
-    } finally {
-      console.warn = warn;
-    }
-  });
-
   describe('in the header', () => {
     /** The console mounted with the deployment's list. */
     const mounted = async (appList?: unknown) => {

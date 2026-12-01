@@ -61,7 +61,9 @@ With the default Twake schemas:
      - The initial password. It is never shown again. Left empty, one is
        generated once the account is created and shown in the panel, with
        :guilabel:`Copy`, before the account's card opens; it cannot be read
-       again afterwards (see :ref:`reset-password`).
+       again afterwards (see :ref:`reset-password`). A typed password must
+       satisfy the directory's password policy: see
+       :ref:`password-rules`.
    * - :guilabel:`Password reset required`
      - :guilabel:`Yes` makes the user change their password at their next
        sign-in. A generated password is to be changed unless this says
@@ -201,6 +203,26 @@ without having clicked :guilabel:`Copy` first asks
 :guilabel:`Close without copying the password?`, answered with
 :guilabel:`Close` or :guilabel:`Back`. A typed password ends with the message
 :guilabel:`Password changed` instead.
+
+.. _password-rules:
+
+What a password must hold
+-------------------------
+
+The directory refuses a password its policy finds too weak. When the
+deployment has written what its policy asks (``DM_CONSOLE_PASSWORD_RULES``),
+the console says it under :guilabel:`Set a password` and under the new
+account's :guilabel:`Password`, in the interface's language, for example:
+
+   The password must be at least 12 characters long and contain at least 1
+   special character, 1 uppercase letter, 1 lowercase letter, and 1 number.
+
+A password refused all the same is said the same way:
+:guilabel:`Password refused.` followed by those rules, in a message for
+:guilabel:`Reset password`, under the :guilabel:`Password` field for a new
+account, and against its line for an account of a CSV import (see
+:doc:`import`). Without them, the message only says that the password
+does not meet the password policy.
 
 .. _unlock-account:
 

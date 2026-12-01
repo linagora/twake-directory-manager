@@ -40,6 +40,9 @@ fields are grouped:
        cannot be reused, and the quality check. The
        :guilabel:`Check module configuration` holds the settings of the module
        the directory checks passwords with (ppm, for instance), one per line.
+       The console does not say these rules to the administrators who type a
+       password: the deployment writes them in words (see
+       :ref:`password-rules`), and has to keep them in step.
    * - :guilabel:`Lockout`
      - Whether accounts are locked out, after how many failures, and for how
        long. A lock with no end lasts until an administrator lifts it (see

@@ -70,6 +70,9 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint but the password
     │                           policy's, the error model, compatibility with older
     │                           ldap-rest answers
+    ├── api/consoleSettings.ts  what the deployment decided about the console:
+    │                           full names, applications, password rules, hidden
+    │                           attributes
     ├── api/passwordPolicy.ts   the password policy's routes: the policies, and an
     │                           account's lock read and lifted by DN
     ├── api/mailDomains.ts      the mail domains a form offers, to an address
@@ -294,7 +297,8 @@ refinements aside. Entity and attribute names are **not** translated here: they 
   `test/components/`, one file per module, and `test/console/` for the
   console's own behaviours (helpers, organizations, the panel and the toast,
   the shell and the overview, the group picker's keyboard), `test/views/` and
-  `test/actions/` for the views and actions moved out of it. A DOM
+  `test/actions/` for the views and actions moved out of it, and
+  `test/docker/` for the image's plugins (`docker/*.mjs`), outside `src/`. A DOM
   (happy-dom, `test/support/dom.ts`) is registered before any test, and
   nothing reaches the network: the API is `nock`, with no connection allowed
   otherwise. A console test mounts one into the page with `mountConsole`

@@ -328,6 +328,8 @@ export interface ConsoleFeatures {
   fullNameFormat?: string;
   /** DM_CONSOLE_APP_LIST, unchecked: readAppList (console/apps.ts) checks it */
   appList?: unknown;
+  /** DM_CONSOLE_PASSWORD_RULES: what the directory asks of a password */
+  passwordRules?: LocalizedText;
 }
 
 /** An application the header links to. */

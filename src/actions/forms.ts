@@ -15,9 +15,11 @@ import {
   createdEntryId,
   entryValue,
   explainRefusal,
+  passwordRefusal,
   parentDn as parentOf,
   pointerLabel,
   readFailure,
+  resolveText,
   rdnValue,
 } from '../format';
 import { forgetDraft, takeDraft, type Draft } from '../session';
@@ -41,6 +43,13 @@ interface Here {
 function firstValue(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value) || undefined;
 }
+
+/**
+ * The deployment's text, ended as a sentence: the form says another one
+ * after it, which would otherwise run on from it.
+ */
+const sentence = (text: string | undefined): string | undefined =>
+  text && !/[.!?…。]$/u.test(text) ? `${text}.` : text;
 
 /**
  * The create and edit forms, in the side panel. A class given the context,
@@ -115,7 +124,10 @@ export class FormActions {
         | undefined => ctx.api.memberSearch(role, ctx.entities()),
       externalMembers: ctx.api.externalMembers,
       teamMailboxesKeepDomain: ctx.api.teamMailboxesKeepDomain,
-      fullNameFormat: ctx.api.fullNameFormat,
+      fullNameFormat: ctx.api.settings.fullNameFormat,
+      passwordRules: sentence(
+        resolveText(ctx.api.settings.passwordRules, ctx.translator().language)
+      ),
       onCancel: (): void => {
         forgetDraft();
         ctx.panel.close();
@@ -696,13 +708,20 @@ export class FormActions {
     field?: string
   ): void {
     const { ctx } = this;
-    const { message, attribute } = explainRefusal(
+    const password = passwordRefusal(
       err,
-      entity.schema,
-      ctx.translator(),
-      name || undefined,
-      field
+      ctx.api.settings.passwordRules,
+      ctx.translator()
     );
+    const { message, attribute } = password
+      ? { message: password, attribute: entity.password }
+      : explainRefusal(
+          err,
+          entity.schema,
+          ctx.translator(),
+          name || undefined,
+          field
+        );
     if (attribute && form?.refuse(attribute, message))
       ctx.toast(ctx.t('refusal.seeField'), true);
     else ctx.toast(message, true);

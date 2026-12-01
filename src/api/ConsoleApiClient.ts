@@ -8,7 +8,7 @@
  * @module twake-directory-manager/api/ConsoleApiClient
  */
 
-import { readAppList } from '../console/apps';
+import { ConsoleSettings } from './consoleSettings';
 import type {
   AppLink,
   AttachedEntries,
@@ -390,12 +390,18 @@ export class ConsoleApiClient {
   private external?: ExternalMembers;
   /** Whether the server keeps team mailboxes to their domain; see below */
   private teamMailboxDomain = false;
-  /** Attributes the deployment hides, lowercased; see describe() */
-  private hidden = new Set<string>();
-  /** How the deployment writes a full name; see fullNameFormat */
-  private nameFormat?: string;
-  /** The Workplace's applications (`DM_CONSOLE_APP_LIST`), checked */
-  appList: AppLink[] = [];
+  /** What the deployment decided about the console */
+  readonly settings = new ConsoleSettings();
+
+  /** @deprecated read `settings.appList`; removed in 0.20.0 */
+  get appList(): AppLink[] {
+    return this.settings.appList;
+  }
+
+  /** @deprecated read `settings.fullNameFormat`; removed in 0.20.0 */
+  get fullNameFormat(): string | undefined {
+    return this.settings.fullNameFormat;
+  }
   /** The password policies' routes, and the accounts' locks */
   readonly passwordPolicy = new PasswordPolicyRoutes((path, init) =>
     this.call(path, init)
@@ -460,15 +466,6 @@ export class ConsoleApiClient {
    */
   get teamMailboxesKeepDomain(): boolean {
     return this.teamMailboxDomain;
-  }
-
-  /**
-   * How a full name is written from its parts, as the deployment says
-   * (`DM_CONSOLE_FULL_NAME_FORMAT`): `{givenName}` and `{surname}` stand for
-   * the attributes of those roles. Undefined when it says nothing.
-   */
-  get fullNameFormat(): string | undefined {
-    return this.nameFormat;
   }
 
   /**
@@ -569,13 +566,7 @@ export class ConsoleApiClient {
     this.passwordPolicy.discover(config.features.ldapPasswordPolicy?.endpoints);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
-    this.nameFormat = config.features.console?.fullNameFormat || undefined;
-    this.appList = readAppList(config.features.console?.appList, this.origin);
-    this.hidden = new Set(
-      (config.features.console?.hiddenAttributes || []).map(name =>
-        name.toLowerCase()
-      )
-    );
+    this.settings.read(config.features.console, this.origin);
     const entities: EntityDescriptor[] = [];
 
     for (const resource of config.features.ldapFlatGeneric?.flatResources ||
@@ -672,7 +663,7 @@ export class ConsoleApiClient {
         ...entity.schema,
         attributes: Object.fromEntries(
           Object.entries(entity.schema.attributes).filter(
-            ([name]) => !this.hidden.has(name.toLowerCase())
+            ([name]) => !this.settings.hides(name)
           )
         ),
       },

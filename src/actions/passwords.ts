@@ -9,7 +9,7 @@
 
 import { roleAttribute } from '../api/ConsoleApiClient';
 import type { ConsoleContext } from '../console/context';
-import { explainRefusal } from '../format';
+import { explainRefusal, passwordRefusal, resolveText } from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
 import type { EntityDescriptor } from '../types';
@@ -39,6 +39,10 @@ export class PasswordActions {
   reset(entity: EntityDescriptor, id: string): void {
     const { ctx } = this;
     const t = ctx.t;
+    const rules = resolveText(
+      ctx.api.settings.passwordRules,
+      ctx.translator().language
+    );
     ctx.panel.open(t('password.title'), body => {
       render(
         body,
@@ -48,7 +52,8 @@ export class PasswordActions {
             <label for="dc-new-password">${t('password.choose')}</label>
             <input id="dc-new-password" class="dc-input" type="password"
               autocomplete="new-password"
-              aria-describedby="dc-new-password-hint" />
+              aria-describedby="${rules ? 'dc-new-password-rules ' : ''}dc-new-password-hint" />
+            ${rules ? html`<p id="dc-new-password-rules" class="dc-hint" data-password-rules>${rules}</p>` : ''}
             <p id="dc-new-password-hint" class="dc-hint">${t('password.generateHint')}</p>
           </div>
           <div class="dc-field dc-field-inline">
@@ -128,7 +133,14 @@ export class PasswordActions {
                 pending = false;
                 if (send) send.disabled = false;
                 if (own()) ctx.panel.setGuard(null);
-                ctx.toast(err.message, true);
+                ctx.toast(
+                  passwordRefusal(
+                    err,
+                    ctx.api.settings.passwordRules,
+                    ctx.translator()
+                  ) ?? err.message,
+                  true
+                );
               }),
           'api.resetPassword',
           ctx.report
