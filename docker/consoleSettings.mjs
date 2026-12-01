@@ -21,6 +21,13 @@
  *   Unset, or not a JSON array, offers none; the console leaves out an
  *   entry without a name or whose link or icon is no web address.
  *
+ * - `passwordRules`, from DM_CONSOLE_PASSWORD_RULES: what the directory's
+ *   password policy asks, in words an administrator reads under every
+ *   password field and in place of the directory's refusal. A JSON object
+ *   by language, `{"en": "…", "mn": "…"}`, or one text for every language.
+ *   The console cannot say it itself: an organization's administrators may
+ *   not read the policy, and the quality module's rules are not in it.
+ *
  * Read from the environment rather than from ldap-rest's configuration,
  * which only parses the options ldap-rest itself declares.
  *
@@ -48,6 +55,26 @@ export function appList(value) {
   return [];
 }
 
+/**
+ * DM_CONSOLE_PASSWORD_RULES, read: the texts by language, or one text.
+ *
+ * @param {string | undefined} value the variable
+ * @returns {string | Record<string, string>} the rules, '' when unset
+ */
+export function passwordRules(value) {
+  if (!value || !value.trim()) return '';
+  try {
+    const texts = JSON.parse(value);
+    if (texts && typeof texts === 'object' && !Array.isArray(texts))
+      return Object.fromEntries(
+        Object.entries(texts).filter(([, text]) => typeof text === 'string')
+      );
+  } catch {
+    // Not JSON: one text, said in every language.
+  }
+  return value.trim();
+}
+
 export default class ConsoleSettings extends DmPlugin {
   constructor(...args) {
     super(...args);
@@ -64,6 +91,7 @@ export default class ConsoleSettings extends DmPlugin {
         .filter(Boolean),
       fullNameFormat: process.env.DM_CONSOLE_FULL_NAME_FORMAT || '',
       appList: appList(process.env.DM_CONSOLE_APP_LIST),
+      passwordRules: passwordRules(process.env.DM_CONSOLE_PASSWORD_RULES),
     };
   }
 }

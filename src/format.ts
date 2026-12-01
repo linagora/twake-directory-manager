@@ -661,6 +661,45 @@ export function readFailure(
 }
 
 /**
+ * A refusal of a password's quality, as OpenLDAP and its quality module say
+ * it: `ConstraintViolationError: Password fails quality checking policy`,
+ * `… Password for dn="…" does not pass required number of strength checks`.
+ * The other constraints on a password — its history, its minimum age — are
+ * not about its strength, and keep the directory's words.
+ */
+const PASSWORD_QUALITY = /ConstraintViolationError: Password\b/;
+const NOT_QUALITY = /in history|too young/i;
+
+/**
+ * Say a password refused for its quality in the interface's language: the
+ * deployment's rules (`DM_CONSOLE_PASSWORD_RULES`) when it wrote them, else
+ * that the policy refused it. The directory's own sentence is English, and
+ * says nothing of what would pass.
+ *
+ * @param err what the request threw
+ * @param rules what the directory asks of a password
+ * @param translator the interface's
+ * @returns the sentence, or nothing for any other failure
+ */
+export function passwordRefusal(
+  err: unknown,
+  rules: LocalizedText | undefined,
+  translator: Translator
+): string | undefined {
+  const { message, status } = (err ?? {}) as {
+    message?: string;
+    status?: number;
+  };
+  const said = String(message ?? '');
+  if (status !== 400 || !PASSWORD_QUALITY.test(said) || NOT_QUALITY.test(said))
+    return undefined;
+  const text = resolveText(rules, translator.language);
+  return text
+    ? translator.t('refusal.passwordRules', { rules: text })
+    : translator.t('refusal.password');
+}
+
+/**
  * A server refusal in the interface's language, and the attribute at fault.
  *
  * ldap-rest describes its common refusals besides wording them (see

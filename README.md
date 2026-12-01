@@ -224,6 +224,26 @@ administrator writes it otherwise. Which comes first depends on the country:
 `{surname} {givenName}` puts the family name first, as in Mongolia, China or
 Japan.
 
+### Password rules
+
+A password the directory finds too weak is refused in its own words, in
+English: `ConstraintViolationError: Password fails quality checking policy`,
+which says nothing of what would pass. The deployment writes what its policy
+asks, and the console says it under every password field (_Reset password_,
+the new account's form) and in place of that refusal, in the administrator's
+language:
+
+| Variable                    | Default | What it is                                                  |
+| --------------------------- | ------- | ----------------------------------------------------------- |
+| `DM_CONSOLE_PASSWORD_RULES` | (none)  | `{"en": "At least 12 characters…", "mn": "…"}`, or one text |
+
+A language the object leaves out gets the English text, else the first one.
+Without the variable, a refusal for the password's strength says only that
+the password policy refused it, in the administrator's language. The console
+cannot read the rules itself: an organization's administrators may not read
+the policy, and the quality module's rules (ppm's `pwdCheckModuleArg`) are not
+written to be read by people.
+
 ### Applications
 
 The header offers the Workplace's other applications in a grid, as Twake

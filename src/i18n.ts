@@ -421,6 +421,8 @@ const en: Catalogue = {
     'You do not administer {name}: this change is not yours to make.',
   'refusal.server': 'The server refused: {message}',
   'refusal.seeField': 'Not saved: see the highlighted field',
+  'refusal.password': 'The password does not meet the password policy.',
+  'refusal.passwordRules': 'Password refused. {rules}',
 
   'nav.policies': 'Password policies',
   'policy.new': 'New policy',
@@ -943,6 +945,9 @@ const fr: Catalogue = {
     'Vous n’administrez pas {name} : cette modification ne vous revient pas.',
   'refusal.server': 'Le serveur a refusé : {message}',
   'refusal.seeField': 'Non enregistré : voir le champ signalé',
+  'refusal.password':
+    'Le mot de passe ne respecte pas la politique de mots de passe.',
+  'refusal.passwordRules': 'Mot de passe refusé. {rules}',
 
   'nav.policies': 'Politiques de mot de passe',
   'policy.new': 'Nouvelle politique',
@@ -1410,6 +1415,8 @@ const mn: Catalogue = {
     'Та {name}-г удирддаггүй тул энэ өөрчлөлтийг хийх боломжгүй.',
   'refusal.server': 'Сервер татгалзсан: {message}',
   'refusal.seeField': 'Хадгалагдсангүй: тэмдэглэсэн талбарыг харна уу',
+  'refusal.password': 'Нууц үг нууц үгийн бодлогод нийцэхгүй байна.',
+  'refusal.passwordRules': 'Нууц үгийг хүлээн аваагүй. {rules}',
 
   'nav.policies': 'Нууц үгийн бодлого',
   'policy.new': 'Шинэ бодлого',

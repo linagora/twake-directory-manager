@@ -313,6 +313,38 @@ describe('actions/forms', () => {
       expect(transitReads(calls)).to.equal(counted);
     });
 
+    it('should say the directory’s password rules under the password, and its refusal there', async () => {
+      const rules =
+        'The password must be at least 12 characters long and contain at least 1 special character, 1 uppercase letter, 1 lowercase letter, and 1 number.';
+      const served = read<{ features: { console: Record<string, unknown> } }>(
+        'config.json'
+      );
+      served.features.console.passwordRules = { en: rules };
+      const { root, server } = await newUser({
+        answers: scope => {
+          scope.get('/api/v1/config').reply(200, served);
+          departments(scope);
+        },
+      });
+      expect(
+        panelOf(root).body.querySelector(
+          '[data-field="userPassword"] [data-hint]'
+        )?.textContent
+      ).to.equal(
+        `${rules} Leave empty to generate one: it is shown once the account is created`
+      );
+      server.post('/api/v1/ldap/users').reply(400, {
+        error:
+          'The directory refused this write to uid=helene,ou=users,dc=example,dc=com: ConstraintViolationError: Password fails quality checking policy Code: 0x13',
+      });
+      save(root);
+      await until(() => toast(root) !== '');
+      expect(toast(root)).to.equal('Not saved: see the highlighted field');
+      expect(fieldError(root, 'userPassword')).to.equal(
+        `Password refused. ${rules}`
+      );
+    });
+
     it('should show a refusal under the field at fault, the toast pointing there', async () => {
       const { root, server } = await newUser();
       server.post('/api/v1/ldap/users').reply(409, duplicate);

@@ -132,6 +132,8 @@ export interface FormOptions {
    * stand for the fields of those roles. `{givenName} {surname}` when unset
    */
   fullNameFormat?: string;
+  /** What the directory asks of a password, said first under its field */
+  passwordRules?: string;
   /**
    * Whether a pointer into a branch small enough to list is chosen by typing
    * all the same: its entries, listed once, are filtered as the operator
@@ -362,7 +364,7 @@ export class EntityForm {
     query: string,
     found: PointerCandidate[]
   ): PointerCandidate | string | undefined {
-    const external = this.options.externalMembers;
+    const { externalMembers: external, translator } = this.options;
     if (!external || !this.external.has(name) || !ADDRESS.test(query))
       return undefined;
     const address = query.toLowerCase();
@@ -372,7 +374,6 @@ export class EntityForm {
       return label === address || label.endsWith(`<${address}>`);
     });
     if (held) return undefined;
-    const { translator } = this.options;
     const domain = address.slice(address.lastIndexOf('@') + 1);
     if (external.managedDomains.includes(domain))
       return translator.t('form.managedDomain', { domain });
@@ -665,10 +666,11 @@ export class EntityForm {
     // reader is never asked to type. A size gets the console's own words,
     // a search none: its placeholder says what to type.
     // An empty password created an account nobody could sign in to, and
-    // nothing said so: one is generated, and shown, once it exists.
+    // nothing said so: one is generated, and shown, once it exists. The
+    // directory's rules come first: it refuses a password typed without them.
     const hint =
       hasRole(attr, 'password') && !this.options.entry
-        ? translator.t('form.passwordGenerated')
+        ? `${this.options.passwordRules ?? ''} ${translator.t('form.passwordGenerated')}`.trimStart()
         : attr.normalize === 'byteSize'
           ? translator.t('form.sizeHint')
           : this.searches.has(name)

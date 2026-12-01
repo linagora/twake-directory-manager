@@ -15,9 +15,11 @@ import {
   createdEntryId,
   entryValue,
   explainRefusal,
+  passwordRefusal,
   parentDn as parentOf,
   pointerLabel,
   readFailure,
+  resolveText,
   rdnValue,
 } from '../format';
 import { forgetDraft, takeDraft, type Draft } from '../session';
@@ -116,6 +118,10 @@ export class FormActions {
       externalMembers: ctx.api.externalMembers,
       teamMailboxesKeepDomain: ctx.api.teamMailboxesKeepDomain,
       fullNameFormat: ctx.api.fullNameFormat,
+      passwordRules: resolveText(
+        ctx.api.passwordRules,
+        ctx.translator().language
+      ),
       onCancel: (): void => {
         forgetDraft();
         ctx.panel.close();
@@ -696,13 +702,20 @@ export class FormActions {
     field?: string
   ): void {
     const { ctx } = this;
-    const { message, attribute } = explainRefusal(
+    const password = passwordRefusal(
       err,
-      entity.schema,
-      ctx.translator(),
-      name || undefined,
-      field
+      ctx.api.passwordRules,
+      ctx.translator()
     );
+    const { message, attribute } = password
+      ? { message: password, attribute: entity.password }
+      : explainRefusal(
+          err,
+          entity.schema,
+          ctx.translator(),
+          name || undefined,
+          field
+        );
     if (attribute && form?.refuse(attribute, message))
       ctx.toast(ctx.t('refusal.seeField'), true);
     else ctx.toast(message, true);
