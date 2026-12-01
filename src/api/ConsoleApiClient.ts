@@ -392,12 +392,12 @@ export class ConsoleApiClient {
   /** What the deployment decided about the console */
   readonly settings = new ConsoleSettings();
 
-  /** @deprecated read `settings.appList` */
+  /** @deprecated read `settings.appList`; removed in 0.20.0 */
   get appList(): AppLink[] {
     return this.settings.appList;
   }
 
-  /** @deprecated read `settings.fullNameFormat` */
+  /** @deprecated read `settings.fullNameFormat`; removed in 0.20.0 */
   get fullNameFormat(): string | undefined {
     return this.settings.fullNameFormat;
   }
