@@ -175,8 +175,9 @@ definition — see [flat-generic](https://github.com/linagora/ldap-rest/blob/mas
   card shows _Locked_ and since when, and offers _Unlock_ to whoever may
   change the account: a local administrator for the accounts of their
   organizations. A lock held with no failed sign-in, set by an administrator
-  or by SCIM (`active: false`), is shown as theirs, without _Unlock_. Unlocking needs ldap-rest
-  2.6.2: before it, the directory refuses the change.
+  or by SCIM (`active: false`), is shown as an administrator's or a tool's,
+  without _Unlock_. Unlocking needs ldap-rest 2.6.2: before it, the directory
+  refuses the change.
 - **The page size is remembered**, along with the chosen language.
 - **A group may open its members to other organizations.** When
   `/v1/authz/scope` lists a group in `delegatedGroups`, the console offers its
