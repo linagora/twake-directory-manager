@@ -215,9 +215,10 @@ even with the right password, until the lock ends or is lifted.
 #. On the account’s card, click :guilabel:`Unlock`.
 
 The message :guilabel:`<name> is unlocked and can sign in again.` confirms
-it, and the card no longer shows the lock. :guilabel:`Unlock` is offered to
-the administrators who may change the account: those of its organization,
-and of the organizations above it.
+it, and the card no longer shows the lock. :guilabel:`Unlock` is offered
+wherever :guilabel:`Edit` is; the server lifts the lock only for the
+administrators of the account's organization, and of the organizations above
+it.
 
 If the user no longer knows the password, reset it too (see
 :ref:`reset-password`).

@@ -405,6 +405,8 @@ export class DirectoryConsole {
       changeState: (entity, id, entry, preselect) =>
         this.states.change(entity, id, entry, preselect),
       resetPassword: (entity, id) => this.passwords.reset(entity, id),
+      unlockAccount: (entity, dn, name) =>
+        this.passwords.unlock(entity, dn, name),
       claim: (entity, id, name) => this.transits.claim(entity, id, name),
       handOver: (entity, id, entry) =>
         this.transits.handOver(entity, id, entry),

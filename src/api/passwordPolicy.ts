@@ -23,7 +23,8 @@ type Call = <T>(path: string, init?: RequestInit) => Promise<T>;
 /**
  * An account's lock, read and lifted by DN: the server builds a DN from a
  * bare identifier under its own users' base, which need not be the
- * account's.
+ * account's. Read without the route that lifts it, when the server serves
+ * none: the card still tells the lock.
  */
 export class AccountLocks {
   /**
@@ -31,7 +32,7 @@ export class AccountLocks {
    * @param call the client's request
    */
   constructor(
-    private readonly paths: { status: string; unlock: string },
+    private readonly paths: { status: string; unlock?: string },
     private readonly call: Call
   ) {}
 
@@ -40,17 +41,23 @@ export class AccountLocks {
     const status = await this.call<{
       isLocked?: boolean;
       lockedAt?: string | null;
-    }>(this.path('status', dn));
+    }>(this.path(this.paths.status, dn));
     return { locked: !!status.isLocked, lockedAt: status.lockedAt ?? null };
+  }
+
+  /** Whether the server lifts a lock. */
+  get unlocks(): boolean {
+    return !!this.paths.unlock;
   }
 
   /** Lift the lock; an account that is not locked is left as it is. */
   async unlock(dn: string): Promise<void> {
-    await this.call(this.path('unlock', dn), { method: 'POST' });
+    if (!this.paths.unlock) throw new Error('The server lifts no lock');
+    await this.call(this.path(this.paths.unlock, dn), { method: 'POST' });
   }
 
-  private path(which: 'status' | 'unlock', dn: string): string {
-    return this.paths[which].replace(':id', encodeURIComponent(dn));
+  private path(route: string, dn: string): string {
+    return route.replace(':id', encodeURIComponent(dn));
   }
 }
 
@@ -58,7 +65,7 @@ export class AccountLocks {
 export class PasswordPolicyRoutes {
   /** Where the policies are listed, when they are managed */
   policies?: string;
-  /** The accounts' locks, when the server tells and lifts them */
+  /** The accounts' locks, when the server tells them */
   locks?: AccountLocks;
 
   /** @param call the client's request */
@@ -72,13 +79,12 @@ export class PasswordPolicyRoutes {
   discover(endpoints?: Record<string, string | undefined>): void {
     const { listPolicies, getUserStatus, unlockUser } = endpoints ?? {};
     this.policies = listPolicies;
-    this.locks =
-      getUserStatus && unlockUser
-        ? new AccountLocks(
-            { status: getUserStatus, unlock: unlockUser },
-            this.call
-          )
-        : undefined;
+    this.locks = getUserStatus
+      ? new AccountLocks(
+          { status: getUserStatus, unlock: unlockUser },
+          this.call
+        )
+      : undefined;
   }
 
   /**

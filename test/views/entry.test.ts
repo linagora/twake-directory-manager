@@ -654,23 +654,29 @@ describe('views/entry', () => {
         body: { success: true, message: 'Account unlocked' },
       },
       scope?: Scope
-    ): Promise<Mounted & { unlocked: () => number }> => {
+    ): Promise<Mounted & { unlocked: () => number; asked: string[] }> => {
       let still = true;
       let unlocks = 0;
+      // As sent, before nock's matching decodes them
+      const asked: string[] = [];
       const mounted = await mountConsole({
         hash: 'users/alice',
         account: alice,
         ...(scope ? { scope } : {}),
         answers: server => {
-          server.get(at(statusPath)).reply(() => [
-            200,
-            {
-              dn: aliceDn,
-              isLocked: still,
-              lockedAt: still ? lockedAt : null,
-            },
-          ]);
-          server.post(at(unlockPath)).reply(() => {
+          server.get(at(statusPath)).reply(uri => {
+            asked.push(uri);
+            return [
+              200,
+              {
+                dn: aliceDn,
+                isLocked: still,
+                lockedAt: still ? lockedAt : null,
+              },
+            ];
+          });
+          server.post(at(unlockPath)).reply(uri => {
+            asked.push(uri);
             unlocks += 1;
             if (unlock.status === 200) still = false;
             return [unlock.status, unlock.body];
@@ -678,7 +684,7 @@ describe('views/entry', () => {
         },
       });
       await mounted.idle();
-      return { ...mounted, unlocked: () => unlocks };
+      return { ...mounted, unlocked: () => unlocks, asked };
     };
 
     it('should say the account is locked, and since when', async () => {
@@ -695,7 +701,7 @@ describe('views/entry', () => {
     });
 
     it('should unlock it, say so, and draw the card unlocked', async () => {
-      const { root, idle, unlocked } = await locked();
+      const { root, idle, unlocked, asked } = await locked();
       click(root, '[data-main] [data-unlock]');
       // The card drawn again, its lock read anew
       await until(
@@ -706,6 +712,10 @@ describe('views/entry', () => {
       );
       await idle();
       expect(unlocked()).to.equal(1);
+      // By DN, encoded whole: the server reads an id holding `=` as a DN
+      const encoded = `/api/v1/users/${encodeURIComponent(aliceDn)}`;
+      expect(asked).to.include(`${encoded}/password-status`);
+      expect(asked).to.include(`${encoded}/unlock`);
       expect(toast(root)).to.equal(
         'Alice Moreau is unlocked and can sign in again.'
       );
@@ -725,14 +735,61 @@ describe('views/entry', () => {
           !!root.querySelector('[data-main] [data-unlock]:not([disabled])')
       );
       await idle();
-      expect(toast(root)).to.not.include('unlocked');
+      expect(toast(root)).to.equal('The server refused: Forbidden');
       expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
         null
       );
-      expect(
-        root.querySelector<HTMLButtonElement>('[data-main] [data-unlock]')
-          ?.disabled
-      ).to.equal(false);
+      const unlock = root.querySelector<HTMLButtonElement>(
+        '[data-main] [data-unlock]'
+      );
+      expect(unlock?.disabled).to.equal(false);
+      // Back on Unlock, drawn after Edit
+      expect(document.activeElement).to.equal(unlock);
+    });
+
+    it('should offer no Unlock once the lock has run out', async () => {
+      // The directory keeps pwdAccountLockedTime until the next sign-in
+      // after its pwdLockoutDuration: dated, and no longer a lock.
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server
+            .get(at(statusPath))
+            .reply(200, { dn: aliceDn, isLocked: false, lockedAt });
+        },
+      });
+      expect(heading(root)).to.equal('Alice Moreau');
+      expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
+      expect(root.querySelector('[data-main] [data-lock-notice]')).to.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
+    });
+
+    it('should show the lock of a server that lifts none, and offer no Unlock', async () => {
+      const served = JSON.parse(
+        readFileSync(join(__dirname, '..', 'fixtures', 'config.json'), 'utf8')
+      ) as {
+        features: {
+          ldapPasswordPolicy: { endpoints: Record<string, string> };
+        };
+      };
+      delete served.features.ldapPasswordPolicy.endpoints.unlockUser;
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        answers: server => {
+          server.get('/api/v1/config').reply(200, served);
+          server
+            .get(at(statusPath))
+            .reply(200, { dn: aliceDn, isLocked: true, lockedAt });
+        },
+      });
+      expect(root.querySelector('[data-main] [data-locked]')).to.not.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
     });
 
     it('should leave a lock with no date to whoever set it', async () => {

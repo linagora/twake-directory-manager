@@ -323,7 +323,9 @@ export class EntityDetail {
       canWrite && entity.password
         ? button('data-password', 'password.title')
         : '',
-      this.options.lock?.lockedAt && this.options.onUnlock
+      this.options.lock?.locked &&
+      this.options.lock.lockedAt &&
+      this.options.onUnlock
         ? button('data-unlock', 'lock.unlock')
         : '',
       this.statusMarkup(),

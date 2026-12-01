@@ -7,7 +7,7 @@
 
 import { EntityDetail } from '../components/EntityDetail';
 import type { ConsoleContext } from '../console/context';
-import { explainRefusal, readFailure } from '../format';
+import { readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
@@ -171,10 +171,10 @@ export class EntryView {
       },
       lock,
       onUnlock:
-        canWrite && dn && ctx.api.passwordPolicy.locks
+        canWrite && dn && ctx.api.passwordPolicy.locks?.unlocks
           ? (): void =>
               background(
-                () => this.unlock(entity, dn, detail.heading()),
+                () => ctx.unlockAccount(entity, dn, detail.heading()),
                 'unlock',
                 ctx.report
               )
@@ -220,31 +220,5 @@ export class EntryView {
       main.querySelector<HTMLElement>('[data-detail]') as HTMLElement
     );
     ctx.titlePage(detail.heading());
-  }
-
-  /**
-   * Lift the directory's lock on an account, then draw its card again: the
-   * lock read anew, gone or, when refused, still there.
-   */
-  private async unlock(
-    entity: EntityDescriptor,
-    dn: string,
-    name: string
-  ): Promise<void> {
-    const { ctx } = this;
-    try {
-      await ctx.api.passwordPolicy.locks?.unlock(dn);
-      ctx.toast(ctx.t('lock.unlocked', { name }));
-    } catch (err) {
-      ctx.toast(
-        explainRefusal(err, entity.schema, ctx.translator(), name).message,
-        true
-      );
-    }
-    await ctx.refresh();
-    ctx
-      .main()
-      ?.querySelector<HTMLElement>('[data-unlock], [data-edit]')
-      ?.focus();
   }
 }

@@ -250,6 +250,15 @@ export interface ConsoleContext {
   /** Reset an account's password, from its card (see `PasswordActions`) */
   resetPassword(entity: EntityDescriptor, id: string): void;
   /**
+   * Lift the lock the directory put on an account, from its card (see
+   * `PasswordActions.unlock`)
+   */
+  unlockAccount(
+    entity: EntityDescriptor,
+    dn: string,
+    name: string
+  ): Promise<void>;
+  /**
    * Claim an entry in transit into one of the caller's organizations, from
    * its card (see `TransitActions.claim`)
    */
