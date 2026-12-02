@@ -39,7 +39,7 @@ jobs:
   # changelog section would have made a release note out of a link.
   preflight:
     name: Version, chart and changelog agree
-    runs-on: ubuntu-latest
+    runs-on: linagora
     timeout-minutes: 5
     outputs:
       floating: ${{ steps.floating.outputs.tags }}
@@ -47,6 +47,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # ubuntu-latest ships Node; the linagora runners do not
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.x
 
       - name: Compare the tag with package.json, Chart.yaml and CHANGELOG.md
         run: |
@@ -118,7 +123,8 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-latest
+            runner: linagora
+          # The linagora runners are amd64 only
           - arch: arm64
             runner: ubuntu-24.04-arm
     steps:
@@ -179,7 +185,7 @@ jobs:
   # Assemble the multi-arch manifests once both arch builds are pushed.
   docker-manifest:
     name: Create Multi-arch Manifest
-    runs-on: ubuntu-latest
+    runs-on: linagora
     needs: [preflight, docker]
     steps:
       - name: Set up Docker Buildx
@@ -227,7 +233,7 @@ jobs:
   # Package the chart under the tag's version and push it as an OCI artifact.
   helm:
     name: Release Helm Chart
-    runs-on: ubuntu-latest
+    runs-on: linagora
     needs: docker-manifest
     steps:
       - name: Checkout
@@ -254,7 +260,7 @@ jobs:
   release:
     name: Create GitHub Release
     needs: [preflight, docker-manifest, helm]
-    runs-on: ubuntu-latest
+    runs-on: linagora
     timeout-minutes: 15
     permissions:
       contents: write
