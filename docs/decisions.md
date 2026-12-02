@@ -20,7 +20,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-01, [Architecture] The console's settings live in `api/consoleSettings.ts`
 
-- Decision: what the deployment decides about the console (`features.console`: full names, applications, password rules, hidden attributes) is read by `ConsoleSettings` (`src/api/consoleSettings.ts`), read-only behind getters, and reached as `ConsoleApiClient.settings`. `ConsoleApiClient.appList` and `ConsoleApiClient.fullNameFormat` stay as deprecated getters delegating to it, for a page that builds the exported client itself, and are removed in 0.20.0, the release after the one that brings `settings`; the release notes of both say so.
+- Decision: what the deployment decides about the console (`features.console`: full names, applications, password rules, hidden attributes) is read by `ConsoleSettings` (`src/api/consoleSettings.ts`), read-only behind getters, and reached as `ConsoleApiClient.settings`. `ConsoleApiClient.appList` and `ConsoleApiClient.fullNameFormat` stayed as deprecated getters delegating to it in 0.19.0, for a page that builds the exported client itself, and were removed in 0.20.0; the release notes of both say so.
 - Decided by: Xavier Guimard, 2026-12-01, on the review of #402; agent (this PR).
 - Why: `ConsoleApiClient.ts` was at its line ceiling, and making `fullNameFormat` a public field to fit the password rules would have made it writable; the getters keep a published API from breaking without warning.
 - Scope: `src/api/`, and the client exported by `src/index.ts`.
