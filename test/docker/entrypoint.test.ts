@@ -53,6 +53,14 @@ describe('docker/entrypoint.sh', () => {
       expect(env.DM_PLUGINS).to.equal(
         `${IMAGE.DM_AUTH_PLUGINS},${IMAGE.DM_CONSOLE_PLUGINS},core/twake/james`
       );
+      // Read by the entrypoint alone: a server would report each as unknown
+      for (const part of [
+        'DM_AUTH_PLUGINS',
+        'DM_CONSOLE_PLUGINS',
+        'DM_EXTRA_PLUGINS',
+        'DM_ALLOW_ANONYMOUS',
+      ])
+        expect(env, part).not.to.have.property(part);
     });
 
     it('refuses to run without an authentication plugin', () => {
@@ -110,6 +118,13 @@ describe('docker/entrypoint.sh', () => {
       // What only the entrypoint reads does not reach the servers
       expect(env).not.to.have.property('DM_INSTANCE_API_AUTH_PLUGINS');
       expect(env).not.to.have.property('DM_INSTANCE_API_CONSOLE');
+      for (const part of [
+        'DM_AUTH_PLUGINS',
+        'DM_CONSOLE_PLUGINS',
+        'DM_EXTRA_PLUGINS',
+        'DM_ALLOW_ANONYMOUS',
+      ])
+        expect(env, part).not.to.have.property(part);
       expect(env.DM_INSTANCE_API_PORT).to.equal('8082');
     });
 
