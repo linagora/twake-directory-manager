@@ -1,5 +1,5 @@
 {
-  "ldapRest": "2.6.2",
-  "image": "ghcr.io/linagora/ldap-rest:2.6.2",
-  "date": "2026-12-01"
+  "ldapRest": "2.7.0",
+  "image": "ghcr.io/linagora/ldap-rest:2.7.0",
+  "date": "2026-12-02"
 }
