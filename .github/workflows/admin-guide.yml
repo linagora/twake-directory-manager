@@ -18,9 +18,15 @@ permissions:
 
 jobs:
   pdf:
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (vars.CI_RUNNER || 'linagora') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # ubuntu-latest has them; the linagora runners may not
+      - name: Install what the runner lacks
+        uses: ./.github/actions/runner-packages
+        with:
+          packages: make
 
       - name: Build the HTML, warnings as errors
         run: |
