@@ -17,6 +17,11 @@
 # refusal holds for each server.
 set -e
 
+# The parts, read here and by no server: left in its environment, each would
+# be reported at its start as an option nothing reads.
+PARTS='AUTH_PLUGINS CONSOLE_PLUGINS EXTRA_PLUGINS PLUGINS_OVERRIDE
+ALLOW_ANONYMOUS CONSOLE'
+
 # The list for one server: $1 who, for the refusal; $2 the variable its
 # authentication part comes from; $3 the override; $4 to $6 the authentication,
 # console and extra parts; $7 whether it may run unauthenticated, and $8 the
@@ -46,6 +51,7 @@ if [ -z "$(printf '%s' "$DM_INSTANCES" | tr -d ', ')" ]; then
     "$DM_AUTH_PLUGINS" "$DM_CONSOLE_PLUGINS" "$DM_EXTRA_PLUGINS" \
     "$DM_ALLOW_ANONYMOUS" DM_ALLOW_ANONYMOUS true) || exit 1
   export DM_PLUGINS
+  for part in $PARTS; do unset "DM_$part"; done
   exec "$@"
 fi
 
@@ -64,8 +70,7 @@ for name in $(printf '%s' "$DM_INSTANCES" | tr ',' ' '); do
     exit 1
   fi
   # Its own value when set, even empty; the common one otherwise
-  for part in AUTH_PLUGINS CONSOLE_PLUGINS EXTRA_PLUGINS PLUGINS_OVERRIDE \
-    ALLOW_ANONYMOUS CONSOLE; do
+  for part in $PARTS; do
     eval "own_$part=\${${prefix}$part+set}"
     eval "value_$part=\${${prefix}$part-\${DM_$part-}}"
   done
@@ -81,14 +86,11 @@ for name in $(printf '%s' "$DM_INSTANCES" | tr ',' ' '); do
     "$value_ALLOW_ANONYMOUS" "${prefix}ALLOW_ANONYMOUS" "$value_CONSOLE") ||
     exit 1
   export "${prefix}PLUGINS=$plugins"
-  # Read here, by no server
-  for part in AUTH_PLUGINS CONSOLE_PLUGINS EXTRA_PLUGINS PLUGINS_OVERRIDE \
-    ALLOW_ANONYMOUS CONSOLE; do
-    unset "${prefix}$part"
-  done
+  for part in $PARTS; do unset "${prefix}$part"; done
 done
 
 # Each server has its own list; a common one would only serve the servers
 # DM_INSTANCES does not name, which ldap-rest refuses.
 unset DM_PLUGINS
+for part in $PARTS; do unset "DM_$part"; done
 exec "$@"

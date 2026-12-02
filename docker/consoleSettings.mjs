@@ -30,7 +30,9 @@
  *   not read the policy, and the quality module's rules are not in it.
  *
  * Read from the environment rather than from ldap-rest's configuration,
- * which only parses the options ldap-rest itself declares.
+ * which only parses the options ldap-rest itself declares. Declared all the
+ * same (`optionDefinitions`): ldap-rest reports at startup a `DM_*` variable
+ * no option reads.
  *
  * Loaded by the image through DM_CONSOLE_PLUGINS, by its path.
  */
@@ -86,6 +88,22 @@ export function passwordRules(value) {
 }
 
 export default class ConsoleSettings extends DmPlugin {
+  static optionDefinitions = {
+    console_hidden_attributes: {
+      type: 'string',
+      env: 'DM_CONSOLE_HIDDEN_ATTRIBUTES',
+    },
+    console_full_name_format: {
+      type: 'string',
+      env: 'DM_CONSOLE_FULL_NAME_FORMAT',
+    },
+    console_app_list: { type: 'string', env: 'DM_CONSOLE_APP_LIST' },
+    console_password_rules: {
+      type: 'string',
+      env: 'DM_CONSOLE_PASSWORD_RULES',
+    },
+  };
+
   constructor(...args) {
     super(...args);
     this.name = 'consoleSettings';
