@@ -4,7 +4,7 @@
     "content-type": "application/json; charset=utf-8"
   },
   "body": {
-    "error": "Token does not have permission on this branch",
+    "error": "Permission denied on this branch",
     "code": "forbidden"
   }
 }

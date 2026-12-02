@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.20.0 (2026-12-02)
 
-Built on ldap-rest 2.7.0.
+Built on ldap-rest 2.7.1.
 
 ### Features
 
@@ -13,6 +13,19 @@ Built on ldap-rest 2.7.0.
   entrypoint composes each server's plugins, and refuses one without an
   authentication plugin. The chart's `instances` runs them in one pod
   ([README](README.md#the-api-alone-on-another-port))
+
+### Bug Fixes
+
+- The server no longer reports the image's own variables at startup
+  (`Unknown configuration: DM_AUTH_PLUGINS, DM_CONSOLE_PLUGINS…`); from
+  ldap-rest 2.7.1, nor a common variable that only another server reads
+  ([linagora/ldap-rest#818](https://github.com/linagora/ldap-rest/issues/818))
+
+### For embedders
+
+- `ConsoleApiClient.appList` and `.fullNameFormat`, deprecated in 0.19.0,
+  are removed: read `ConsoleApiClient.settings.appList` and
+  `.fullNameFormat`
 
 ## v0.19.0 (2026-12-01)
 
