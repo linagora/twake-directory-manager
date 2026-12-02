@@ -19,8 +19,8 @@ set -e
 
 # The list for one server: $1 who, for the refusal; $2 the variable its
 # authentication part comes from; $3 the override; $4 to $6 the authentication,
-# console and extra parts; $7 whether it may run unauthenticated; $8 whether
-# it serves the console's page.
+# console and extra parts; $7 whether it may run unauthenticated, and $8 the
+# variable that says so; $9 whether it serves the console's page.
 compose() {
   if [ -n "$3" ]; then
     printf '%s' "$3"
@@ -29,11 +29,11 @@ compose() {
   if [ -z "$4" ] && [ "$7" != "true" ]; then
     echo "twake-directory-manager: ${1}$2 is empty, so every request" >&2
     echo "would be served unauthenticated. Set an authentication plugin, or" >&2
-    echo "DM_ALLOW_ANONYMOUS=true for a test instance." >&2
+    echo "$8=true for a test instance." >&2
     return 1
   fi
   printf '%s,%s,%s' "$4" "$5" "$6" | tr ',' '\n' | sed '/^$/d' |
-    if [ "$8" = "false" ]; then
+    if [ "$9" = "false" ]; then
       # The page: ldap-rest's static plugin and the image's own two
       grep -v -e '^core/static$' -e '^/app/plugins/console[A-Za-z]*\.mjs$'
     else
@@ -44,7 +44,7 @@ compose() {
 if [ -z "$(printf '%s' "$DM_INSTANCES" | tr -d ', ')" ]; then
   DM_PLUGINS=$(compose '' DM_AUTH_PLUGINS "$DM_PLUGINS_OVERRIDE" \
     "$DM_AUTH_PLUGINS" "$DM_CONSOLE_PLUGINS" "$DM_EXTRA_PLUGINS" \
-    "$DM_ALLOW_ANONYMOUS" true) || exit 1
+    "$DM_ALLOW_ANONYMOUS" DM_ALLOW_ANONYMOUS true) || exit 1
   export DM_PLUGINS
   exec "$@"
 fi
@@ -78,7 +78,8 @@ for name in $(printf '%s' "$DM_INSTANCES" | tr ',' ' '); do
   # shellcheck disable=SC2154
   plugins=$(compose "instance $name: " "$source" "$value_PLUGINS_OVERRIDE" \
     "$value_AUTH_PLUGINS" "$value_CONSOLE_PLUGINS" "$value_EXTRA_PLUGINS" \
-    "$value_ALLOW_ANONYMOUS" "$value_CONSOLE") || exit 1
+    "$value_ALLOW_ANONYMOUS" "${prefix}ALLOW_ANONYMOUS" "$value_CONSOLE") ||
+    exit 1
   export "${prefix}PLUGINS=$plugins"
   # Read here, by no server
   for part in AUTH_PLUGINS CONSOLE_PLUGINS EXTRA_PLUGINS PLUGINS_OVERRIDE \

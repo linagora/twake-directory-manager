@@ -59,6 +59,7 @@ describe('docker/entrypoint.sh', () => {
       const { status, stderr } = run({ ...IMAGE, DM_AUTH_PLUGINS: '' });
       expect(status).to.equal(1);
       expect(stderr).to.contain('DM_AUTH_PLUGINS is empty');
+      expect(stderr).to.contain('DM_ALLOW_ANONYMOUS=true for a test instance');
     });
 
     it('runs without one when told to', () => {
@@ -127,6 +128,10 @@ describe('docker/entrypoint.sh', () => {
       expect(status).to.equal(1);
       expect(stderr).to.contain(
         'instance api: DM_INSTANCE_API_AUTH_PLUGINS is empty'
+      );
+      // The way out lifts the refusal for that server, not for every one
+      expect(stderr).to.contain(
+        'DM_INSTANCE_API_ALLOW_ANONYMOUS=true for a test instance'
       );
     });
 

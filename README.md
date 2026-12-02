@@ -173,7 +173,17 @@ common settings, and its own `DM_INSTANCE_<NAME>_<VARIABLE>` in their place:
   takes requests signed with the secret. `authzLinid1` grants the service
   the branches that the account named by the third field (`sync` above)
   administers, as for a person: without such an account, it is refused
-  everything.
+  everything. A service with no account in the directory gets rights of
+  its own, by its name, from
+  [`core/auth/authzPerBranch`](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/auth/authz-per-branch.md)
+  (read, write and delete by branch, `DM_INSTANCE_API_AUTHZ_PER_BRANCH_CONFIG`)
+  or
+  [`core/auth/authzPerRoute`](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/auth/authz-per-route.md)
+  (the routes it may call, `DM_INSTANCE_API_AUTHZ_PER_ROUTES`), in place of
+  `authzLinid1` in `DM_INSTANCE_API_AUTH_PLUGINS`.
+- The common settings reach every server, including those meant for another
+  server's plugins: `DM_AUTHZ_TRANSIT_BRANCH`, for instance, is read by
+  `authzLinid1` and ignored by `authzPerBranch`, which warns that it does.
 - The image's health check, and the chart's probes, ask every server's
   `/healthz`.
 
