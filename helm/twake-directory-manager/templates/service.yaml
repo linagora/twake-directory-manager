@@ -9,5 +9,11 @@ spec:
       targetPort: http
       protocol: TCP
       name: http
+    {{- range .Values.instances }}
+    - port: {{ int .port }}
+      targetPort: {{ .name }}
+      protocol: TCP
+      name: {{ .name }}
+    {{- end }}
   selector:
     app: {{ include "tdm.fullname" . }}

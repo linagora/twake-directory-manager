@@ -141,6 +141,42 @@ LemonLDAP::NG and its configuration is reachable from the container:
 
 with this server's name in the file's `[node-handler] nodeVhosts`.
 
+### The API alone, on another port
+
+One container can also serve the API alone, to scripts and other services,
+with an authentication of its own, beside the console: `DM_INSTANCES` names
+the servers, each on a port of its own (ldap-rest 2.7.0). Each takes the
+common settings, and its own `DM_INSTANCE_<NAME>_<VARIABLE>` in their place:
+
+```sh
+  -e DM_INSTANCES=console,api \
+  -e DM_INSTANCE_API_PORT=8082 \
+  -e DM_INSTANCE_API_AUTH_PLUGINS=core/auth/hmac,core/auth/authzLinid1 \
+  -e DM_INSTANCE_API_AUTH_HMAC='sync:<a secret of 32 characters or more>:sync' \
+  -e DM_INSTANCE_API_CONSOLE=false \
+  -p 8082:8082 \
+```
+
+- The image composes each server's plugins as the console's, from
+  `DM_INSTANCE_<NAME>_AUTH_PLUGINS`, `_CONSOLE_PLUGINS` and `_EXTRA_PLUGINS`
+  where they are set (even empty), and from the common ones otherwise;
+  `DM_INSTANCE_<NAME>_PLUGINS_OVERRIDE` replaces all three. It refuses to
+  start a server without an authentication plugin, unless
+  `DM_INSTANCE_<NAME>_ALLOW_ANONYMOUS=true`, and a
+  `DM_INSTANCE_<NAME>_PLUGINS` it would overwrite. Names are written in
+  capitals in the variables.
+- `DM_INSTANCE_<NAME>_CONSOLE=false` leaves the console's page out: the
+  server answers the API alone, with the same plugins otherwise, so a write
+  there fires the same hooks (Twake Mail, the migration proxy…) as one made in
+  the console.
+- [`core/auth/hmac`](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/auth/hmac.md)
+  takes requests signed with the secret. `authzLinid1` grants the service
+  the branches that the account named by the third field (`sync` above)
+  administers, as for a person: without such an account, it is refused
+  everything.
+- The image's health check, and the chart's probes, ask every server's
+  `/healthz`.
+
 ### Schemas
 
 The Twake schemas that ship with ldap-rest are loaded by default:
@@ -326,6 +362,13 @@ rather than a ConfigMap: the WebAdmin tokens of the `core/twake/james` and
   --set extraEnv.DM_CALENDAR_WEBADMIN_URL=http://calendar-webadmin:8080 \
   --set secrets.extraEnv.DM_CALENDAR_WEBADMIN_TOKEN=secret
 ```
+
+`instances` runs other servers in the same pod, each on a port of its own of
+the container and of the Service, and no Ingress: the API alone, for
+instance (see [above](#the-api-alone-on-another-port) and
+[values.yaml](helm/twake-directory-manager/values.yaml)). Each instance's
+`extraEnv` and `secretEnv` take the place of the common settings; the chart
+refuses at render what the image or ldap-rest would refuse at start.
 
 A directory's own schemas are mounted with `extraVolumes` and
 `extraVolumeMounts`, and named in `extraEnv`. `fullnameOverride` names the

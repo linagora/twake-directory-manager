@@ -27,6 +27,7 @@ GENERATED_DIR="$SCRIPT_DIR/.generated"
 QA_PROJECT="${QA_PROJECT:-twake-directory-manager-qa}"
 export QA_APP_PORT="${QA_APP_PORT:-18600}"
 export QA_SSO_PORT="${QA_SSO_PORT:-18601}"
+export QA_API_PORT="${QA_API_PORT:-18602}"
 
 APP_URL="http://localhost:$QA_APP_PORT"
 
@@ -45,6 +46,24 @@ for image in twake-directory-manager-qa "${QA_LDAP_IMAGE:-twake-directory-manage
     exit 1
   fi
 done
+
+# The API alone beside the console, where the image's ldap-rest runs several servers (2.7.0):
+# the compatibility run on the floor of the range has one server, and the API's tests skip.
+# The service `qa-sync` signs its requests as `admin`, who administers the whole directory.
+mkdir -p "$GENERATED_DIR"
+ldap_rest="$(docker run --rm --entrypoint node twake-directory-manager-qa \
+  -p "require('/app/node_modules/ldap-rest/package.json').version")"
+if [ "$(printf '%s\n' 2.7.0 "$ldap_rest" | sort -V | head -n 1)" = 2.7.0 ]; then
+  cat >"$GENERATED_DIR/instances.env" <<ENV
+DM_INSTANCES=console,api
+DM_INSTANCE_API_PORT=8082
+DM_INSTANCE_API_AUTH_PLUGINS=core/auth/hmac,core/auth/authzLinid1
+DM_INSTANCE_API_AUTH_HMAC=qa-sync:qa-hmac-secret-qa-hmac-secret-qa-hmac:admin
+DM_INSTANCE_API_CONSOLE=false
+ENV
+else
+  : >"$GENERATED_DIR/instances.env"
+fi
 
 echo "==> Starting OpenLDAP as compose project '$QA_PROJECT'"
 compose up -d ldap
@@ -238,6 +257,7 @@ cat <<INFO
   OpenLDAP: ${ldap_version:-?} ($ldap_flavour), port $QA_LDAP_PORT
   Console: $APP_URL/static/console/  (sign in through Dex, password "secret")
            admin (whole directory), sophie.martin (Sales), eric.dubois (Engineering)
+  API:     $( [ -s "$GENERATED_DIR/instances.env" ] && echo "http://localhost:$QA_API_PORT/api  (HMAC, service qa-sync, as admin)" || echo "none: ldap-rest $ldap_rest runs one server")
   Dex:     http://sso:$QA_SSO_PORT  (from a browser on the host: add "127.0.0.1 sso" to /etc/hosts)
 
 From a container (e.g. Playwright), join the network '${QA_PROJECT}_default' and use:
