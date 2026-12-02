@@ -10,7 +10,6 @@
 
 import { ConsoleSettings } from './consoleSettings';
 import type {
-  AppLink,
   AttachedEntries,
   AttachedEntry,
   ConsoleFeatures,
@@ -392,16 +391,6 @@ export class ConsoleApiClient {
   private teamMailboxDomain = false;
   /** What the deployment decided about the console */
   readonly settings = new ConsoleSettings();
-
-  /** @deprecated read `settings.appList`; removed in 0.20.0 */
-  get appList(): AppLink[] {
-    return this.settings.appList;
-  }
-
-  /** @deprecated read `settings.fullNameFormat`; removed in 0.20.0 */
-  get fullNameFormat(): string | undefined {
-    return this.settings.fullNameFormat;
-  }
   /** The password policies' routes, and the accounts' locks */
   readonly passwordPolicy = new PasswordPolicyRoutes((path, init) =>
     this.call(path, init)

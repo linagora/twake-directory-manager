@@ -162,26 +162,6 @@ describe('ConsoleApiClient', () => {
     expect(await learn({ hiddenAttributes: [] })).to.equal(undefined);
   });
 
-  it('should still answer the settings it held before they moved', async () => {
-    // Deprecated, kept for a page that builds the client itself, until 0.20.0.
-    const client = new ConsoleApiClient(baseUrl);
-    nock(baseUrl)
-      .get('/api/v1/config')
-      .reply(200, {
-        apiPrefix: '/api',
-        features: {
-          console: {
-            fullNameFormat: '{surname} {givenName}',
-            appList: [{ name: 'Mail', link: 'https://mail.example.com/' }],
-          },
-        },
-      });
-    await client.discover();
-    expect(client.fullNameFormat).to.equal('{surname} {givenName}');
-    expect(client.appList).to.deep.equal(client.settings.appList);
-    expect(client.appList).to.have.length(1);
-  });
-
   it('should leave out the attributes the deployment hides', async () => {
     // Under "Mailbox settings" with no effect in a Twake deployment, they
     // were filled in by administrators expecting one (#62, #63).
