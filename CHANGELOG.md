@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Built on ldap-rest 2.7.0.
+
+### Features
+
+- The image serves the API alone on another port, beside the console, with
+  an authentication of its own (HMAC-signed requests, for scripts):
+  `DM_INSTANCES` names the servers, `DM_INSTANCE_<NAME>_*` sets each one's
+  settings, and `DM_INSTANCE_<NAME>_CONSOLE=false` leaves the page out. The
+  entrypoint composes each server's plugins, and refuses one without an
+  authentication plugin. The chart's `instances` runs them in one pod
+  ([README](README.md#the-api-alone-on-another-port))
+
 ## v0.19.0 (2026-12-01)
 
 Built on ldap-rest 2.6.2.

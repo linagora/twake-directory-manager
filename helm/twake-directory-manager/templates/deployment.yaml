@@ -49,6 +49,10 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
+            {{- range .Values.instances }}
+            - name: {{ .name }}
+              containerPort: {{ int .port }}
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ include "tdm.fullname" . }}-env
@@ -59,15 +63,11 @@ spec:
           # probes say the process is listening, not that it can reach the
           # directory — the console surfaces that itself.
           readinessProbe:
-            httpGet:
-              path: /
-              port: http
+            {{- include "tdm.probe" . | nindent 12 }}
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
-            httpGet:
-              path: /
-              port: http
+            {{- include "tdm.probe" . | nindent 12 }}
             initialDelaySeconds: 30
             periodSeconds: 30
           {{- if or (include "tdm.bclVolume" .) .Values.extraVolumeMounts }}

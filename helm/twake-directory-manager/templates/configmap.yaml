@@ -47,3 +47,15 @@ data:
   {{ $k }}: {{ $v | quote }}
   {{- end }}
   {{- end }}
+  {{- if .Values.instances }}
+  {{- include "tdm.validateInstances" . }}
+  # The console on service.port (DM_PORT), each instance on its own
+  DM_INSTANCES: {{ include "tdm.instanceNames" . | quote }}
+  {{- range .Values.instances }}
+  {{- $name := toString .name }}
+  {{ include "tdm.instanceVariable" (list $name "PORT") }}: {{ int .port | quote }}
+  {{- range $k, $v := .extraEnv }}
+  {{ include "tdm.instanceVariable" (list $name $k) }}: {{ $v | quote }}
+  {{- end }}
+  {{- end }}
+  {{- end }}

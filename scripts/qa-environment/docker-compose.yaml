@@ -70,6 +70,13 @@ services:
       - DM_OIDC_USERNAME_CLAIM=preferred_username
       - DM_AUTHZ_IDENTITY=req.userName
       - DM_BASE_URL=http://localhost:${QA_APP_PORT:?}
+    # The API alone on 8082, signed with HMAC as the service of `admin` (README, The API alone
+    # on another port): start.sh writes the file when the image's ldap-rest runs instances
+    # (2.7.0), and an empty one otherwise
+    env_file:
+      - path: .generated/instances.env
+        required: false
     ports:
       - '127.0.0.1:${QA_APP_PORT:?}:8081'
+      - '127.0.0.1:${QA_API_PORT:?}:8082'
     restart: on-failure

@@ -106,6 +106,30 @@ resources:
 # sets its plugin list and the Twake schemas it serves.
 extraEnv: {}
 
+# Other servers in the same pod, each on a port of its own of the container
+# and of the Service, beside the console (the instance `console`, on
+# service.port): ldap-rest's DM_INSTANCES, from ldap-rest 2.7.0. Each takes
+# the common settings (the image's, the chart's, extraEnv and the Secret),
+# and its own extraEnv and secretEnv in their place. The image composes each
+# one's plugins as the console's: DM_AUTH_PLUGINS, DM_CONSOLE_PLUGINS and
+# DM_EXTRA_PLUGINS, or DM_PLUGINS_OVERRIDE, and refuses one without an
+# authentication plugin. DM_CONSOLE: "false" leaves the console's page out.
+# No Ingress reaches them: the Service does.
+instances: []
+#   # The API alone, for scripts, each request signed with HMAC (ldap-rest's
+#   # core/auth/hmac); authzLinid1 grants the service the branches the
+#   # account of its name (the third field) administers, as for a person
+#   - name: api        # a lowercase letter, then letters and digits, 15 at
+#                      # most; not console nor http
+#     port: 8082
+#     extraEnv:
+#       DM_AUTH_PLUGINS: core/auth/hmac,core/auth/authzLinid1
+#       DM_CONSOLE: "false"
+#     # Into the Secret; with secrets.existingSecret, put
+#     # DM_INSTANCE_API_AUTH_HMAC in that Secret instead
+#     secretEnv:
+#       DM_AUTH_HMAC: "sync:<a secret of 32 characters or more>:sync"
+
 # A directory's own schemas, mounted here and named in extraEnv
 # (DM_LDAP_FLAT_SCHEMA, DM_GROUP_SCHEMA, DM_ORGANIZATION_SCHEMA).
 extraVolumes: []

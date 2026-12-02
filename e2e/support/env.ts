@@ -16,6 +16,11 @@ export interface StackAddresses {
   ldap: string;
   /** The port OpenLDAP listens on: 389 on both images of the stack */
   ldapPort: number;
+  /**
+   * Where the API alone answers, signed with HMAC (QA_API_PORT): null when the image's ldap-rest
+   * runs one server, before 2.7.0
+   */
+  apiPort?: number | null;
 }
 
 /** Every knob of the suite, read once */

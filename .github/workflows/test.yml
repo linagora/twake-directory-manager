@@ -254,3 +254,6 @@ jobs:
             echo "secrets.extraEnv shadowed extraEnv.FOO" >&2
             exit 1
           fi
+
+      - name: Render the chart's instances, and their refusals
+        run: scripts/check-chart-instances.sh
