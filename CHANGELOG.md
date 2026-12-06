@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.20.1 (2026-12-06)
+
+Built on ldap-rest 2.9.2.
+
+### Security
+
+- The image moves to ldap-rest 2.9.2, which closes the advisories of the
+  2.9.0–2.9.2 release train; nothing the console reads changed.
+
 ## v0.20.0 (2026-12-02)
 
 Built on ldap-rest 2.7.1.
