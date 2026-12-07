@@ -69,7 +69,11 @@ describe('the catalogues', () => {
     // keep the shown words in the name, in a row: "Rattacher à…" named
     // "Rattacher Grace Kim" failed the e2e gate the first time an entry
     // waited in transit while the overview was scanned.
-    const pairs: [string, string][] = [['transit.claim', 'transit.claimTitle']];
+    const pairs: [string, string][] = [
+      ['transit.claim', 'transit.claimTitle'],
+      ['trash.restore', 'trash.restoreLabel'],
+      ['trash.purge', 'trash.purgeLabel'],
+    ];
     for (const code of availableLanguages)
       for (const [label, name] of pairs) {
         const shown = words(catalogues[code][label]);

@@ -66,7 +66,7 @@ test.describe('TRASH deleted items (#423)', () => {
     await app.open('deleted-items');
     const row = page.locator(`[data-trashed^="uid=${user.uid},"]`);
     await row
-      .getByRole('button', { name: `Delete ${user.displayName} for good` })
+      .getByRole('button', { name: `Delete for good: ${user.displayName}` })
       .click();
     await confirm.expectOpen(`Delete ${user.displayName} for good?`);
     await confirm.confirm();

@@ -368,6 +368,15 @@ export class Directory {
   }
 
   /** Removes what the test created, deepest last created first; gone entries are fine */
+  /**
+   * Deletes an entry in the directory itself, past ldap-rest and its rules:
+   * an organization whose people wait in the trash, which the server still
+   * counts as not empty.
+   */
+  async remove(dn: string): Promise<void> {
+    await (await this.#ldap()).del(dn);
+  }
+
   async cleanUp(): Promise<void> {
     if (this.#created.length === 0 && this.#client === null) return;
     const client = await this.#ldap();

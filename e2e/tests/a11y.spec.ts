@@ -11,6 +11,7 @@ import {
 } from '../pages';
 import { type Account, ADMIN, ORG, SOPHIE } from '../support/accounts';
 import { expectAccessible } from '../support/a11y';
+import { callApi, trashOf } from '../support/api';
 import { expect, test } from '../support/fixtures';
 import { t } from '../support/i18n';
 
@@ -157,6 +158,66 @@ for (const language of LANGUAGES)
         await expect(panel.stats.first()).toBeVisible();
         await expectAccessible(page);
       });
+
+      if (account === ADMIN)
+        test(`A11Y-16 Deleted items, its questions and its choice of organization`, async ({
+          page,
+          directory,
+        }) => {
+          // On a stack that keeps a trash (#423): two accounts deleted, the
+          // organization of the second one deleted after it.
+          await signIn(page, account, language);
+          test.skip(!(await trashOf(page))?.watchedBases, 'no trash');
+          const kept = await directory.createUser();
+          const gone = await directory.createOrganization();
+          const orphan = await directory.createUser({ org: gone });
+          const done = async (method: string, path: string): Promise<void> => {
+            const answer = await callApi(page, method, path);
+            expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(
+              300
+            );
+          };
+          for (const user of [kept, orphan])
+            await done('DELETE', `/api/v1/ldap/users/${user.uid}`);
+          // ldap-rest counts the trashed account as still in it
+          await directory.remove(gone.dn);
+
+          const app = await signIn(page, account, language, 'deleted-items');
+          const row = (user: Account) =>
+            app.main.locator(`[data-trashed^="uid=${user.uid},"]`);
+          await expect(row(kept)).toBeVisible();
+          await expectAccessible(page);
+
+          const confirm = new ConfirmDialog(page);
+          const name = { name: kept.displayName };
+          await row(kept)
+            .getByRole('button', {
+              name: t(language, 'trash.restoreLabel', name),
+            })
+            .click();
+          await confirm.expectOpen();
+          await expectAccessible(page);
+          await page.keyboard.press('Escape');
+
+          await row(kept)
+            .getByRole('button', {
+              name: t(language, 'trash.purgeLabel', name),
+            })
+            .click();
+          await confirm.expectOpen();
+          await expectAccessible(page);
+          await page.keyboard.press('Escape');
+
+          await row(orphan)
+            .getByRole('button', {
+              name: t(language, 'trash.restoreLabel', {
+                name: orphan.displayName,
+              }),
+            })
+            .click();
+          await expect(page.locator('#dc-restore-target')).toBeVisible();
+          await expectAccessible(page);
+        });
 
       if (account === ADMIN)
         test(`A11Y-09 password policies with the form open`, async ({

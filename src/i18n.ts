@@ -389,9 +389,9 @@ const en: Catalogue = {
 
   'nav.trash': 'Deleted items',
   'trash.intro.one':
-    'Deleted accounts and groups are kept here {count} day, then deleted for good.',
+    'Deleted items are kept here {count} day, then deleted for good.',
   'trash.intro.other':
-    'Deleted accounts and groups are kept here {count} days, then deleted for good.',
+    'Deleted items are kept here {count} days, then deleted for good.',
   'trash.empty': 'Nothing deleted is waiting here.',
   'trash.truncated':
     'The server lists {count} entries at most: some deleted items are not shown.',
@@ -408,7 +408,7 @@ const en: Catalogue = {
   'trash.restore': 'Restore',
   'trash.restoreLabel': 'Restore {name}',
   'trash.purge': 'Delete for good',
-  'trash.purgeLabel': 'Delete {name} for good',
+  'trash.purgeLabel': 'Delete for good: {name}',
   'trash.restoreTitle': 'Restore {name}?',
   'trash.restoreInto': '{name} goes back to {organization}.',
   'trash.restoreBack': '{name} goes back where it was deleted from.',
@@ -973,9 +973,9 @@ const fr: Catalogue = {
 
   'nav.trash': 'Éléments supprimés',
   'trash.intro.one':
-    'Les comptes et groupes supprimés restent ici {count} jour, puis sont supprimés définitivement.',
+    'Les éléments supprimés restent ici {count} jour, puis sont supprimés définitivement.',
   'trash.intro.other':
-    'Les comptes et groupes supprimés restent ici {count} jours, puis sont supprimés définitivement.',
+    'Les éléments supprimés restent ici {count} jours, puis sont supprimés définitivement.',
   'trash.empty': 'Aucun élément supprimé en attente.',
   'trash.truncated':
     'Le serveur liste {count} entrées au plus : certains éléments supprimés ne sont pas affichés.',
@@ -1503,7 +1503,7 @@ const mn: Catalogue = {
 
   'nav.trash': 'Устгасан зүйлс',
   'trash.intro':
-    'Устгасан бүртгэл, бүлгүүд энд {count} хоног хадгалагдаад бүрмөсөн устгагдана.',
+    'Устгасан зүйлс энд {count} хоног хадгалагдаад бүрмөсөн устгагдана.',
   'trash.empty': 'Хүлээгдэж буй устгасан зүйл алга.',
   'trash.truncated':
     'Сервер хамгийн ихдээ {count} бичлэг жагсаадаг: зарим устгасан зүйлс харагдахгүй байна.',

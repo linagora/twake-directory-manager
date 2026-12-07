@@ -309,7 +309,7 @@ export class TrashView {
         if (!chosen) return;
         ctx.panel.close(true);
         background(
-          () => this.send(entry, name, chosen),
+          () => this.alone(() => this.send(entry, name, chosen)),
           'restoreTrashed',
           ctx.report
         );

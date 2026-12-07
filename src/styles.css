@@ -2474,6 +2474,27 @@ select.dc-input {
   font-weight: 550;
 }
 
+/* The type, in the second column the lists make bold */
+.dc-trash-table td:nth-child(2) {
+  font-weight: 400;
+}
+
+/* A row is no link here, and the long headers may wrap rather than push the
+   actions out of sight */
+.dc-trash-table tbody tr {
+  cursor: default;
+}
+
+.dc-trash-table th {
+  white-space: normal;
+}
+
+/* Both buttons whole: the cells' 340px cap cut Delete for good to "…" */
+.dc-table td.dc-trash-actions {
+  max-width: none;
+  overflow: visible;
+}
+
 .dc-trash-actions {
   white-space: nowrap;
   text-align: end;

@@ -78,6 +78,9 @@ DM_STORAGE_FILE_DIRECTORY=/tmp/ldap-rest-storage
 DM_TRASH_BASE=ou=trash,dc=example,dc=com
 DM_TRASH_WATCHED_BASES=ou=users,dc=example,dc=com;ou=groups,dc=example,dc=com
 ENV
+  echo "==> QA trash: on (ldap-rest $ldap_rest says which deletes it keeps)"
+else
+  echo "==> QA trash: off (ldap-rest $ldap_rest has no trashApi with watchedBases: the trash's tests skip)"
 fi
 
 echo "==> Starting OpenLDAP as compose project '$QA_PROJECT'"

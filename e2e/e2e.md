@@ -179,5 +179,6 @@ The views and panels below, scanned by axe-core against WCAG 2.2 AA (`support/a1
 - [x] A11Y-13 (P2) The Add to a group dialog
 - [x] A11Y-14 (P2) The change of state
 - [x] A11Y-15 (P1) The CSV import with its columns matched, then checked (one row in error)
+- [x] A11Y-16 (P1) Deleted items, its Restore and Delete for good questions, and the choice of an organization to restore into (global administrator; skipped without a trash, #423)
 
 With `E2E_A11Y_EVERYWHERE=1`, every scenario scans each state its page objects reach (`support/a11y.ts`, `scanHere`), off by default (#226, step 4).

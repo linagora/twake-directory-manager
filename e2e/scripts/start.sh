@@ -24,6 +24,13 @@ export QA_SSO_PORT="${E2E_SSO_PORT:-18701}"
 export QA_API_PORT="${E2E_API_PORT:-18702}"
 
 "$QA_DIR/start.sh" >/dev/null
+# Said here, the QA script's own output being silenced: without it, the trash's tests skip
+# and the run stays green (#423).
+if grep -qs DM_TRASH_BASE "$QA_DIR/.generated/instances.env"; then
+  echo "==> Trash: on, TRASH and A11Y-16 run"
+else
+  echo "==> Trash: off (the image's ldap-rest has no trashApi with watchedBases), TRASH and A11Y-16 skip"
+fi
 
 ip() {
   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \

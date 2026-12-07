@@ -134,8 +134,9 @@ Name the accounts' and the groups' branches in `DM_TRASH_WATCHED_BASES`:
 left empty, the trash takes every delete, the organizations, the password
 policies and the mail domains with them. The storage keeps what a restore
 puts back and who deleted what; without it, a restore cannot put the
-groups and roles back, and the console says so before restoring. Deleted people stay in the directory for the retention, a delay to
-state in the deployment's personal data register. While an account waits
+groups and roles back, and the console says so before restoring. Deleted
+people stay in the directory for the retention, a delay to state in the
+deployment's personal data register. While an account waits
 there, its mail address stays reserved: a new account cannot take it until
 the old one is deleted for good. The trash keeps the last deletion of each
 entry: an account deleted again replaces its earlier copy, which can then no

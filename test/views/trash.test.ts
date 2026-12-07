@@ -132,7 +132,7 @@ describe('views/trash', () => {
       'Deleted items'
     );
     expect(root.querySelector('.dc-view-notice')?.textContent).to.equal(
-      'Deleted accounts and groups are kept here 30 days, then deleted for good.'
+      'Deleted items are kept here 30 days, then deleted for good.'
     );
     expect(rows(root)).to.deep.equal([
       ['sales-team', 'Group', 'Sales', 'December 6, 2026', 'January 5, 2027'],
