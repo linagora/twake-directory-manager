@@ -24,3 +24,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-01, on the review of #402; agent (this PR).
 - Why: `ConsoleApiClient.ts` was at its line ceiling, and making `fullNameFormat` a public field to fit the password rules would have made it writable; the getters keep a published API from breaking without warning.
 - Scope: `src/api/`, and the client exported by `src/index.ts`.
+
+## 2026-12-07, [Product] Organizations can name a helpdesk and readers beside their local administrators
+
+- Decision: when the deployment turns the roles on (ldap-rest's `--authz-helpdesk-attribute` and `--authz-reader-attribute`, off by default, with the directory schema amended), an organization names, beside its local administrators, a helpdesk, who reads the branch and, on its accounts, may only set a password, lock or lift a lock set after failed sign-ins and switch the state between Active and Disabled, and readers, who read and export the branch and change nothing. The server enforces the roles; the console offers on each entry what the branch's `role` in `/api/v1/authz/scope` allows, and shows the two fields on an organization only where the deployment's schema declares them.
+- Decided by: Xavier Guimard, 2026-12-07, [on linagora/ldap-rest#871](https://github.com/linagora/ldap-rest/pull/871#issuecomment-7478600187); console side in #424.
+- Why: deployments with a helpdesk or auditors had to give them full local administrator rights or nothing, and tenders ask for that separation of duties.
+- Scope: desktop and mobile, the organization card and form, the actions of an account's card, the scope banner; ldap-rest's `authzLinid1`.
+
+## 2026-12-07, [Product] The rights on an entry are the union of the grants of every organization containing it
+
+- Decision: a person's rights on an entry are the union of what every organization containing it grants them, so naming a local administrator reader or helpdesk of a sub-organization never lowers the rights they hold from an enclosing one, and a role link only ever adds access.
+- Decided by: Xavier Guimard, 2026-12-07, [on linagora/ldap-rest#871](https://github.com/linagora/ldap-rest/pull/871#issuecomment-7478600187) (option (a) of its open questions).
+- Why: one rule kept in one place, rather than refusing overlapping roles in both directions on every change of a role link.
+- Scope: ldap-rest's authorization (`authzLinid1`), and the rights the console reads from `/api/v1/authz/scope`.
