@@ -88,3 +88,12 @@ export async function deletionOutcome(
     trash.retentionDays ?? 30
   } days.`;
 }
+
+/** Whether the trash holds the last deletion of this DN, as the server lists it. */
+export async function inTrash(page: Page, dn: string): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/trash');
+  const { entries = [] } = answer.body as {
+    entries?: { originalDn: string }[];
+  };
+  return entries.some(entry => entry.originalDn === dn);
+}

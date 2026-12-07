@@ -1,10 +1,8 @@
 import { ConfirmDialog, LoginPage } from '../pages';
 import { ADMIN } from '../support/accounts';
-import { trashOf } from '../support/api';
+import { inTrash, trashOf } from '../support/api';
 import { HUMAN_RESOURCES } from '../support/directory';
 import { expect, test } from '../support/fixtures';
-
-const TRASH = 'ou=trash,dc=example,dc=com';
 
 test.describe('TRASH deleted items (#423)', () => {
   test.beforeEach(async ({ page }) => {
@@ -29,11 +27,11 @@ test.describe('TRASH deleted items (#423)', () => {
     await confirm.confirm();
     await app.expectToast('Deleted');
     expect(await directory.exists(user.dn)).toBe(false);
-    expect(await directory.exists(`uid=${user.uid},${TRASH}`)).toBe(true);
+    expect(await inTrash(page, user.dn)).toBe(true);
 
     await app.navItem('Deleted items').click();
     await expect(app.mainHeading).toHaveText('Deleted items');
-    const row = page.locator(`[data-trashed="uid=${user.uid}"]`);
+    const row = page.locator(`[data-trashed^="uid=${user.uid},"]`);
     await expect(row.locator('td').first()).toContainText(user.displayName);
     await expect(row.locator('td').nth(2)).toHaveText(HUMAN_RESOURCES.name);
 
@@ -66,7 +64,7 @@ test.describe('TRASH deleted items (#423)', () => {
     await app.expectToast('Deleted');
 
     await app.open('deleted-items');
-    const row = page.locator(`[data-trashed="uid=${user.uid}"]`);
+    const row = page.locator(`[data-trashed^="uid=${user.uid},"]`);
     await row
       .getByRole('button', { name: `Delete ${user.displayName} for good` })
       .click();
@@ -74,6 +72,6 @@ test.describe('TRASH deleted items (#423)', () => {
     await confirm.confirm();
     await app.expectToast(`Deleted for good: ${user.displayName}`);
     await expect(row).toHaveCount(0);
-    expect(await directory.exists(`uid=${user.uid},${TRASH}`)).toBe(false);
+    expect(await inTrash(page, user.dn)).toBe(false);
   });
 });

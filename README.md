@@ -137,8 +137,9 @@ puts back and who deleted what; without it, a restore cannot put the
 groups and roles back, and the console says so before restoring. Deleted people stay in the directory for the retention, a delay to
 state in the deployment's personal data register. While an account waits
 there, its mail address stays reserved: a new account cannot take it until
-the old one is deleted for good. The trash keeps one entry per identifier:
-deleting a second `uid=jdoe` deletes the first one for good. See ldap-rest's
+the old one is deleted for good. The trash keeps the last deletion of each
+entry: an account deleted again replaces its earlier copy, which can then no
+longer be restored. See ldap-rest's
 [trash](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/trash.md).
 
 ### Authentication

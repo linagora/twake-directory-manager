@@ -11,7 +11,10 @@ import { withinDn } from '../format';
 
 /** An entry the trash holds, as the server lists it. */
 export interface TrashedEntry {
-  /** Its RDN, which restore and purge are given */
+  /**
+   * What restore and purge are given: its DN within the trash
+   * (`uid=jdoe,ou=<key>`), the RDN alone before linagora/ldap-rest#883
+   */
   id: string;
   /** Where it was deleted from, and is restored to */
   originalDn: string;
@@ -106,7 +109,7 @@ export class TrashRoutes {
   /**
    * Move an entry back where it was deleted from.
    *
-   * @param id its RDN
+   * @param id its `id` in the listing
    * @param organization the organization to attach it to, its own when none
    * @returns its DN, restored
    */
@@ -124,7 +127,7 @@ export class TrashRoutes {
   /**
    * Delete an entry for good.
    *
-   * @param id its RDN
+   * @param id its `id` in the listing
    */
   async purge(id: string): Promise<void> {
     await this.call(this.route('purge', id), { method: 'DELETE' });

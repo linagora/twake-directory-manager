@@ -17,6 +17,10 @@ import {
 const top = 'ou=organization,dc=example,dc=com';
 const sales = `ou=Sales,${top}`;
 const engineering = `ou=Engineering,${top}`;
+/** The trash's container for the users' branch (linagora/ldap-rest#883) */
+const slot = '0123456789abcdef0123456789abcdef';
+/** Alice's id in a route: its DN within the trash, encoded */
+const aliceId = encodeURIComponent(`uid=alice,ou=${slot}`);
 
 /** What a server with the trash says of it. */
 const feature: TrashFeature = {
@@ -31,7 +35,7 @@ const feature: TrashFeature = {
 };
 
 const alice: TrashedEntry = {
-  id: 'uid=alice',
+  id: `uid=alice,ou=${slot}`,
   originalDn: 'uid=alice,ou=users,dc=example,dc=com',
   kind: 'account',
   displayName: 'Alice Moreau',
@@ -40,7 +44,7 @@ const alice: TrashedEntry = {
   organization: sales,
 };
 const team: TrashedEntry = {
-  id: 'cn=sales-team',
+  id: `cn=sales-team,ou=${slot}`,
   originalDn: 'cn=sales-team,ou=groups,dc=example,dc=com',
   kind: 'group',
   displayName: 'sales-team',
@@ -196,7 +200,7 @@ describe('views/trash', () => {
         s.get(/\/api\/v1\/ldap\/organizations\/.+/).reply(200, { dn: sales }),
     });
     server
-      .post('/api/v1/trash/uid%3Dalice/restore', body => {
+      .post(`/api/v1/trash/${aliceId}/restore`, body => {
         sent = body;
         return true;
       })
@@ -226,7 +230,7 @@ describe('views/trash', () => {
       { scope: 'sophie.martin' }
     );
     server
-      .post('/api/v1/trash/uid%3Dalice/restore', body => {
+      .post(`/api/v1/trash/${aliceId}/restore`, body => {
         sent = body;
         return true;
       })
@@ -267,7 +271,7 @@ describe('views/trash', () => {
       answers: s =>
         s.get(/\/api\/v1\/ldap\/organizations\/.+/).reply(200, { dn: sales }),
     });
-    server.post('/api/v1/trash/uid%3Dalice/restore').reply(409, {
+    server.post(`/api/v1/trash/${aliceId}/restore`).reply(409, {
       error: 'unique',
       code: 'unique',
       attribute: 'mail',
@@ -285,7 +289,7 @@ describe('views/trash', () => {
   it('should delete an entry for good, asked first', async () => {
     const { root, server } = await page([alice]);
     let purged = false;
-    server.delete('/api/v1/trash/uid%3Dalice').reply(() => {
+    server.delete(`/api/v1/trash/${aliceId}`).reply(() => {
       purged = true;
       return [200, { purged: alice.originalDn }];
     });
