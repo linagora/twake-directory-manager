@@ -10,7 +10,11 @@ import {
   SOPHIE,
   ORG,
 } from '../support/accounts';
-import { callApi, serverDelegatesGroups } from '../support/api';
+import {
+  callApi,
+  deletionOutcome,
+  serverDelegatesGroups,
+} from '../support/api';
 import { uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
@@ -185,7 +189,7 @@ test.describe('GROUP groups', () => {
     await confirm.expectOpen(`Delete ${group.cn}?`);
     await expect(confirm.paragraphs).toHaveText([
       'Its 1 member stays in the directory; only the group goes.',
-      'This cannot be undone.',
+      await deletionOutcome(page),
     ]);
     await expect(confirm.confirmButton).toHaveText('Delete group');
     await confirm.confirm();

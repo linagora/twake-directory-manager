@@ -365,6 +365,80 @@ describe('actions/forms', () => {
       expect(window.location.hash).to.equal('#/users');
     });
 
+    it('should say a refused address is kept by a deleted account in the trash', async () => {
+      const trash = {
+        retentionDays: 30,
+        watchedBases: ['ou=users,dc=example,dc=com'],
+        endpoints: {
+          list: '/api/v1/trash',
+          restore: '/api/v1/trash/:id/restore',
+          purge: '/api/v1/trash/:id',
+        },
+      };
+      const { root, server } = await newUser({
+        trash,
+        answers: scope => {
+          departments(scope);
+          scope.get('/api/v1/trash').reply(200, {
+            entries: [
+              {
+                id: 'uid=alice',
+                originalDn: 'uid=alice,ou=users,dc=example,dc=com',
+                mail: 'Alice@example.com',
+              },
+            ],
+            truncated: false,
+          });
+        },
+      });
+      server.post('/api/v1/ldap/users').reply(409, duplicate);
+      save(root);
+      await until(() => toast(root) !== '');
+      expect(fieldError(root, 'mail')).to.equal(
+        '“alice@example.com” belongs to a deleted entry kept in Deleted items: delete it for good there to use the address again.'
+      );
+    });
+
+    it('should keep the server’s refusal of an address the trash does not hold', async () => {
+      const trash = {
+        watchedBases: [],
+        endpoints: {
+          list: '/api/v1/trash',
+          restore: '/api/v1/trash/:id/restore',
+          purge: '/api/v1/trash/:id',
+        },
+      };
+      for (const answer of [
+        {
+          status: 200,
+          body: {
+            entries: [
+              {
+                id: 'uid=bob',
+                originalDn: 'uid=bob,ou=users,dc=example,dc=com',
+                mail: 'bob@example.com',
+              },
+            ],
+            truncated: false,
+          },
+        },
+        { status: 503, body: { error: 'unavailable' } },
+      ]) {
+        const { root, server } = await newUser({
+          trash,
+          answers: scope => {
+            departments(scope);
+            scope.get('/api/v1/trash').reply(answer.status, answer.body);
+          },
+        });
+        server.post('/api/v1/ldap/users').reply(409, duplicate);
+        save(root);
+        await until(() => toast(root) !== '');
+        expect(fieldError(root, 'mail')).to.not.include('Deleted items');
+        expect(fieldError(root, 'mail')).to.include('already used');
+      }
+    });
+
     it('should say in the toast a refusal of a field the form does not show', async () => {
       // The identifier is generated: the form has no field for it.
       const { root, server } = await newUser();

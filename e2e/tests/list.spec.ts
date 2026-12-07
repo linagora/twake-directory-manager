@@ -8,6 +8,7 @@ import {
   readDownload,
 } from '../pages';
 import { ADMIN, ALICE, SEEDED_UIDS, SOPHIE } from '../support/accounts';
+import { deletionOutcome } from '../support/api';
 import { TEST_DOMAIN, TRANSIT, uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
@@ -300,7 +301,7 @@ test.describe('LIST lists, search and bulk actions', () => {
     // left out before asking (#266).
     await confirm.expectOpen('Delete 1 entry?');
     await expect(confirm.paragraphs).toContainText([
-      'This cannot be undone.',
+      await deletionOutcome(page),
       '1 entry you do not administer is left out.',
     ]);
     await expect(confirm.items).toHaveCount(1);

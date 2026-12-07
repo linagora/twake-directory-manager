@@ -38,3 +38,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-07, [on linagora/ldap-rest#871](https://github.com/linagora/ldap-rest/pull/871#issuecomment-7478600187) (option (a) of its open questions).
 - Why: one rule kept in one place, rather than refusing overlapping roles in both directions on every change of a role link.
 - Scope: ldap-rest's authorization (`authzLinid1`), and the rights the console reads from `/api/v1/authz/scope`.
+
+## 2026-12-07, [Product] Deleted accounts and groups are restored or deleted for good from a Deleted items page
+
+- Decision: when the server serves ldap-rest's trash (`features.trash`), the sidebar offers _Deleted items_ to whoever writes somewhere (the server lists an entry only to whoever could write it where it was deleted from). It lists the trashed entries, newest first: name, type, the organization deleted from, when, by whom when the server recorded it, and the day it goes for good. Each row offers _Restore_ and _Delete for good_, asked first; no action on a selection in this first version. A restore goes back into the organization the entry was attached to when it still exists and the caller writes it, and otherwise asks which of the caller's organizations to restore into, rather than let the server put the entry back linked to an organization gone. The question says whether groups and roles come back (`membershipRestore`), and the restored entry's card opens. The delete question says _It can be restored from Deleted items for N days_ only for an entry under a branch the server says it watches (`watchedBases`, linagora/ldap-rest#880), and _This cannot be undone_ otherwise, a server that does not say included.
+- Decided by: Xavier Guimard, 2026-12-07 (per-row actions with the organization choice, the watched bases asked of ldap-rest); agent (this PR) for the UI, to be confirmed by the designer.
+- Why: a wrong deletion had no way back; the competing consoles keep deleted users 20 to 30 days. A promise of a restore must never be made for an entry deleted for good.
+- Scope: desktop and mobile, the sidebar, the Deleted items page, the delete questions of a card and of a list's selection.
+
+## 2026-12-07, [Product] A deleted account's mail address stays reserved while it waits in the trash
+
+- Decision: ldap-rest keeps refusing a mail address held by an account in the trash, until the account is restored or deleted for good, as Microsoft 365 and Google Workspace do; the console says why when a save is refused for an address a trashed entry the caller may manage holds: _“alice@example.com” belongs to a deleted entry kept in Deleted items: delete it for good there to use the address again._ An address held by an entry the caller cannot see in the trash keeps the server's refusal.
+- Decided by: Xavier Guimard, 2026-12-07.
+- Why: a restore must not find its address taken, and the server's refusal ("already used") did not say by what.
+- Scope: the account forms, creation and edition.
+
+## 2026-12-07, [Infra] The image keeps no trash unless the deployment turns it on
+
+- Decision: the image loads neither ldap-rest's trash nor its storage by default: a deletion stays final. A deployment turns it on with `DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi`, a storage backend and `DM_TRASH_WATCHED_BASES` naming the accounts' and the groups' branches (README, _Deleted items_). The QA stack turns it on, file storage, when the image's ldap-rest says which deletes it keeps, so the e2e suite covers it from that version and skips it on older ones.
+- Decided by: Xavier Guimard, 2026-12-07.
+- Why: keeping deleted people for 30 days is a personal-data decision for each deployment; and the trash needs deployment-specific branches, without which it would take every delete, organizations and mail domains included.
+- Scope: the image (`Dockerfile`, unchanged), README, `scripts/qa-environment/start.sh`.

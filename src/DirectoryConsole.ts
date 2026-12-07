@@ -42,7 +42,7 @@ import { consoleReporter } from './console/report';
 import type { ConsoleDeps } from './console/deps';
 import { DialogService } from './console/dialog';
 import { groupEntity, readRelations, relationHref } from './console/relations';
-import { POLICIES_KEY, type Route, routeOf } from './console/route';
+import { POLICIES_KEY, type Route, routeOf, TRASH_KEY } from './console/route';
 import { PanelService } from './console/panel';
 import {
   highContrast,
@@ -52,6 +52,7 @@ import {
 import { announcer } from './ui/announce';
 import { DashboardView } from './views/dashboard';
 import { PoliciesView } from './views/policies';
+import { TrashView } from './views/trash';
 import { OrganizationsView } from './views/organizations';
 import { EntryView } from './views/entry';
 import { ListsView } from './views/list';
@@ -255,6 +256,7 @@ export class DirectoryConsole {
         this.translator = new Translator(code);
       },
       renderMain: (): Promise<void> => this.renderMain(),
+      trash: (): boolean => this.offersTrash(),
       report: this.report,
     });
     this.context = this.contextOf();
@@ -526,6 +528,7 @@ export class DirectoryConsole {
         (this.route.view === 'dashboard' && key === '') ||
         (this.route.view === 'organizations' && key === 'organizations') ||
         (this.route.view === 'policies' && key === POLICIES_KEY) ||
+        (this.route.view === 'trash' && key === TRASH_KEY) ||
         (this.route.view === 'entity' && key === this.route.entity);
       button.classList.toggle('dc-active', active);
       if (active) button.setAttribute('aria-current', 'page');
@@ -565,6 +568,12 @@ export class DirectoryConsole {
       new DashboardView(this.context).render(main, generation);
       return;
     }
+    if (this.route.view === 'trash') {
+      if (this.offersTrash())
+        return new TrashView(this.context).render(main, generation);
+      new DashboardView(this.context).render(main, generation);
+      return;
+    }
 
     const entity = this.entity(this.route.entity);
     if (!entity) return this.renderNotFound(main);
@@ -578,6 +587,15 @@ export class DirectoryConsole {
         generation
       );
     return this.listsView.render(main, entity, generation);
+  }
+
+  /**
+   * Whether the Deleted items page is offered: the server serves the trash,
+   * and lists in it only what the caller could write where it was deleted
+   * from, so a caller who writes nowhere would find it empty for good.
+   */
+  private offersTrash(): boolean {
+    return this.api.trash.served && this.rights.canWrite();
   }
 
   private entity(key?: string): EntityDescriptor | undefined {

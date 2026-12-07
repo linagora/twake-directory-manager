@@ -42,6 +42,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     │                       naming none)
     ├── views/
     │   ├── policies.ts         the password policies page and its panel (#220's first view)
+    │   ├── trash.ts            Deleted items: the trash listed, Restore and Delete for good (#423)
     │   ├── organizations.ts    the tree and the card of the organization selected, its
     │   │                       people and groups; kept by the console, for the tree it holds
     │   ├── entry.ts            an entry's card: its details, its relations, what it offers
@@ -77,6 +78,8 @@ src/index.ts                public exports: DirectoryConsole, four components
     │                           account's lock read and lifted by DN
     ├── api/mailDomains.ts      the mail domains a form offers, to an address
     │                           and to an organization's links
+    ├── api/trash.ts            the trash's routes: listed, restored, deleted for
+    │                           good, and which deletes it keeps
         ├── importer.ts, csv.ts     reading a CSV file and resolving its values
     ├── format.ts               labels, values, sizes, dates, refusals in words,
     │                           the id of an entry just created
@@ -190,7 +193,7 @@ page ([docs/usage.md](docs/usage.md)):
 ## Routing
 
 The address is a hash: `#/` (overview), `#/<entity>` (list),
-`#/<entity>/<id>` (card), `#/organizations/<dn>`, `#/password-policies`.
+`#/<entity>/<id>` (card), `#/organizations/<dn>`, `#/password-policies`, `#/deleted-items`.
 `go(path)` writes the hash and lets `hashchange` drive the render
 (`followHash` → `routeOf` → `renderMain`); `record(path, replace)` writes
 the address without a render, for a node the tree already shows.

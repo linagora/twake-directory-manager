@@ -49,6 +49,7 @@ import {
 } from '../format';
 import { readGroupEntries } from './groupEntries';
 import { PasswordPolicyRoutes } from './passwordPolicy';
+import { TrashRoutes, type TrashFeature } from './trash';
 import { mailDomainLookup, type MailDomains } from './mailDomains';
 
 export type { MailDomains } from './mailDomains';
@@ -96,6 +97,8 @@ interface ConfigResponse {
     james?: { teamMailboxAnyDomain?: boolean };
     /** ldap-rest's `core/ldap/passwordPolicy`, which manages policies from 0.21.0 */
     ldapPasswordPolicy?: { endpoints?: Record<string, string | undefined> };
+    /** ldap-rest's `core/ldap/trashApi` */
+    trash?: TrashFeature;
   };
 }
 
@@ -395,6 +398,8 @@ export class ConsoleApiClient {
   readonly passwordPolicy = new PasswordPolicyRoutes((path, init) =>
     this.call(path, init)
   );
+  /** The trash: what a deletion keeps, restored or deleted for good */
+  readonly trash = new TrashRoutes((path, init) => this.call(path, init));
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -553,6 +558,7 @@ export class ConsoleApiClient {
           }
         : undefined;
     this.passwordPolicy.discover(config.features.ldapPasswordPolicy?.endpoints);
+    this.trash.discover(config.features.trash);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);

@@ -40,7 +40,7 @@ cat >"$GENERATED/stack.json" <<JSON
   "project": "$QA_PROJECT",
   "appPort": $QA_APP_PORT,
   "ssoPort": $QA_SSO_PORT,
-  "apiPort": $( [ -s "$QA_DIR/.generated/instances.env" ] && echo "$QA_API_PORT" || echo null),
+  "apiPort": $( grep -qs DM_INSTANCES "$QA_DIR/.generated/instances.env" && echo "$QA_API_PORT" || echo null),
   "directory": "$(ip directory)",
   "sso": "$(ip sso)",
   "ldap": "$(ip ldap)",

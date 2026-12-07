@@ -237,6 +237,43 @@ describe('actions/deletion', () => {
       expect(callsOf(calls, 'remove')).to.deep.equal(['remove(users, alice)']);
     });
 
+    it('should say a deleted account can be restored when the trash keeps it', async () => {
+      const trash = {
+        retentionDays: 30,
+        base: 'ou=trash,dc=example,dc=com',
+        watchedBases: ['ou=users,dc=example,dc=com'],
+        endpoints: {
+          list: '/api/v1/trash',
+          restore: '/api/v1/trash/:id/restore',
+          purge: '/api/v1/trash/:id',
+        },
+      };
+      const kept = await deleting({
+        account: { ...alice, memberOf: [] },
+        answers: groupsSearch(200),
+        trash,
+      });
+      expect(asked(kept.root).lines[1]).to.equal(
+        'It can be restored from Deleted items for 30 days.'
+      );
+      kept.unmount();
+      // The trash watching other branches only: gone for good.
+      const elsewhere = await deleting({
+        account: { ...alice, memberOf: [] },
+        answers: groupsSearch(200),
+        trash: { ...trash, watchedBases: ['ou=groups,dc=example,dc=com'] },
+      });
+      expect(asked(elsewhere.root).lines[1]).to.equal('This cannot be undone.');
+      elsewhere.unmount();
+      // A server that does not say what it watches promises nothing.
+      const silent = await deleting({
+        account: { ...alice, memberOf: [] },
+        answers: groupsSearch(200),
+        trash: { ...trash, watchedBases: undefined },
+      });
+      expect(asked(silent.root).lines[1]).to.equal('This cannot be undone.');
+    });
+
     it('should count the transit branch again when an entry in transit is deleted', async () => {
       // The banner's "Transit (N)" waited for the next Overview otherwise.
       const waiting: Entry = {

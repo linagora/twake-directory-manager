@@ -378,6 +378,55 @@ const en: Catalogue = {
   'delete.andMore': 'and {count} more',
   'delete.done': 'Deleted',
   'delete.failed': '{name}: {error}',
+  'delete.trashed.one':
+    'It can be restored from Deleted items for {count} day.',
+  'delete.trashed.other':
+    'It can be restored from Deleted items for {count} days.',
+  'delete.trashedMany.one':
+    'They can be restored from Deleted items for {count} day.',
+  'delete.trashedMany.other':
+    'They can be restored from Deleted items for {count} days.',
+
+  'nav.trash': 'Deleted items',
+  'trash.intro.one':
+    'Deleted accounts and groups are kept here {count} day, then deleted for good.',
+  'trash.intro.other':
+    'Deleted accounts and groups are kept here {count} days, then deleted for good.',
+  'trash.empty': 'Nothing deleted is waiting here.',
+  'trash.truncated':
+    'The server lists {count} entries at most: some deleted items are not shown.',
+  'trash.column.name': 'Name',
+  'trash.column.kind': 'Type',
+  'trash.column.from': 'Deleted from',
+  'trash.column.deletedAt': 'Deleted on',
+  'trash.column.deletedBy': 'Deleted by',
+  'trash.column.purgedOn': 'Deleted for good on',
+  'trash.column.actions': 'Actions',
+  'trash.kind.account': 'Account',
+  'trash.kind.group': 'Group',
+  'trash.kind.organization': 'Organization',
+  'trash.restore': 'Restore',
+  'trash.restoreLabel': 'Restore {name}',
+  'trash.purge': 'Delete for good',
+  'trash.purgeLabel': 'Delete {name} for good',
+  'trash.restoreTitle': 'Restore {name}?',
+  'trash.restoreInto': '{name} goes back to {organization}.',
+  'trash.restoreBack': '{name} goes back where it was deleted from.',
+  'trash.membershipsBack': 'Groups and roles are put back.',
+  'trash.membershipsLost':
+    'Groups and roles are not put back: add them again after the restore.',
+  'trash.restoreButton': 'Restore',
+  'trash.chooseOrganization':
+    '{organization} no longer exists, or you no longer manage it: choose where to restore {name}.',
+  'trash.target': 'Restore into',
+  'trash.noTarget': 'You manage no organization to restore it into.',
+  'trash.restored': 'Restored: {name}',
+  'trash.taken':
+    '{value} has been used by another entry since the deletion: change it on that entry first.',
+  'trash.placeTaken':
+    'Another entry has taken the place of {name} since the deletion.',
+  'trash.purgeTitle': 'Delete {name} for good?',
+  'trash.purged': 'Deleted for good: {name}',
 
   'org.changedAbove':
     '{name} is changed by the administrator above you; you manage what it contains',
@@ -424,6 +473,8 @@ const en: Catalogue = {
   'create.doneNamed': '{name} created',
 
   'refusal.unique': '{field} “{value}” is already used by another entry.',
+  'refusal.uniqueTrashed':
+    '“{value}” belongs to a deleted entry kept in Deleted items: delete it for good there to use the address again.',
   'refusal.domain':
     '{field}: {domain} is not a mail domain of this organization. Allowed: {domains}.',
   'refusal.forbidden':
@@ -911,6 +962,56 @@ const fr: Catalogue = {
   'delete.andMore': 'et {count} de plus',
   'delete.done': 'Supprimé',
   'delete.failed': '{name} : {error}',
+  'delete.trashed.one':
+    'Restaurable depuis Éléments supprimés pendant {count} jour.',
+  'delete.trashed.other':
+    'Restaurable depuis Éléments supprimés pendant {count} jours.',
+  'delete.trashedMany.one':
+    'Restaurables depuis Éléments supprimés pendant {count} jour.',
+  'delete.trashedMany.other':
+    'Restaurables depuis Éléments supprimés pendant {count} jours.',
+
+  'nav.trash': 'Éléments supprimés',
+  'trash.intro.one':
+    'Les comptes et groupes supprimés restent ici {count} jour, puis sont supprimés définitivement.',
+  'trash.intro.other':
+    'Les comptes et groupes supprimés restent ici {count} jours, puis sont supprimés définitivement.',
+  'trash.empty': 'Aucun élément supprimé en attente.',
+  'trash.truncated':
+    'Le serveur liste {count} entrées au plus : certains éléments supprimés ne sont pas affichés.',
+  'trash.column.name': 'Nom',
+  'trash.column.kind': 'Type',
+  'trash.column.from': 'Supprimé de',
+  'trash.column.deletedAt': 'Supprimé le',
+  'trash.column.deletedBy': 'Supprimé par',
+  'trash.column.purgedOn': 'Supprimé définitivement le',
+  'trash.column.actions': 'Actions',
+  'trash.kind.account': 'Compte',
+  'trash.kind.group': 'Groupe',
+  'trash.kind.organization': 'Organisation',
+  'trash.restore': 'Restaurer',
+  'trash.restoreLabel': 'Restaurer {name}',
+  'trash.purge': 'Supprimer définitivement',
+  'trash.purgeLabel': 'Supprimer définitivement {name}',
+  'trash.restoreTitle': 'Restaurer {name} ?',
+  'trash.restoreInto': '{name} retourne dans {organization}.',
+  'trash.restoreBack': '{name} retrouve sa place d’avant la suppression.',
+  'trash.membershipsBack': 'Les groupes et les rôles sont rétablis.',
+  'trash.membershipsLost':
+    'Les groupes et les rôles ne sont pas rétablis : ajoutez-les à nouveau après la restauration.',
+  'trash.restoreButton': 'Restaurer',
+  'trash.chooseOrganization':
+    '{organization} n’existe plus ou vous ne la gérez plus : choisissez où restaurer {name}.',
+  'trash.target': 'Restaurer dans',
+  'trash.noTarget':
+    'Vous ne gérez aucune organisation où faire cette restauration.',
+  'trash.restored': 'Restauré : {name}',
+  'trash.taken':
+    '{value} est utilisé par une autre entrée depuis la suppression : changez-le d’abord sur cette entrée.',
+  'trash.placeTaken':
+    'Une autre entrée a pris la place de {name} depuis la suppression.',
+  'trash.purgeTitle': 'Supprimer définitivement {name} ?',
+  'trash.purged': 'Supprimé définitivement : {name}',
 
   'org.changedAbove':
     '{name} est modifiée par l’administrateur au-dessus de vous ; vous gérez ce qu’elle contient',
@@ -958,6 +1059,8 @@ const fr: Catalogue = {
   'create.doneNamed': '{name} est maintenant dans l’annuaire',
 
   'refusal.unique': '{field} « {value} » : déjà utilisé par une autre entrée.',
+  'refusal.uniqueTrashed':
+    '« {value} » appartient à une entrée supprimée conservée dans Éléments supprimés : supprimez-la définitivement pour réutiliser l’adresse.',
   'refusal.domain':
     '{field} : {domain} n’est pas un domaine de messagerie de cette organisation. Autorisés : {domains}.',
   'refusal.forbidden':
@@ -1393,6 +1496,48 @@ const mn: Catalogue = {
   'delete.andMore': 'болон өөр {count}',
   'delete.done': 'Устгагдлаа',
   'delete.failed': '{name}: {error}',
+  'delete.trashed':
+    'Устгасан зүйлс хэсгээс {count} хоногийн дотор сэргээх боломжтой.',
+  'delete.trashedMany':
+    'Устгасан зүйлс хэсгээс {count} хоногийн дотор сэргээх боломжтой.',
+
+  'nav.trash': 'Устгасан зүйлс',
+  'trash.intro':
+    'Устгасан бүртгэл, бүлгүүд энд {count} хоног хадгалагдаад бүрмөсөн устгагдана.',
+  'trash.empty': 'Хүлээгдэж буй устгасан зүйл алга.',
+  'trash.truncated':
+    'Сервер хамгийн ихдээ {count} бичлэг жагсаадаг: зарим устгасан зүйлс харагдахгүй байна.',
+  'trash.column.name': 'Нэр',
+  'trash.column.kind': 'Төрөл',
+  'trash.column.from': 'Хаанаас устгасан',
+  'trash.column.deletedAt': 'Устгасан огноо',
+  'trash.column.deletedBy': 'Устгасан',
+  'trash.column.purgedOn': 'Бүрмөсөн устгах огноо',
+  'trash.column.actions': 'Үйлдэл',
+  'trash.kind.account': 'Бүртгэл',
+  'trash.kind.group': 'Бүлэг',
+  'trash.kind.organization': 'Байгууллага',
+  'trash.restore': 'Сэргээх',
+  'trash.restoreLabel': '{name}-г сэргээх',
+  'trash.purge': 'Бүрмөсөн устгах',
+  'trash.purgeLabel': '{name}-г бүрмөсөн устгах',
+  'trash.restoreTitle': '{name}-г сэргээх үү?',
+  'trash.restoreInto': '{name} {organization} руу буцна.',
+  'trash.restoreBack': '{name} устгагдсан газраа буцна.',
+  'trash.membershipsBack': 'Бүлэг, үүргүүд нь сэргээгдэнэ.',
+  'trash.membershipsLost':
+    'Бүлэг, үүргүүд нь сэргээгдэхгүй: сэргээсний дараа дахин нэмнэ үү.',
+  'trash.restoreButton': 'Сэргээх',
+  'trash.chooseOrganization':
+    '{organization} байхгүй болсон эсвэл та үүнийг удирдахаа больсон: {name}-г хаана сэргээхээ сонгоно уу.',
+  'trash.target': 'Сэргээх байгууллага',
+  'trash.noTarget': 'Танд сэргээх байгууллага алга.',
+  'trash.restored': 'Сэргээсэн: {name}',
+  'trash.taken':
+    '{value}-г устгасны дараа өөр бичлэг ашиглаж байна: эхлээд үүнийг өөрчилнө үү.',
+  'trash.placeTaken': 'Устгасны дараа {name}-ийн байрыг өөр бичлэг эзэлсэн.',
+  'trash.purgeTitle': '{name}-г бүрмөсөн устгах уу?',
+  'trash.purged': 'Бүрмөсөн устгасан: {name}',
 
   'org.changedAbove':
     '{name}-ийг таны дээд администратор өөрчилнө; та түүний доторхыг удирдана',
@@ -1437,6 +1582,8 @@ const mn: Catalogue = {
   'create.doneNamed': '{name} үүсгэгдлээ',
 
   'refusal.unique': '{field} «{value}» өөр бичлэгт ашиглагдаж байна.',
+  'refusal.uniqueTrashed':
+    '«{value}» Устгасан зүйлс хэсэгт хадгалагдаж буй устгасан бичлэгт хамаарна: хаягийг дахин ашиглахын тулд тэндээс бүрмөсөн устгана уу.',
   'refusal.domain':
     '{field}: {domain} энэ байгууллагын шуудангийн домэйн биш. Зөвшөөрөгдсөн: {domains}.',
   'refusal.forbidden':

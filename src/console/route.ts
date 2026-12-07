@@ -8,9 +8,12 @@
 /** The address of the password policies page, after `#/`. */
 export const POLICIES_KEY = 'password-policies';
 
+/** The address of the Deleted items page, after `#/`. */
+export const TRASH_KEY = 'deleted-items';
+
 /** Where the console currently is. */
 export interface Route {
-  view: 'dashboard' | 'entity' | 'organizations' | 'policies';
+  view: 'dashboard' | 'entity' | 'organizations' | 'policies' | 'trash';
   entity?: string;
   id?: string;
 }
@@ -38,5 +41,6 @@ export function routeOf(hash: string): Route {
   if (!first) return { view: 'dashboard' };
   if (first === 'organizations') return { view: 'organizations', id: second };
   if (first === POLICIES_KEY) return { view: 'policies' };
+  if (first === TRASH_KEY) return { view: 'trash' };
   return { view: 'entity', entity: first, id: second };
 }

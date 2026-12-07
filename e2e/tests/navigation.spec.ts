@@ -1,5 +1,8 @@
+import type { Page } from '@playwright/test';
+
 import { LoginPage } from '../pages';
 import { ADMIN, SOPHIE } from '../support/accounts';
+import { trashOf } from '../support/api';
 import { uniquePart } from '../support/directory';
 import { CONSOLE_PATH } from '../support/env';
 import { expect, test } from '../support/fixtures';
@@ -16,6 +19,19 @@ const REFERENCE_LISTS = [
   'Password policies',
 ];
 
+/**
+ * The sidebar's entries: Deleted items before the reference data, on a stack that keeps a
+ * trash (#423)
+ */
+async function sidebar(
+  page: Page,
+  labels: string[],
+  deleted: string
+): Promise<string[]> {
+  if (!(await trashOf(page))?.watchedBases) return labels;
+  return [...labels.slice(0, -1), deleted, ...labels.slice(-1)];
+}
+
 /** A translation key left as is, or an object printed as a string */
 const RAW_TEXT =
   /\[object Object\]|\b(app|nav|list|form|detail|scope|import|dashboard|tree|transit|password|status|state)\.[a-z][A-Za-z]+\b/;
@@ -26,13 +42,13 @@ test.describe('NAV layout, navigation and language', () => {
   }) => {
     const app = await new LoginPage(page).loginAs(ADMIN);
 
-    await expect(app.navLabels).toHaveText([
-      'Overview',
-      'Users',
-      'Groups',
-      'Organizations',
-      'Reference data',
-    ]);
+    await expect(app.navLabels).toHaveText(
+      await sidebar(
+        page,
+        ['Overview', 'Users', 'Groups', 'Organizations', 'Reference data'],
+        'Deleted items'
+      )
+    );
     await expect(app.referenceToggle()).toHaveAttribute(
       'aria-expanded',
       'false'
@@ -174,13 +190,19 @@ test.describe('NAV layout, navigation and language', () => {
       'Монгол',
     ]);
 
-    await expect(app.navLabels).toHaveText([
-      'Vue d’ensemble',
-      'Utilisateurs',
-      'Groupes',
-      'Organisations',
-      'Référentiels',
-    ]);
+    await expect(app.navLabels).toHaveText(
+      await sidebar(
+        page,
+        [
+          'Vue d’ensemble',
+          'Utilisateurs',
+          'Groupes',
+          'Organisations',
+          'Référentiels',
+        ],
+        'Éléments supprimés'
+      )
+    );
     await expect(app.sidebar).toContainText('Langue');
     await expect(app.banner).toContainText('Vous administrez');
     await expect(app.scopeBranches).toContainText(
@@ -397,13 +419,13 @@ test.describe('NAV layout, navigation and language', () => {
 
     await app.setLanguage('mn');
 
-    await expect(app.navLabels).toHaveText([
-      'Тойм',
-      'Хэрэглэгчид',
-      'Бүлгүүд',
-      'Байгууллагууд',
-      'Лавлах өгөгдөл',
-    ]);
+    await expect(app.navLabels).toHaveText(
+      await sidebar(
+        page,
+        ['Тойм', 'Хэрэглэгчид', 'Бүлгүүд', 'Байгууллагууд', 'Лавлах өгөгдөл'],
+        'Устгасан зүйлс'
+      )
+    );
     await expect(app.sidebar).toContainText('Хэл');
     await expect(app.signOutLink).toHaveText('Гарах');
     await expect(app.main).not.toContainText(RAW_TEXT);
@@ -741,7 +763,7 @@ test.describe('NAV layout, navigation and language', () => {
       await app.referenceToggle().click();
     await expect(app.nav.getByRole('list')).toHaveCount(1);
     await expect(app.nav.getByRole('list').getByRole('listitem')).toHaveCount(
-      4
+      (await trashOf(page))?.watchedBases ? 5 : 4
     );
     await app.referenceToggle().click();
     await expect(app.nav.getByRole('list')).toHaveCount(2);

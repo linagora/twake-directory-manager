@@ -5,6 +5,7 @@ import {
   ResetPasswordDialog,
 } from '../pages';
 import { ADMIN, ALICE, ORG, SOPHIE } from '../support/accounts';
+import { deletionOutcome } from '../support/api';
 import {
   HUMAN_RESOURCES,
   TEST_DOMAIN,
@@ -825,7 +826,7 @@ test.describe('USER user accounts', () => {
     await confirm.expectOpen(`Delete ${user.displayName}?`);
     await expect(confirm.paragraphs).toHaveText([
       `${user.displayName} · ${user.mail} · ${HUMAN_RESOURCES.path}`,
-      `This cannot be undone. ${user.displayName} will be removed from: ${group.cn}.`,
+      `${await deletionOutcome(page)} ${user.displayName} will be removed from: ${group.cn}.`,
     ]);
     await expect(confirm.cancelButton).toBeFocused();
     await expect(confirm.confirmButton).toHaveText(

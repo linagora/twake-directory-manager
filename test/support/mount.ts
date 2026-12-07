@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import nock from 'nock';
 
 import { ConsoleApiClient } from '../../src/api/ConsoleApiClient';
+import type { TrashFeature } from '../../src/api/trash';
 import { DirectoryConsole } from '../../src/DirectoryConsole';
 import type { Entry, Scope } from '../../src/types';
 import { beforeReset } from './dom';
@@ -39,6 +40,11 @@ export interface MountOptions {
   language?: string;
   /** Whether the server serves the password policies to this account: `false` is a 403, `true` (the default) none; `answers` sets some */
   policies?: boolean;
+  /**
+   * What the server says of its trash (`features.trash`), none by default as
+   * the recorded server did not load it
+   */
+  trash?: TrashFeature;
   /**
    * Answers of the server a test needs, set before the mount's own: `nock`
    * answers with the first interceptor matching, and the mount answers every
@@ -154,7 +160,9 @@ export async function mountConsole(
   const url = mountUrl(++mounts);
   const server = nock(url).persist();
   options.answers?.(server);
-  server.get('/api/v1/config').reply(200, read('config.json'));
+  const config = read<{ features: Record<string, unknown> }>('config.json');
+  if (options.trash) config.features.trash = options.trash;
+  server.get('/api/v1/config').reply(200, config);
   const granted: Scope | null =
     typeof scope === 'string' ? read<Scope>(`scopes/${scope}.json`) : scope;
   if (granted) server.get('/api/v1/authz/scope').reply(200, granted);

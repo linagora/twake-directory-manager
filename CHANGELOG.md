@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Built on ldap-rest 2.9.2.
+
+### Features
+
+- _Deleted items_: where the server keeps a trash, a deleted account or
+  group is restored, with its groups and roles, or deleted for good from a
+  page of its own, and the delete question says how long it can be
+  restored. It needs an ldap-rest later than 2.9.2, and is off in the image
+  by default ([README](README.md#deleted-items), #423)
+
 ## v0.20.1 (2026-12-06)
 
 Built on ldap-rest 2.9.2.

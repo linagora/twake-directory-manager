@@ -28,6 +28,22 @@ export class DeletionActions {
   constructor(private readonly ctx: ConsoleContext) {}
 
   /**
+   * What a deletion comes to: the entry kept in the trash for a while, when
+   * the server says it watches where the entry is (#423), and gone for good
+   * otherwise.
+   *
+   * @param dn the entry, or the base of the entries deleted
+   * @param count how many entries are deleted
+   */
+  private outcome(dn: string, count = 1): string {
+    const { trash } = this.ctx.api;
+    if (!trash.keeps(dn)) return this.ctx.t('delete.irreversible');
+    return this.ctx.t(count === 1 ? 'delete.trashed' : 'delete.trashedMany', {
+      count: trash.retentionDays,
+    });
+  }
+
+  /**
    * What to ask before deleting an entry. An account is named by its full
    * name, email and organization, the way to tell two "jmartin" apart, with
    * the groups it leaves and the state change offered instead. A group says
@@ -47,7 +63,7 @@ export class DeletionActions {
   ): Promise<Confirmation> {
     const { ctx } = this;
     const t = ctx.t;
-    const irreversible = t('delete.irreversible');
+    const consequence = this.outcome(entry?.dn ?? entity.base);
     const name = entry
       ? ctx.personName(entity, entry, id)
       : ctx.entryName(entity, id);
@@ -64,7 +80,7 @@ export class DeletionActions {
         title,
         lines: [
           ...(count ? [t('delete.membersStay', { count })] : []),
-          irreversible,
+          consequence,
         ],
         action: t('delete.groupButton'),
       };
@@ -72,7 +88,7 @@ export class DeletionActions {
     if (!entry || !roleAttribute(entity.schema, 'displayName'))
       return {
         title,
-        lines: [irreversible],
+        lines: [consequence],
         action: t('delete.button', { name }),
       };
 
@@ -101,13 +117,13 @@ export class DeletionActions {
         // Groups that could not be listed are not none: it says so, and
         // leaves the deletion to the administrator.
         !groups
-          ? `${irreversible} ${t('delete.groupsUnknown', { name })}`
+          ? `${consequence} ${t('delete.groupsUnknown', { name })}`
           : groups.length
-            ? `${irreversible} ${t('delete.leavesGroups', {
+            ? `${consequence} ${t('delete.leavesGroups', {
                 name,
                 groups: groups.join(', '),
               })}`
-            : irreversible,
+            : consequence,
       ],
       action: t('delete.button', {
         name: ctx.roleValue(entity, entry, 'givenName') ?? name,
@@ -191,7 +207,7 @@ export class DeletionActions {
     if (
       !(await ctx.dialog.confirm({
         title: ctx.t('delete.title', { name }),
-        lines: [ctx.t('delete.irreversible')],
+        lines: [this.outcome(dn)],
         action: ctx.t('delete.organizationButton'),
       }))
     )
@@ -254,7 +270,10 @@ export class DeletionActions {
     if (
       !(await ctx.dialog.confirm({
         title: t('delete.manyTitle', { count: ids.length }),
-        lines: [t('delete.irreversible'), ...(leftOut ? [leftOut] : [])],
+        lines: [
+          this.outcome(entity.base, ids.length),
+          ...(leftOut ? [leftOut] : []),
+        ],
         items: more ? [...named, t('delete.andMore', { count: more })] : named,
         action: t('delete.manyButton', { count: ids.length }),
       }))

@@ -56,3 +56,35 @@ export async function callApi(
     { method, path, body }
   );
 }
+
+/** What the server says of its trash (`features.trash`), none when it keeps none. */
+export async function trashOf(
+  page: Page
+): Promise<{ retentionDays?: number; watchedBases?: string[] } | undefined> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  return (
+    answer.body as {
+      features?: {
+        trash?: { retentionDays?: number; watchedBases?: string[] };
+      };
+    }
+  ).features?.trash;
+}
+
+/**
+ * What the delete question says of an account or a group: restorable when the stack keeps
+ * them in the trash (#423, from the ldap-rest that says which deletes it keeps), gone for
+ * good otherwise, as on the floor of the range.
+ *
+ * @param many whether a selection is deleted
+ */
+export async function deletionOutcome(
+  page: Page,
+  many = false
+): Promise<string> {
+  const trash = await trashOf(page);
+  if (!trash?.watchedBases) return 'This cannot be undone.';
+  return `${many ? 'They' : 'It'} can be restored from Deleted items for ${
+    trash.retentionDays ?? 30
+  } days.`;
+}

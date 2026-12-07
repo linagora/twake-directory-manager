@@ -15,7 +15,7 @@ import { html, render, trusted, type SafeHtml } from '../shared/html';
 import type { AppLink, EntityDescriptor } from '../types';
 import { appsMarkup, bindApps } from './apps';
 import { overlayMarkup } from './panel';
-import { POLICIES_KEY } from './route';
+import { POLICIES_KEY, TRASH_KEY } from './route';
 import {
   highContrast,
   referenceOpen,
@@ -328,6 +328,8 @@ export interface ShellDeps {
   setLanguage(code: string): void;
   /** Draw the page the address names again, in the new language */
   renderMain(): Promise<void>;
+  /** Whether the Deleted items page is offered */
+  trash(): boolean;
   /** Where work nobody waits for ends when it fails */
   readonly report: Reporter;
 }
@@ -395,10 +397,15 @@ export class ShellView {
         contrast: highContrast(),
         sidebar: sidebarMarkup({
           t,
-          primary: primary.map(entity => ({
-            key: entity.key,
-            label: deps.plural(entity),
-          })),
+          primary: [
+            ...primary.map(entity => ({
+              key: entity.key,
+              label: deps.plural(entity),
+            })),
+            ...(deps.trash()
+              ? [{ key: TRASH_KEY, label: t('nav.trash') }]
+              : []),
+          ],
           reference: settings,
           language: translator.language,
           contrast: highContrast(),

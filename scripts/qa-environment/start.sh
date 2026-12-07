@@ -65,6 +65,21 @@ else
   : >"$GENERATED_DIR/instances.env"
 fi
 
+# The trash, where the image's ldap-rest says which deletes it keeps (linagora/ldap-rest#880):
+# the accounts' and the groups' branches, as a deployment that turns it on should (#423). The
+# file store keeps what a restore puts back, and who deleted what. The run on the floor of the
+# range has no trash, and the trash's tests skip.
+if docker run --rm --entrypoint grep twake-directory-manager-qa -q watchedBases \
+  /app/node_modules/ldap-rest/dist/plugins/ldap/trashApi.js 2>/dev/null; then
+  cat >>"$GENERATED_DIR/instances.env" <<ENV
+DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi
+DM_STORAGE_BACKEND=file
+DM_STORAGE_FILE_DIRECTORY=/tmp/ldap-rest-storage
+DM_TRASH_BASE=ou=trash,dc=example,dc=com
+DM_TRASH_WATCHED_BASES=ou=users,dc=example,dc=com;ou=groups,dc=example,dc=com
+ENV
+fi
+
 echo "==> Starting OpenLDAP as compose project '$QA_PROJECT'"
 compose up -d ldap
 
@@ -257,7 +272,7 @@ cat <<INFO
   OpenLDAP: ${ldap_version:-?} ($ldap_flavour), port $QA_LDAP_PORT
   Console: $APP_URL/static/console/  (sign in through Dex, password "secret")
            admin (whole directory), sophie.martin (Sales), eric.dubois (Engineering)
-  API:     $( [ -s "$GENERATED_DIR/instances.env" ] && echo "http://localhost:$QA_API_PORT/api  (HMAC, service qa-sync, as admin)" || echo "none: ldap-rest $ldap_rest runs one server")
+  API:     $( grep -q DM_INSTANCES "$GENERATED_DIR/instances.env" && echo "http://localhost:$QA_API_PORT/api  (HMAC, service qa-sync, as admin)" || echo "none: ldap-rest $ldap_rest runs one server")
   Dex:     http://sso:$QA_SSO_PORT  (from a browser on the host: add "127.0.0.1 sso" to /etc/hosts)
 
 From a container (e.g. Playwright), join the network '${QA_PROJECT}_default' and use:

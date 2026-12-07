@@ -111,6 +111,36 @@ refuses a team mailbox there. Leave `cn=teamMailbox` out of the mailbox type
 nomenclature: the groups form then does not offer it. See ldap-rest's
 [team mailboxes](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/integrations/james-mailboxes.md#team-mailboxes-in-a-branch-of-their-own).
 
+### Deleted items
+
+Off by default: a deletion is final. Turned on, a deleted account or group
+goes to ldap-rest's trash for `DM_TRASH_RETENTION_DAYS` (30 by default), and
+the console's _Deleted items_ page restores it, with its groups and roles,
+or deletes it for good ([admin guide](docs/admin-guide/deleted-items.rst)).
+It needs an ldap-rest later than 2.9.2, which serves the trash's API and
+says which deletes it keeps
+([linagora/ldap-rest#880](https://github.com/linagora/ldap-rest/issues/880));
+the image's 2.9.2 has neither:
+
+```
+DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi
+DM_STORAGE_BACKEND=file              # or ldap, postgres, valkey
+DM_STORAGE_FILE_DIRECTORY=/var/lib/ldap-rest
+DM_TRASH_BASE=ou=trash,dc=example,dc=com
+DM_TRASH_WATCHED_BASES=ou=users,dc=example,dc=com;ou=groups,dc=example,dc=com
+```
+
+Name the accounts' and the groups' branches in `DM_TRASH_WATCHED_BASES`:
+left empty, the trash takes every delete, the organizations, the password
+policies and the mail domains with them. The storage keeps what a restore
+puts back and who deleted what; without it, a restore cannot put the
+groups and roles back, and the console says so before restoring. Deleted people stay in the directory for the retention, a delay to
+state in the deployment's personal data register. While an account waits
+there, its mail address stays reserved: a new account cannot take it until
+the old one is deleted for good. The trash keeps one entry per identifier:
+deleting a second `uid=jdoe` deletes the first one for good. See ldap-rest's
+[trash](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/trash.md).
+
 ### Authentication
 
 The default is OpenID Connect, with any provider — LemonLDAP::NG is one. The

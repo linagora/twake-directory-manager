@@ -2469,6 +2469,20 @@ select.dc-input {
   font-weight: 550;
 }
 
+/* Deleted items (#423): the name first, the two actions kept on one line. */
+.dc-trash-table td:first-child {
+  font-weight: 550;
+}
+
+.dc-trash-actions {
+  white-space: nowrap;
+  text-align: end;
+}
+
+.dc-trash-actions .dc-button + .dc-button {
+  margin-inline-start: 8px;
+}
+
 .dc-policy-attribute {
   margin-left: 6px;
   font-size: 11px;

@@ -119,6 +119,11 @@ Conventions).
 - [x] TRANSIT-05 (P3) Account with no rights to claim into — `transit.spec.ts`
 - [x] TRANSIT-06 (P1) The Overview lists what waits in transit with Claim… on each row, first among its sections, and a claim from there takes the entry off the list without a reload — `transit.spec.ts` (the exact count and the absence of the section with Transit empty are unit-tested: other tests put entries in transit in parallel, #127)
 
+## Deleted items
+
+- [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped on an ldap-rest that does not say which deletes it keeps, #423)
+- [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
+
 ## CSV import
 
 - [x] IMPORT-01 (P2) Import panel and empty template — `import.spec.ts`
