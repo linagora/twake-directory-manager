@@ -768,7 +768,7 @@ describe('EntityForm', () => {
       const html = container.innerHTML;
       const fold = html.indexOf('<details');
       expect(fold).to.be.above(0);
-      expect(html).to.include('Optional fields (6)');
+      expect(html).to.include('Optional fields (5)');
       // Not required, but an account is created with its mailbox and its
       // password; and the quota's group is not split.
       for (const name of [
@@ -778,6 +778,8 @@ describe('EntityForm', () => {
         'userPassword',
         'mailQuotaSize',
         'twakeDelegatedUsers',
+        // required or not, an account's state is not an optional field
+        'twakeAccountStatus',
       ])
         expect(html.indexOf(`data-field="${name}"`)).to.be.within(0, fold);
       for (const name of [
@@ -786,7 +788,6 @@ describe('EntityForm', () => {
         'postalAddress',
         'postalCode',
         'l',
-        'twakeAccountStatus',
       ])
         expect(html.indexOf(`data-field="${name}"`)).to.be.above(fold);
       // The schema's groups are kept inside the fold.
@@ -2669,7 +2670,7 @@ describe('EntityForm', () => {
       );
     });
 
-    it('should write the state in the creation itself, and change the help line', async () => {
+    it('should hand the state chosen over with the values, and change the help line', async () => {
       const { container, select, save, sent } = await drawn(withStates());
       if (!select) throw new Error('no select');
       select.value = 'cn=disabled';
@@ -2683,7 +2684,7 @@ describe('EntityForm', () => {
       ]);
     });
 
-    it('should send Active, held from the start, when no other is chosen', async () => {
+    it('should hold Active from the start, when no other is chosen', async () => {
       const { save, sent } = await drawn(withStates());
       await save();
       expect(sent).to.deep.equal([
@@ -2726,6 +2727,15 @@ describe('EntityForm', () => {
 
     it('should not offer it when editing, nor where no state is declared', async () => {
       expect((await drawn(withStates(), { cn: 'Alice' })).select).to.be.null;
+      // not even where the schema leaves the attribute to be written
+      const written = withStates();
+      written.schema.attributes.twakeAccountStatus.generated = false;
+      // an edit shows the ordinary pointer select, holding what is stored
+      expect(
+        (await drawn(written, { cn: 'Alice' })).select?.hasAttribute(
+          'data-pointer'
+        )
+      ).to.be.true;
       expect((await drawn(withStates(false))).select).to.be.null;
     });
   });

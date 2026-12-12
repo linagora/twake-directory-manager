@@ -195,7 +195,7 @@ test.describe('USER user accounts', () => {
     await expect(app.list().row(uid)).toBeVisible();
   });
 
-  test('USER-18 an account is created in the state chosen on the form, in one request', async ({
+  test('USER-18 an account is created, then put in the state chosen on the form', async ({
     page,
     directory,
   }) => {

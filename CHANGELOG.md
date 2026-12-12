@@ -13,9 +13,11 @@ Built on ldap-rest 2.10.0.
 - _State at creation_: the New user form has a _Status_ field, Active by
   default, with the one-line help of _Change state…_ under the state chosen,
   where the schema's status attribute declares states. The account is
-  created in that state by the creation itself, one request, never Active
-  first: a hire who starts next month is created Disabled. (the import's
-  Status column comes with #411; #418)
+  created, then put in that state as _Change state…_ does, before its card
+  opens; if that second step fails the message says the account exists and
+  which state it lacks. The server accepts no state in the creation yet
+  ([linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)),
+  hence two requests. The import's Status column comes with #411 (#418)
 
 - _Scheduled disables and deletions_: where the server's task runs
   (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the

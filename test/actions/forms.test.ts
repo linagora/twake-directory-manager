@@ -36,8 +36,8 @@ const duplicate = read<{ body: object }>(
 
 const top = 'ou=organization,dc=example,dc=com';
 const sales = `ou=Sales,${top}`;
-const active =
-  'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com';
+const disabled =
+  'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com';
 const france = `ou=France,${sales}`;
 const engineering = `ou=Engineering,${top}`;
 const backend = `ou=Backend,${engineering}`;
@@ -206,8 +206,6 @@ describe('actions/forms', () => {
             displayName: 'Hélène Lefèvre',
             mail: 'helene@example.com',
             userPassword: 'Typed-1!',
-            // Active, written with the account (#418).
-            twakeAccountStatus: active,
           }) +
           ')',
       ]);
@@ -222,6 +220,51 @@ describe('actions/forms', () => {
       expect(toast(french.root)).to.equal(
         'Hélène Lefèvre est maintenant dans l’annuaire'
       );
+    });
+
+    /** Choose a state in the New user form, as the reader does. */
+    const chooseState = (root: HTMLElement, dn: string): void => {
+      const select = field(root, 'twakeAccountStatus');
+      if (!select) throw new Error('no State');
+      select.value = dn;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    it('should create the account, then put it in the state chosen, as Change state does (#418)', async () => {
+      const { root, server, calls } = await newUser();
+      chooseState(root, disabled);
+      server.post('/api/v1/ldap/users').reply(200, { uid: 'helene' });
+      server
+        .post('/api/v1/ldap/users/helene/status', { state: 'disabled' })
+        .reply(200, { success: true, state: 'disabled' });
+      save(root);
+      await until(() => window.location.hash === '#/users/helene');
+      // The server refuses a status in the creation: it is not in the body.
+      expect(callsOf(calls, 'create')[0]).to.not.include('twakeAccountStatus');
+      expect(calls).to.include('setStatus(users, helene, disabled)');
+      expect(toast(root)).to.equal('Hélène Lefèvre created');
+    });
+
+    it('should set no state for Active, the server’s own', async () => {
+      const { root, server, calls } = await newUser();
+      server.post('/api/v1/ldap/users').reply(200, { uid: 'helene' });
+      save(root);
+      await until(() => window.location.hash === '#/users/helene');
+      expect(callsOf(calls, 'setStatus')).to.deep.equal([]);
+    });
+
+    it('should say the account exists when its state could not be set, and open its card', async () => {
+      const { root, server } = await newUser();
+      chooseState(root, disabled);
+      server.post('/api/v1/ldap/users').reply(200, { uid: 'helene' });
+      server.post('/api/v1/ldap/users/helene/status').reply(500, {});
+      save(root);
+      await until(() => window.location.hash === '#/users/helene');
+      expect(refused(root)).to.be.true;
+      expect(toast(root)).to.include(
+        'Hélène Lefèvre was created, but not set to Disabled'
+      );
+      expect(toast(root)).to.include('Open Change state');
     });
 
     it('should name a group created by its identifier, the server answering none', async () => {

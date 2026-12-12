@@ -52,7 +52,7 @@ import {
   reminderValues,
   SHOWN_ROLES,
 } from './choiceFields';
-import * as choice from './stateField';
+import * as pick from './stateField';
 import * as drafts from './formDraft';
 
 /** An entry a pointer field may land on. */
@@ -253,7 +253,7 @@ export class EntityForm {
     this.fields = this.editableFields();
     const start = options.entry ?? options.preset;
     for (const [name, attr] of this.fields) {
-      this.values[name] = choice.starting(attr, entryValue(start, name));
+      this.values[name] = pick.starting(attr, entryValue(start, name), options);
       const pointer = attr.type === 'pointer' || attr.items?.type === 'pointer';
       const branch = (attr.branch || attr.items?.branch || [])[0];
       const search = pointer && branch ? this.searchOf(branch) : undefined;
@@ -512,7 +512,7 @@ export class EntityForm {
     return Object.entries(entity.schema.attributes).filter(([name, attr]) => {
       if (attr.fixed) return false;
       // The state an account starts in is chosen, not computed (#418).
-      if (attr.generated || attr.readOnly) return !entry && choice.offers(attr);
+      if (attr.generated || attr.readOnly) return !entry && pick.offers(attr);
       // The identifier is the RDN: chosen once, then changed through the
       // rename endpoint rather than by editing the field.
       if (name === entity.mainAttribute && entry) return false;
@@ -661,7 +661,7 @@ export class EntityForm {
     // An empty password created an account nobody could sign in to, and
     // nothing said so: one is generated, and shown, once it exists. The
     // directory's rules come first: it refuses a password typed without them.
-    const state = choice.field(name, attr, this.values[name][0], this.options);
+    const state = pick.field(name, attr, this.values[name][0], this.options);
     const hint = state
       ? state.hint
       : hasRole(attr, 'password') && !this.options.entry
@@ -917,7 +917,7 @@ export class EntityForm {
             : [attr.type === 'date' ? EntityForm.toDirectoryDate(raw) : raw];
       };
       control?.addEventListener('change', () => store(control.value));
-      choice.bindHelp(wrapper, attr, this.options);
+      pick.bindHelp(wrapper, attr, this.options);
       const preview =
         control && identifier?.field === name
           ? this.bindIdentifier(name, attr, control, wrapper)

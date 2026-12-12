@@ -19,6 +19,8 @@ import { stateLabel } from './EntityDetail';
 interface Shown {
   translator: Translator;
   entities?: EntityDescriptor[];
+  /** The entry edited: the state is chosen at creation only */
+  entry?: unknown;
 }
 
 /**
@@ -79,7 +81,7 @@ export function field(
   shown?: Shown
 ): { control: SafeHtml; hint?: string } | undefined {
   const states = statesOf(attr);
-  if (!states) return undefined;
+  if (!states || shown?.entry) return undefined;
   const options = Object.entries(states).map(
     ([state, dn]) =>
       html`<option value="${dn}"${dn === current ? ' selected' : ''}>${
@@ -95,16 +97,21 @@ export function field(
 /**
  * The value a creation starts a status with: Active (the `enabled` state, or
  * the first the schema declares) unless the form already holds one, from a
- * draft or a preset. Held, and sent, rather than left to the server's
- * default: the status is required, and a form holding nothing is refused.
+ * draft or a preset. Held rather than left to the server's default: the
+ * status is required, and a form holding nothing is refused.
  *
  * @param attr the schema attribute
  * @param stored what the entry or preset holds of it, as it reads it
+ * @param shown the form's options: an edit holds what the entry holds
  */
-export function starting(attr: SchemaAttribute, stored: unknown): string[] {
+export function starting(
+  attr: SchemaAttribute,
+  stored: unknown,
+  shown?: Shown
+): string[] {
   const held = toList(stored);
   const states = statesOf(attr);
-  if (!states || held.length > 0) return held;
+  if (!states || held.length > 0 || shown?.entry) return held;
   return [states.enabled ?? Object.values(states)[0] ?? ''];
 }
 
@@ -121,10 +128,51 @@ export function bindHelp(
   shown: Shown
 ): void {
   const states = statesOf(attr);
+  if (shown.entry) return;
   const select = wrapper.querySelector('select');
   const line = wrapper.querySelector('[data-hint]');
   if (!states || !select || !line) return;
   select.addEventListener('change', () => {
     line.textContent = helpOf(states, select.value, shown.translator) ?? '';
   });
+}
+
+/**
+ * Take the state chosen out of the values of a creation. ldap-rest refuses a
+ * status in the creation (the attribute is computed: it answers 400, linagora/
+ * ldap-rest#916 asks that a declared state be accepted), so the account is
+ * created without it and put in the state afterwards, as Change state does.
+ * Active is the server's default: nothing is to be done for it.
+ *
+ * @param entity the entity created
+ * @param values what the form holds
+ * @returns the values to create with, and the state to set once created
+ */
+export function withoutState(
+  entity: EntityDescriptor,
+  values: Record<string, string | string[]>
+): { values: Record<string, string | string[]>; state?: string } {
+  const name = entity.accountStatus;
+  const states = name ? entity.schema.attributes[name]?.states : undefined;
+  if (!name || !states || !(name in values)) return { values };
+  const { [name]: chosen, ...rest } = values;
+  const state = Object.keys(states).find(key => states[key] === chosen);
+  return { values: rest, state: chosen === states.enabled ? undefined : state };
+}
+
+/**
+ * A state's name as Change state says it, for a message.
+ *
+ * @param entity the entity created
+ * @param state the state's key
+ * @param shown the translator and the entities
+ */
+export function stateName(
+  entity: EntityDescriptor,
+  state: string,
+  shown: Shown
+): string {
+  const name = entity.accountStatus;
+  const dn = name ? entity.schema.attributes[name]?.states?.[state] : undefined;
+  return nameOf(shown, state, dn ?? '');
 }

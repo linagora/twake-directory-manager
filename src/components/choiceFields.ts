@@ -21,6 +21,7 @@ export const SHOWN_ROLES = [
   'emailQuotaSize',
   'password',
   'passwordReset',
+  'accountStatus',
 ];
 
 /** The delays offered, in days: what deployments ask for, and few enough to read at once. */
