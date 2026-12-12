@@ -808,6 +808,66 @@ describe('ConsoleApiClient', () => {
     ]);
   });
 
+  it('should read whom an entry in transit is handed over to, and the note, when asked (#421)', async () => {
+    const dn = 'ou=Transit,ou=organization,dc=example,dc=com';
+    const rows = [
+      {
+        dn: 'uid=jsmith,ou=users,dc=example,dc=com',
+        objectClass: ['inetOrgPerson'],
+        twakeTransitTarget: 'ou=Engineering,ou=organization,dc=example,dc=com',
+        twakeTransitNote: ['Starts on Monday'],
+      },
+      {
+        dn: 'uid=other,ou=users,dc=example,dc=com',
+        objectClass: ['inetOrgPerson'],
+        twakeTransitNote: ' ',
+      },
+    ];
+    const path = `/api/v1/ldap/organizations/${encodeURIComponent(dn)}/subnodes`;
+    nock(baseUrl).get(path).twice().reply(200, rows);
+    const client = new ConsoleApiClient(baseUrl);
+    const address = { target: 'twakeTransitTarget', note: 'twakeTransitNote' };
+    const read = await client.organizationMembers(dn, [], undefined, address);
+    expect(read.entries).to.deep.equal([
+      {
+        dn: 'uid=jsmith,ou=users,dc=example,dc=com',
+        label: 'jsmith',
+        transitTarget: 'ou=Engineering,ou=organization,dc=example,dc=com',
+        transitNote: 'Starts on Monday',
+      },
+      { dn: 'uid=other,ou=users,dc=example,dc=com', label: 'other' },
+    ]);
+    // Not asked: not read.
+    const plain = await client.organizationMembers(dn);
+    expect(plain.entries[0]).to.not.have.property('transitTarget');
+  });
+
+  it('should send whom a hand-over is for and the note only when given (#421)', async () => {
+    const client = new ConsoleApiClient(baseUrl);
+    const users = {
+      endpoint: '/api/v1/ldap/users',
+    } as unknown as Parameters<ConsoleApiClient['move']>[0];
+    const transit = 'ou=Transit,ou=organization,dc=example,dc=com';
+    const engineering = 'ou=Engineering,ou=organization,dc=example,dc=com';
+    const plain = nock(baseUrl)
+      .post('/api/v1/ldap/users/alice/move', { targetOrgDn: transit })
+      .reply(200, {});
+    await client.move(users, 'alice', transit);
+    expect(plain.isDone()).to.equal(true);
+    const addressed = nock(baseUrl)
+      .post('/api/v1/ldap/users/alice/move', {
+        targetOrgDn: transit,
+        transitTarget: engineering,
+        transitNote: 'Starts on Monday',
+      })
+      .reply(200, {});
+    await client.move(users, 'alice', transit, {
+      transitTarget: engineering,
+      transitNote: 'Starts on Monday',
+    });
+    expect(addressed.isDone()).to.equal(true);
+  });
+
   it('should keep the count of the attached entries the server left out', async () => {
     // The card listed the fifty names the server sent and stopped there,
     // reading as a department of fifty: the count went with the row.

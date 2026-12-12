@@ -33,6 +33,16 @@ export async function roleOn(
 }
 
 /**
+ * Whether the server serving this page keeps whom a hand-over to the transit branch is for, and
+ * a note: the scope names the two attributes in `transitAddress` from ldap-rest 2.10.0 (#421),
+ * when the stack's options name them. The suite also runs against the floor of the range.
+ */
+export async function serverAddressesHandOvers(page: Page): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/authz/scope');
+  return !!(answer.body as { transitAddress?: unknown }).transitAddress;
+}
+
+/**
  * Calls the console's server from the page, with the page's session cookie, as a person
  * replaying a request from the browser would. Every call gives up after 8 s: an answer that
  * never comes fails the test instead of hanging it.

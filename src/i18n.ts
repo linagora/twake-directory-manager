@@ -470,6 +470,19 @@ const en: Catalogue = {
     'Handed over between administrators: claim those that belong to you.',
   'transit.waitingHelpReadOnly':
     'Handed over between administrators: no branch you write can take them.',
+  'transit.to': 'To',
+  'transit.toHint.one':
+    'Leave it to any administrator, or type {count} character of an organization’s name or path: only its administrators may then claim the entry',
+  'transit.toHint.other':
+    'Leave it to any administrator, or type {count} characters of an organization’s name or path: only its administrators may then claim the entry',
+  'transit.anyAdministratorTransit': 'Any administrator (Transit)',
+  'transit.note': 'Note for the receiving administrator',
+  'transit.noteHint': 'Optional, at most {count} characters',
+  'transit.handedOverTo': '{name} is in transit for {to}',
+  'transit.handedOverFromTo': '{name} ({from}) is in transit for {to}',
+  'transit.for': 'For',
+  'transit.anyAdministrator': 'Any administrator',
+  'transit.forOrganization': 'For {organization}',
 
   'save.done': 'Saved',
   'create.done': 'Created',
@@ -1061,6 +1074,19 @@ const fr: Catalogue = {
     'Confiés entre administrateurs : rattachez ceux qui vous reviennent.',
   'transit.waitingHelpReadOnly':
     'Confiés entre administrateurs : aucune branche que vous écrivez ne peut les prendre.',
+  'transit.to': 'Pour',
+  'transit.toHint.one':
+    'Laissez-la à tout administrateur, ou tapez {count} caractère du nom ou du chemin d’une organisation : seuls ses administrateurs pourront alors rattacher l’entrée',
+  'transit.toHint.other':
+    'Laissez-la à tout administrateur, ou tapez {count} caractères du nom ou du chemin d’une organisation : seuls ses administrateurs pourront alors rattacher l’entrée',
+  'transit.anyAdministratorTransit': 'Tout administrateur (Transit)',
+  'transit.note': 'Note pour l’administrateur destinataire',
+  'transit.noteHint': 'Facultative, {count} caractères au plus',
+  'transit.handedOverTo': '{name} est en transit pour {to}',
+  'transit.handedOverFromTo': '{name} ({from}) est en transit pour {to}',
+  'transit.for': 'Pour',
+  'transit.anyAdministrator': 'Tout administrateur',
+  'transit.forOrganization': 'Pour {organization}',
 
   'save.done': 'Enregistré',
   'create.done': 'Créé',
@@ -1589,6 +1615,18 @@ const mn: Catalogue = {
     'Администраторуудын хооронд шилжүүлсэн: өөрт хамаарахыг нь авна уу.',
   'transit.waitingHelpReadOnly':
     'Администраторуудын хооронд шилжүүлсэн: таны бичих эрхтэй салбар тэднийг авч чадахгүй.',
+  'transit.to': 'Хэнд',
+  'transit.toHint':
+    'Аль ч администраторт үлдээх, эсвэл байгууллагын нэр эсвэл замын {count} тэмдэгт оруулна уу: зөвхөн түүний администраторууд уг бичлэгийг авах боломжтой болно',
+  'transit.anyAdministratorTransit': 'Аль ч администратор (Дамжуулалт)',
+  'transit.note': 'Хүлээн авах администраторт өгөх тэмдэглэл',
+  'transit.noteHint': 'Заавал биш, дээд тал нь {count} тэмдэгт',
+  'transit.handedOverTo': '{name} {to}-д зориулж дамжуулалтад байна',
+  'transit.handedOverFromTo':
+    '{name} ({from}) {to}-д зориулж дамжуулалтад байна',
+  'transit.for': 'Хэнд',
+  'transit.anyAdministrator': 'Аль ч администратор',
+  'transit.forOrganization': '{organization}-д зориулсан',
 
   'save.done': 'Хадгалагдлаа',
   'create.done': 'Үүсгэгдлээ',

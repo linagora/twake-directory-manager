@@ -87,3 +87,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#424).
 - Why: the generic refusal, _You do not administer X_, named an organization the helpdesk does work for, and read as a fault.
 - Scope: desktop and mobile, an account's card: _Set password_, _Unlock_, _Change state…_.
+
+## 2026-12-12, [UX] A hand-over names the organization it is for, and a note
+
+- Decision: where the server keeps a hand-over's addressee and note (`transitAddress` in `/api/v1/authz/scope`, ldap-rest 2.10.0), _Hand over_ asks _To_, the organization search of _Claim…_ (the transit branch left out), _Any administrator (Transit)_ while nothing is chosen, and a _Note for the receiving administrator_, optional, at most the server's length (500), without a live counter; a note can go without an addressee. The card of an addressed entry says _For_ and the organization's path, built from its DN (the caller may not read it), then the note; the transit listings get a _For_ column, the note under the path, _Any administrator_ for an entry addressed to nobody. The Overview lists first what is addressed to the caller's organizations, then to anyone, then to others; the banner's _Transit (N)_ counts only what the caller may claim, addressed to an organization they write (or one below) or to nobody, while the table's heading counts all it lists. _Claim…_ is offered on an addressed entry only to who writes its addressee, and preselects it. A helpdesk or a reader neither counts nor claims. Telling the addressee's administrators is not the console's: ldap-rest publishes `handedOver` (decision of 2026-12-12 on mail).
+- Decided by: Xavier Guimard, 2026-12-12 (#421), on the agent's proposal; to be confirmed by the designer.
+- Why: the transit branch filled with entries nobody felt were theirs; addressing one, and saying why, tells the receiving administrator it is for them without taking it from the others' sight.
+- Scope: desktop and mobile, _Hand over_, _Claim…_, an entry's card, the Overview and the Transit card, the banner's counter.
+
+## 2026-12-12, [Product] Which organizations a sender may address a hand-over to is the deployment's
+
+- Decision: a local administrator finds, in _To_, only the organizations the server lets them search. ldap-rest 2.10.0 lets them search only those they read, so addressing a hand-over to another department needs the server to let them find it; showing every organization's name to every administrator is harmless in one company's directory and a leak between the tenants of a shared one, so the deployment decides where they may look, off by default ([linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906)). The console searches from the top organization and needs no change when the server answers.
+- Decided by: Xavier Guimard, 2026-12-12 (#421).
+- Why: the server accepts any organization as addressee, but a sender cannot name one they cannot find.
+- Scope: _Hand over_'s _To_; ldap-rest's organization search.

@@ -914,6 +914,33 @@ export function parentDn(dn: string): string | undefined {
 }
 
 /**
+ * An organization's path read from its DN alone: the names of its RDNs under
+ * the top of the tree, from the top down, `Engineering / Backend`. What the
+ * console names an organization by when it may not read it: the one a
+ * hand-over is addressed to, which may be anyone's (#421).
+ *
+ * @param dn the organization
+ * @param top the top of the tree, whose own name is left out
+ * @param separator what the directory writes between two names
+ * @returns the path, or the organization's own name outside the tree
+ */
+export function dnPath(
+  dn: string,
+  top: string | undefined,
+  separator: string
+): string {
+  const names: string[] = [];
+  let rest: string | undefined = dn;
+  while (rest && !(top && comparableDn(rest) === comparableDn(top))) {
+    names.unshift(rdnValue(rest));
+    rest = parentDn(rest);
+  }
+  // Not under the top: named by itself rather than by every RDN up to the
+  // directory's base.
+  return (rest && names.join(separator)) || rdnValue(dn);
+}
+
+/**
  * What to call the entry a pointer lands on, when its schema names it.
  *
  * A nomenclature declares a readable name per value in `entity.valueLabels`,

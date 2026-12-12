@@ -174,6 +174,32 @@ DM_AUTHZ_READER_ATTRIBUTE=twakeReaderLink
 Without the schema, the roles are set directly in the directory; without the
 two variables, the fields are shown and grant nothing.
 
+### Addressed hand-overs
+
+Off by default. _Hand over_ can name the organization an entry is for and
+leave a note for the receiving administrator
+([admin guide](docs/admin-guide/transit.rst)). It needs ldap-rest 2.10.0, a
+transit branch (`DM_AUTHZ_TRANSIT_BRANCH`) and two things from the
+deployment:
+
+1. The directory's schema declares the two attributes: apply ldap-rest's
+   [schema amendment](https://github.com/linagora/ldap-rest/blob/master/docs/client-development/examples/ldif/twake-transit-address-schema-amendment.ldif).
+2. ldap-rest is told which attributes they are:
+
+```
+DM_AUTHZ_TRANSIT_TARGET_ATTRIBUTE=twakeTransitTarget
+DM_AUTHZ_TRANSIT_NOTE_ATTRIBUTE=twakeTransitNote
+```
+
+Neither the console nor ldap-rest sends mail: ldap-rest publishes a
+`handedOver` event, naming the entry, the organization and the note, for a
+consumer to act on
+([lifecycle events](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/integrations/lifecycle-events.md#hand-overs)).
+
+A local administrator finds in _To_ only the organizations the server lets
+them search, which ldap-rest 2.10.0 limits to those they read, until
+[linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906).
+
 ### Authentication
 
 The default is OpenID Connect, with any provider — LemonLDAP::NG is one. The

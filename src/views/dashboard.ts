@@ -107,14 +107,17 @@ export class DashboardView {
       const entity = entities.find(item => item.key === entry.entity);
       return !!entity && rights.claimable(entry, entity);
     });
+    // What is handed over to the caller's organizations first, and whom
+    // each entry is for, when the server keeps it (#421).
     const tables = new AttachedTables({
       entities,
-      members: waiting,
+      members: ctx.transitMineFirst(waiting),
       translator: ctx.translator(),
       name: rdnValue(rights.transit || ''),
       pointerLabel: names,
       hideEmpty: true,
       rowAction: ctx.claimAction(),
+      address: ctx.transitAddressColumn(),
       onOpen: (href: string): void => {
         window.location.hash = href;
       },

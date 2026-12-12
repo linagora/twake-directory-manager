@@ -8,7 +8,11 @@
   ],
   "branches": [],
   "transit": "ou=Transit,ou=organization,dc=example,dc=com",
-  "transitAddress": null,
+  "transitAddress": {
+    "targetAttribute": "twakeTransitTarget",
+    "noteAttribute": "twakeTransitNote",
+    "noteMaxLength": 500
+  },
   "linksAnyDomain": false,
   "passwordPolicies": false,
   "entities": [

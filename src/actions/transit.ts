@@ -13,10 +13,21 @@ import {
   type GroupChoice,
 } from '../components/GroupPicker';
 import type { ConsoleContext } from '../console/context';
-import { comparableDn, explainRefusal, rdnValue, withinDn } from '../format';
+import {
+  comparableDn,
+  dnPath,
+  explainRefusal,
+  rdnValue,
+  withinDn,
+} from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
-import type { EntityDescriptor, Entry, OrganizationNode } from '../types';
+import type {
+  Confirmation,
+  EntityDescriptor,
+  Entry,
+  OrganizationNode,
+} from '../types';
 
 /**
  * Organizations a claim lists into a select when the server can search the
@@ -65,11 +76,21 @@ export class TransitActions {
    * among them. A server that cannot search keeps the select of those
    * walked.
    *
+   * An entry handed over to an organization the caller writes is offered
+   * there first (#421): the server lets only its administrators claim it,
+   * and it is where the sender meant it to go.
+   *
    * @param entity the entry's entity
    * @param id the entry's identifier
    * @param name the entry as a colleague names it
+   * @param addressee the organization it is handed over to, if any
    */
-  async claim(entity: EntityDescriptor, id: string, name = id): Promise<void> {
+  async claim(
+    entity: EntityDescriptor,
+    id: string,
+    name = id,
+    addressee?: string
+  ): Promise<void> {
     const { ctx } = this;
     const t = ctx.t;
     const rights = ctx.rights();
@@ -98,11 +119,17 @@ export class TransitActions {
       return;
     }
     if (partial && searches) {
-      this.claimSearched(entity, id, name, roots, transit);
+      this.claimSearched(entity, id, name, roots, transit, addressee);
       return;
     }
 
     const separator = ctx.api.organizationPathSeparator;
+    const first =
+      (addressee &&
+        targets.find(
+          target => comparableDn(target.dn) === comparableDn(addressee)
+        )) ||
+      targets[0];
     ctx.panel.open(
       t('transit.claimTitle', { name }),
       body => {
@@ -130,7 +157,7 @@ export class TransitActions {
               <button type="submit" class="dc-button dc-button-primary">${t(
                 'transit.claimButton',
                 {
-                  organization: pathLeaf(targets[0].label, separator),
+                  organization: pathLeaf(first.label, separator),
                 }
               )}</button>
             </div>
@@ -140,27 +167,27 @@ export class TransitActions {
         body
           .querySelector('[data-cancel]')
           ?.addEventListener('click', () => ctx.panel.close());
+        // Where it is handed over to, when the caller writes it (#421).
+        const select =
+          body.querySelector<HTMLSelectElement>('#dc-claim-target');
+        if (select) select.value = first.dn;
         // The button says where the entry goes, as the select changes: by
         // the organization's own name, the select above it showing the whole
         // path, which repeated on the button ran over three lines.
         const submit = body.querySelector<HTMLButtonElement>(
           'button[type="submit"]'
         );
-        body
-          .querySelector<HTMLSelectElement>('#dc-claim-target')
-          ?.addEventListener('change', event => {
-            const chosen = targets.find(
-              item => item.dn === (event.target as HTMLSelectElement).value
-            );
-            if (submit && chosen)
-              submit.textContent = t('transit.claimButton', {
-                organization: pathLeaf(chosen.label, separator),
-              });
-          });
+        select?.addEventListener('change', event => {
+          const chosen = targets.find(
+            item => item.dn === (event.target as HTMLSelectElement).value
+          );
+          if (submit && chosen)
+            submit.textContent = t('transit.claimButton', {
+              organization: pathLeaf(chosen.label, separator),
+            });
+        });
         body.querySelector('form')?.addEventListener('submit', event => {
           event.preventDefault();
-          const select =
-            body.querySelector<HTMLSelectElement>('#dc-claim-target');
           const target = targets.find(item => item.dn === select?.value);
           if (!target) return;
           background(
@@ -184,17 +211,26 @@ export class TransitActions {
    * @param name the entry as a colleague names it
    * @param roots the branches the caller writes
    * @param transit the transit branch, as DNs are compared
+   * @param addressee the organization the entry is handed over to, chosen
+   *   first when the caller writes it
    */
   private claimSearched(
     entity: EntityDescriptor,
     id: string,
     name: string,
     roots: OrganizationNode[],
-    transit: string
+    transit: string,
+    addressee?: string
   ): void {
     const { ctx } = this;
     const t = ctx.t;
     const separator = ctx.api.organizationPathSeparator;
+    const path =
+      addressee && dnPath(addressee, ctx.api.organizationRoot, separator);
+    const chosen =
+      addressee && path && ctx.rights().writesWithin(addressee)
+        ? [{ dn: addressee, name: path, label: path }]
+        : [];
     const language = ctx.translator().language;
     // The transit branch is no choice: searched, its matches were dropped.
     // Left out first, so that a branch the caller writes under it is not
@@ -215,6 +251,7 @@ export class TransitActions {
       announce: ctx.announce,
       translator: ctx.translator(),
       single: true,
+      chosen,
       words: {
         field: t('transit.target'),
         hint: t('transit.search', { count: SEARCH_MINIMUM }),
@@ -382,6 +419,14 @@ export class TransitActions {
       label: group.note ? `${group.label} · ${group.note}` : group.label,
       checked: true,
     }));
+    // Whom it is for and a note, when the server keeps them (#421): any
+    // administrator unless an organization is chosen.
+    const address: { target?: { dn: string; label: string }; note: string } = {
+      note: '',
+    };
+    const fields = ctx.rights().transitAddress
+      ? this.addressFields(address)
+      : undefined;
     if (
       !(await ctx.dialog.confirm({
         title: t('transit.handOverTitle', { name }),
@@ -408,11 +453,17 @@ export class TransitActions {
               },
             }
           : {}),
+        ...(fields ? { fields } : {}),
         action: t('transit.handOver'),
         reversible: true,
       }))
     )
       return;
+    const note = address.note.trim();
+    const addressed = {
+      ...(address.target ? { transitTarget: address.target.dn } : {}),
+      ...(note ? { transitNote: note } : {}),
+    };
     // Out of the checked groups before the move: a delegated group's
     // administrator may only remove a member attached to their own
     // organizations, and the move would take the account out of theirs.
@@ -441,7 +492,10 @@ export class TransitActions {
       }
     }
     try {
-      await ctx.api.move(entity, id, transit);
+      // Sent only when given: a server keeping no address refuses them.
+      if (Object.keys(addressed).length)
+        await ctx.api.move(entity, id, transit, addressed);
+      else await ctx.api.move(entity, id, transit);
     } catch (err) {
       // A refusal (4xx) means the entry stayed where it was: put back the
       // groups it left before the move. A timeout, a server failure, or a
@@ -487,9 +541,14 @@ export class TransitActions {
     }
     // Where it comes from is said once more, and only here: the entry, now
     // in transit, no longer names it. A group it stays in is a refusal.
+    const to = address.target?.label;
     const done = organization
-      ? t('transit.handedOverFrom', { name: id, from: organization })
-      : t('transit.handedOver', { name: id });
+      ? to
+        ? t('transit.handedOverFromTo', { name: id, from: organization, to })
+        : t('transit.handedOverFrom', { name: id, from: organization })
+      : to
+        ? t('transit.handedOverTo', { name: id, to })
+        : t('transit.handedOver', { name: id });
     ctx.toast(
       still.length
         ? `${done}${t('transit.stillIn', { groups: still.join(', ') })}`
@@ -497,6 +556,85 @@ export class TransitActions {
       still.length > 0
     );
     await this.afterMove();
+  }
+
+  /**
+   * The fields of a hand-over the server keeps an address for (#421): _To_,
+   * any administrator unless an organization is chosen, found among every
+   * organization of the tree as Claim… finds the caller's, and a note for
+   * its administrators.
+   *
+   * @param address what the fields hold, kept up to date as they change
+   * @returns the fields, for the question asked before the hand-over
+   */
+  private addressFields(address: {
+    target?: { dn: string; label: string };
+    note: string;
+  }): NonNullable<Confirmation['fields']> {
+    const { ctx } = this;
+    const t = ctx.t;
+    const max = ctx.rights().transitAddress?.noteMaxLength ?? 500;
+    const transit = ctx.rights().transit;
+    const language = ctx.translator().language;
+    const picker = new GroupPicker({
+      report: ctx.report,
+      announce: ctx.announce,
+      translator: ctx.translator(),
+      single: true,
+      words: {
+        field: t('transit.to'),
+        hint: t('transit.toHint', { count: SEARCH_MINIMUM }),
+      },
+      // Every organization the server finds from the top of the tree, the
+      // transit branch and what it holds left out: an entry is handed over
+      // to an organization, on which the sender needs no right.
+      search: async (query: string): Promise<GroupAnswer> => {
+        const found = await ctx.api.organizationSearchRead(query);
+        const choices = found.organizations
+          .filter(item => !(transit && withinDn(item.dn, transit)))
+          .sort((a, b) =>
+            a.label.localeCompare(b.label, language, {
+              sensitivity: 'base',
+              numeric: true,
+            })
+          )
+          .map(item => ({ dn: item.dn, name: item.label, label: item.label }));
+        return found.truncated
+          ? { choices, note: t('transit.searchTruncated') }
+          : { choices };
+      },
+      field: {
+        none: t('transit.anyAdministratorTransit'),
+        onChange: (chosen: GroupChoice[]): void => {
+          address.target = chosen[0]
+            ? { dn: chosen[0].dn, label: chosen[0].label }
+            : undefined;
+        },
+      },
+    });
+    return {
+      markup: html`
+        <div data-transit-to></div>
+        <div class="dc-field">
+          <label for="dc-transit-note">${t('transit.note')}</label>
+          <textarea id="dc-transit-note" class="dc-input" rows="3"
+            maxlength="${max}" aria-describedby="dc-transit-note-hint"
+            data-transit-note-input></textarea>
+          <p class="dc-hint" id="dc-transit-note-hint">${t('transit.noteHint', {
+            count: max,
+          })}</p>
+        </div>`,
+      bind: (container: HTMLElement): void => {
+        const holder =
+          container.querySelector<HTMLElement>('[data-transit-to]');
+        if (holder) picker.render(holder);
+        container
+          .querySelector<HTMLTextAreaElement>('[data-transit-note-input]')
+          ?.addEventListener('input', event => {
+            address.note = (event.target as HTMLTextAreaElement).value;
+          });
+      },
+    };
   }
 
   /**

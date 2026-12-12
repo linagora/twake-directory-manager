@@ -13,7 +13,8 @@ import type { PanelService } from './panel';
 
 /**
  * The body of the question: its paragraphs, the names it lists, the choices
- * that go with the action, a safer alternative, and the two buttons.
+ * and the fields that go with the action, a safer alternative, and the two
+ * buttons.
  *
  * @param question what is asked
  * @param cancel what the cancel button is called
@@ -49,6 +50,7 @@ export function confirmMarkup(
           </fieldset>`
         : ''
     }
+    ${question.fields?.markup ?? ''}
     ${
       question.alternative
         ? html`<p class="dc-confirm-alternative"><button type="button" class="dc-link" data-confirm-alternative>${
@@ -134,6 +136,7 @@ export class DialogService {
           boxes = Array.from(
             inner.querySelectorAll<HTMLInputElement>('[data-confirm-choice]')
           );
+          question.fields?.bind(inner);
           inner
             .querySelector('[data-cancel]')
             ?.addEventListener('click', () => answer(false));

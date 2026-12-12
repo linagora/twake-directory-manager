@@ -68,6 +68,12 @@ services:
       - DM_AUTHZ_HELPDESK_ATTRIBUTE=twakeHelpdeskLink
       - DM_AUTHZ_READER_ATTRIBUTE=twakeReaderLink
       - DM_ORGANIZATION_SCHEMA=/app/node_modules/ldap-rest/static/schemas/qa/organizations.json
+      # A hand-over addressed to an organization, with a note (ldap-rest 2.10.0, #421): the
+      # directory's schema declares the two attributes on accounts and groups
+      # (ldap/twake-schema.ldif). An older ldap-rest ignores the two options, and its scope names
+      # no `transitAddress`: the console then hands over to any administrator, as before.
+      - DM_AUTHZ_TRANSIT_TARGET_ATTRIBUTE=twakeTransitTarget
+      - DM_AUTHZ_TRANSIT_NOTE_ATTRIBUTE=twakeTransitNote
       - DM_OIDC_SERVER=http://sso:${QA_SSO_PORT:?}
       - DM_OIDC_CLIENT_ID=twake-directory-manager
       - DM_OIDC_CLIENT_SECRET=qa-client-secret-qa-client-secret

@@ -27,6 +27,15 @@ Handing an entry over
    the organization it leaves, and reminds that every administrator will see
    the entry and may claim it, and that one will no longer manage it.
 
+Two optional fields come before the confirmation, where the deployment
+keeps them (see below):
+
+- :guilabel:`To`: the organization the entry is for. Type a few characters
+  of its name or path and choose it. Left empty, it reads :guilabel:`Any
+  administrator (Transit)`: every administrator may claim the entry;
+- :guilabel:`Note for the receiving administrator`: a few words on why, at
+  most 500 characters. A note can go without an organization.
+
 The entry is now in transit, and the message says where it came from:
 :guilabel:`bob (Sales / Germany) is in transit`. The entry itself no longer
 names that organization: tell the administrator who is to take it over.
@@ -44,7 +53,16 @@ Every administrator is told what waits in transit, and can see it:
   alone when there are none. A click on it opens the transit organization’s
   card, which lists them in its :guilabel:`People` and :guilabel:`Groups`
   tables, each with :guilabel:`Claim…` too;
-- the card of an entry in transit is tagged :guilabel:`In transit`.
+- the card of an entry in transit is tagged :guilabel:`In transit`. When it
+  is addressed, the card says :guilabel:`For` and the organization’s path,
+  then the note.
+
+An addressed entry shows the same in the listings: a :guilabel:`For` column,
+the note under the path, and :guilabel:`Any administrator` for an entry
+addressed to nobody. The overview lists first what is for your
+organizations, then what is for any administrator, then what is for others.
+The banner’s :guilabel:`Transit (N)` counts only what you may claim, whereas
+the overview’s heading counts all it lists.
 
 The overview and the banner are the way in for a local administrator, whose
 organization tree starts at their own organization and seldom shows the
@@ -67,6 +85,12 @@ Claiming an entry
 #. Click :guilabel:`Claim into <organization>`, which names the destination
    chosen.
 
+An entry addressed to an organization is claimed by whoever administers that
+organization or one above it; an entry addressed to nobody, by any
+administrator. :guilabel:`Claim…` is not offered to the others, and the
+dialog preselects the addressee. A helpdesk or a reader neither counts nor
+claims.
+
 The entry now belongs to the chosen organization, and is managed by its
 administrators. It leaves the overview’s list, and the banner’s count, at
 once.
@@ -81,6 +105,22 @@ so (:guilabel:`You write in no organization that could take it`).
    organization itself — or of an organization above it, global
    administrators included. Everyone else claims the entry first, then works
    on it.
+
+Addressing a hand-over
+----------------------
+
+.. note::
+
+   :guilabel:`To` and the note need ldap-rest 2.10.0 and a deployment that
+   turns them on. Without them, a hand-over is for any administrator, as
+   above. Neither the console nor the server sends a mail: the server
+   publishes the hand-over as an event, and tells people only where the
+   deployment has a service listening to it.
+
+:guilabel:`To` lists only the organizations you can see. A local
+administrator, by default, does not find another department there, and
+cannot address an entry to it, unless the deployment lets them search other
+organizations: ask the operations team.
 
 Entries attached to no organization
 -----------------------------------

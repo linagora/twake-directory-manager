@@ -25,6 +25,7 @@ import type {
   Refusal,
   Scope,
   SchemaAttribute,
+  TransitAddressAttributes,
 } from '../types';
 import type { PointerLookup, PointerOption } from '../importer';
 
@@ -203,26 +204,38 @@ export function owningEntity(
  *
  * @param entry the entry as the subnodes endpoint answered it
  * @param entities entities the console knows
+ * @param address where the server keeps whom an entry in transit is for,
+ *   when it keeps it: the transit branch's rows say it
  * @returns what the card needs of it
  */
 export function attachedEntry(
   entry: Entry,
-  entities: EntityDescriptor[]
+  entities: EntityDescriptor[],
+  address?: TransitAddressAttributes
 ): AttachedEntry {
   const dn = String(entry.dn || '');
   // `rdnValue` is what the rest of the console reads a DN's own name with:
   // splitting on the first comma loses `cn=Smith\, John`.
   const label = rdnValue(dn);
+  const first = (name: string): string | undefined => {
+    const value = String(toValues(entryValue(entry, name))[0] ?? '');
+    return value.trim() ? value : undefined;
+  };
+  const target = address && first(address.target);
+  const note = address && first(address.note);
+  const addressed = {
+    ...(target ? { transitTarget: target } : {}),
+    ...(note ? { transitNote: note } : {}),
+  };
   const owner = owningEntity(entities, dn);
-  if (!owner) return { dn, label };
+  if (!owner) return { dn, label, ...addressed };
   const values: Record<string, string> = {};
   for (const role of ATTACHED_ROLES) {
     const name = roleAttribute(owner.schema, role);
-    const value = name ? toValues(entryValue(entry, name))[0] : undefined;
-    if (value !== undefined && String(value).trim() !== '')
-      values[role] = String(value);
+    const value = name ? first(name) : undefined;
+    if (value !== undefined) values[role] = value;
   }
-  return { dn, label, entity: owner.key, values };
+  return { dn, label, entity: owner.key, values, ...addressed };
 }
 
 /**
@@ -1003,15 +1016,16 @@ export class ConsoleApiClient {
     });
   }
 
-  /** Move an entry to another organization. */
+  /** Move an entry; a hand-over may say whom it is for, with a note (#421). */
   async move(
     entity: EntityDescriptor,
     id: string,
-    targetOrgDn: string
+    targetOrgDn: string,
+    address?: { transitTarget?: string; transitNote?: string }
   ): Promise<void> {
     await this.call(`${entity.endpoint}/${encodeURIComponent(id)}/move`, {
       method: 'POST',
-      body: JSON.stringify({ targetOrgDn }),
+      body: JSON.stringify({ targetOrgDn, ...address }),
     });
   }
 
@@ -1233,6 +1247,8 @@ export class ConsoleApiClient {
    *          group and read their values by role
    * @param objectClass class to ask for alone, so that the server caps and
    *          counts that kind apart
+   * @param address where an entry in transit keeps whom it is for, when the
+   *          server keeps it
    * @returns DN, readable name, entity and shown values of each attached
    *          entry, whether the server left some out, and how many when it
    *          counted them
@@ -1240,7 +1256,8 @@ export class ConsoleApiClient {
   async organizationMembers(
     dn: string,
     entities: EntityDescriptor[] = [],
-    objectClass?: string
+    objectClass?: string,
+    address?: TransitAddressAttributes
   ): Promise<AttachedEntries> {
     const rows = await this.subnodes(dn, objectClass);
     // The child organizations have an indicator of their own, which says
@@ -1255,7 +1272,7 @@ export class ConsoleApiClient {
     return {
       entries: rows
         .filter(entry => !isMoreIndicator(entry) && !this.isOrganization(entry))
-        .map(entry => attachedEntry(entry, entities)),
+        .map(entry => attachedEntry(entry, entities, address)),
       truncated: Boolean(indicator),
       ...(total > displayed ? { more: total - displayed } : {}),
     };

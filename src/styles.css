@@ -1344,6 +1344,28 @@
   margin: -8px 0 16px;
 }
 
+/* The note left with a hand-over (#421), under whom it is for: in a row of
+   what waits in transit, and on the entry's card. */
+.dc-transit-note {
+  display: block;
+  color: var(--dc-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.dc-attached-table .dc-transit-note {
+  max-width: 340px;
+  font-size: 0.875em;
+}
+
+.dc-transit-address {
+  margin: -8px 0 20px;
+}
+
+.dc-transit-address .dc-transit-note {
+  margin-top: 4px;
+}
+
 .dc-link,
 .dc-path-link {
   border: 0;
@@ -1918,6 +1940,13 @@ select.dc-input {
 
 .dc-token-list:empty {
   display: none;
+}
+
+/* What a field of tokens holds while none is chosen: a hand-over's To says
+   it goes to any administrator (#421). */
+.dc-token-none {
+  padding: 2px 0;
+  color: var(--dc-muted);
 }
 
 .dc-token {

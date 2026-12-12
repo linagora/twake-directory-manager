@@ -56,14 +56,16 @@ export interface GroupPickerOptions {
    */
   search(query: string): Promise<GroupChoice[] | GroupAnswer>;
   /**
-   * Add the account to the groups chosen.
+   * Add the account to the groups chosen. Not asked of a picker that is a
+   * field of another form (`field`)
    *
    * @returns the groups it could not join, with why, which the panel keeps
    */
-  onAdd(
+  onAdd?(
     groups: GroupChoice[]
   ): Promise<{ left: GroupChoice[]; error?: string }>;
-  onCancel(): void;
+  /** Close the panel, unless the picker is a field of another form */
+  onCancel?(): void;
   /**
    * What the field and its hint say, for a picker of something else than
    * groups: the members of a group
@@ -85,14 +87,26 @@ export interface GroupPickerOptions {
    * "Add" by default
    */
   confirm?(chosen: GroupChoice[]): string;
+  /**
+   * What is chosen when the picker opens: the organization a claimed entry
+   * was handed over to (#421)
+   */
+  chosen?: GroupChoice[];
+  /**
+   * The picker as one field of another form, without its own buttons: told
+   * of each change of the choice, and saying `none` while nothing is chosen.
+   * Whom a hand-over is for (#421)
+   */
+  field?: { none: string; onChange(chosen: GroupChoice[]): void };
 }
 
 export class GroupPicker {
   private readonly options: GroupPickerOptions;
-  private chosen: GroupChoice[] = [];
+  private chosen: GroupChoice[];
 
   constructor(options: GroupPickerOptions) {
     this.options = options;
+    this.chosen = [...(options.chosen ?? [])];
   }
 
   /**
@@ -104,10 +118,7 @@ export class GroupPicker {
     const { translator } = this.options;
     const t = (key: string, values?: Record<string, string | number>): string =>
       translator.t(key, values);
-    render(
-      container,
-      html`
-      <form class="dc-form" data-group-picker>
+    const field = html`
         <div class="dc-field">
           <label for="dc-group-search">${
             this.options.words?.field ?? t('groups.field')
@@ -127,7 +138,19 @@ export class GroupPicker {
             this.options.words?.hint ??
             t('groups.search', { count: SEARCH_MINIMUM })
           }</p>
-        </div>
+        </div>`;
+    // A field of another form draws no form of its own: the form it stands
+    // in has the buttons.
+    if (this.options.field) {
+      render(container, html`<div data-group-picker>${field}</div>`);
+      this.bind(container);
+      return;
+    }
+    render(
+      container,
+      html`
+      <form class="dc-form" data-group-picker>
+        ${field}
         <p class="dc-error-block" role="alert" data-error hidden></p>
         <div class="dc-form-actions">
           <button type="button" class="dc-button" data-cancel>${t(
@@ -150,13 +173,15 @@ export class GroupPicker {
 
   private bind(container: HTMLElement): void {
     const { translator } = this.options;
-    const form = container.querySelector<HTMLFormElement>('form');
-    const input = container.querySelector<HTMLInputElement>('#dc-group-search');
-    const results = container.querySelector<HTMLElement>('#dc-group-results');
-    const tokens = container.querySelector<HTMLElement>('[data-chosen]');
-    const error = container.querySelector<HTMLElement>('[data-error]');
-    const add = container.querySelector<HTMLButtonElement>('[data-add]');
-    if (!form || !input || !results || !tokens || !error || !add) return;
+    const field = this.options.field;
+    const picker = container.querySelector<HTMLElement>('[data-group-picker]');
+    const input = picker?.querySelector<HTMLInputElement>('#dc-group-search');
+    const results = picker?.querySelector<HTMLElement>('#dc-group-results');
+    const tokens = picker?.querySelector<HTMLElement>('[data-chosen]');
+    const error = picker?.querySelector<HTMLElement>('[data-error]');
+    const add = picker?.querySelector<HTMLButtonElement>('[data-add]');
+    if (!picker || !input || !results || !tokens) return;
+    if (!field && (!error || !add)) return;
     let candidates: GroupChoice[] = [];
     let active = -1;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -180,8 +205,17 @@ export class GroupPicker {
               value: group.name,
             })}">×</button>
         </li>`
-        )}`
+        )}${
+          field && this.chosen.length === 0
+            ? html`<li class="dc-token-none" data-none>${field.none}</li>`
+            : ''
+        }`
       );
+      if (field) {
+        field.onChange([...this.chosen]);
+        return;
+      }
+      if (!add) return;
       add.disabled = busy || this.chosen.length === 0;
       // The button may name the choice held, where a claimed entry goes:
       // written anew when that changes, and left alone otherwise.
@@ -396,11 +430,16 @@ export class GroupPicker {
       }
     });
 
+    // What is chosen already, or that nothing is.
+    redraw();
+    // A field of another form: that form has the buttons, and acts.
+    if (field || !error || !this.options.onAdd) return;
+
     container
       .querySelector('[data-cancel]')
-      ?.addEventListener('click', () => this.options.onCancel());
+      ?.addEventListener('click', () => this.options.onCancel?.());
 
-    form.addEventListener('submit', event => {
+    picker.addEventListener('submit', event => {
       event.preventDefault();
       if (busy || this.chosen.length === 0) return;
       busy = true;
@@ -409,8 +448,12 @@ export class GroupPicker {
       const groups = [...this.chosen];
       background(
         () =>
-          this.options
-            .onAdd(groups)
+          (
+            this.options.onAdd?.(groups) ??
+            Promise.resolve<{ left: GroupChoice[]; error?: string }>({
+              left: groups,
+            })
+          )
             .catch((err: unknown) => ({
               left: groups,
               error: err instanceof Error ? err.message : String(err),

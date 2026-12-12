@@ -1,5 +1,11 @@
-import { ClaimDialog, ConfirmDialog, LoginPage } from '../pages';
-import { ADMIN, ALICE, ORG } from '../support/accounts';
+import {
+  ClaimDialog,
+  ConfirmDialog,
+  LoginPage,
+  type ConsolePage,
+} from '../pages';
+import { serverAddressesHandOvers } from '../support/api';
+import { ADMIN, ALICE, ERIC, ORG, SOPHIE } from '../support/accounts';
 import {
   type Directory,
   type Organization,
@@ -353,5 +359,152 @@ test.describe('TRANSIT hand over and claim', () => {
     await app.expectToast(`${user.uid} (${tenant.org.path}) is in transit`);
     expect(await directory.values(leaving.dn, 'member')).not.toContain(user.dn);
     expect(await directory.values(staying.dn, 'member')).toContain(user.dn);
+  });
+});
+
+/**
+ * What the Overview lists in transit, and whether the banner counts each: Transit (N) counts
+ * what is handed over to anyone, and what is handed over to the caller's organizations, whose
+ * paths start with one of `mine` (#421). Read from one drawing, which counts both at once.
+ */
+async function waitingCounted(
+  app: ConsolePage,
+  mine: string[]
+): Promise<{ names: string[]; counted: number; banner: string }> {
+  const rows = app.transitWaiting.locator('tbody tr');
+  await expect(rows.first()).toBeVisible();
+  const read = await rows.evaluateAll(items =>
+    items.map(row => ({
+      name: row.querySelector('td')?.textContent?.trim() ?? '',
+      to: row.querySelector('[data-transit-for]')?.getAttribute('title') ?? '',
+    }))
+  );
+  const counted = read.filter(
+    row =>
+      row.to === 'Any administrator' ||
+      mine.some(path => row.to === path || row.to.startsWith(`${path} / `))
+  ).length;
+  return {
+    names: read.map(row => row.name),
+    counted,
+    banner: (await app.transitLink.textContent()) ?? '',
+  };
+}
+
+test.describe('TRANSIT handed over to an organization, with a note (#421)', () => {
+  const note = 'Moves to Engineering on 5 January; keep her in all-staff';
+
+  test('TRANSIT-08 hand an account over to an organization, with a note', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    // admin finds Engineering: the server lets a local administrator search only their own
+    // branches (ldap-rest 2.10.0), though the hand-over itself may name any organization
+    const user = await directory.createUser({ org: tenant.org });
+    const app = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
+    test.skip(
+      !(await serverAddressesHandOvers(page)),
+      'the server keeps no address for a hand-over (ldap-rest before 2.10.0)'
+    );
+    const card = app.entry();
+    await card.perform('Hand over');
+    const confirm = new ConfirmDialog(page);
+    await confirm.expectOpen(`Hand ${user.displayName} over?`);
+    await expect(confirm.toChosen).toHaveText('Any administrator (Transit)');
+    await expect(confirm.cancelButton).toBeFocused();
+    await confirm.handOverTo('Engineering');
+    await confirm.note.fill(note);
+    await confirm.confirm();
+    await app.expectToast(
+      `${user.uid} (${tenant.org.path}) is in transit for Engineering`
+    );
+    expect(await directory.values(user.dn, 'twakeDepartmentLink')).toEqual([
+      ORG.transit,
+    ]);
+    expect(await directory.values(user.dn, 'twakeTransitTarget')).toEqual([
+      ORG.engineering,
+    ]);
+    expect(await directory.values(user.dn, 'twakeTransitNote')).toEqual([note]);
+    // its card says whom it is for, and the note
+    await expect(card.transitTag).toHaveText('In transit');
+    await expect(card.transitFor).toHaveText('For Engineering');
+    await expect(card.transitNote).toHaveText(note);
+  });
+
+  test('TRANSIT-09 Engineering counts it and claims it; Sales neither', async ({
+    page,
+    directory,
+    tenant,
+    loginInNewContext,
+  }) => {
+    // Handed over to Engineering, as TRANSIT-08 leaves it. Nobody claims it into Engineering,
+    // whose lists SCOPE-02 reads whole: admin takes it into an organization of the test's own.
+    const user = await directory.createUser({ org: TRANSIT });
+    const eric = await new LoginPage(page).loginAs(ERIC);
+    test.skip(
+      !(await serverAddressesHandOvers(page)),
+      'the server keeps no address for a hand-over (ldap-rest before 2.10.0)'
+    );
+    await directory.addValues(user.dn, 'twakeTransitTarget', [ORG.engineering]);
+    await directory.addValues(user.dn, 'twakeTransitNote', [note]);
+    await eric.reload();
+
+    // eric.dubois: on the Overview, for Engineering with the note, first, and counted
+    const row = eric.transitWaiting
+      .locator('tbody tr')
+      .filter({ hasText: user.displayName });
+    await expect(row.locator('[data-transit-for]')).toHaveText(
+      `Engineering${note}`
+    );
+    await expect(
+      eric.transitWaiting.getByRole('columnheader', { name: 'For' }).first()
+    ).toBeAttached();
+    const forEric = await waitingCounted(eric, ['Engineering']);
+    expect(forEric.banner).toBe(`Transit (${forEric.counted})`);
+    // what is for Engineering comes before what is for anyone
+    expect(forEric.names.indexOf(user.displayName)).toBeLessThan(
+      forEric.names.indexOf('Grace Kim')
+    );
+    // its card: for Engineering, the note, and Claim… choosing Engineering first
+    await eric.open(`users/${user.uid}`);
+    const card = eric.entry();
+    await expect(card.transitFor).toHaveText('For Engineering');
+    await expect(card.transitNote).toHaveText(note);
+    await card.action('Claim…').click();
+    const claim = new ClaimDialog(page);
+    await expect(claim.target).toHaveValue(ORG.engineering);
+    await expect(claim.confirmButton).toHaveText('Claim into Engineering');
+    await claim.cancelButton.click();
+    await expect(claim.dialog).toBeHidden();
+
+    // sophie.martin: listed, not counted, not hers to claim
+    const sophie = await loginInNewContext(SOPHIE);
+    const forSophie = await waitingCounted(sophie, ['Sales']);
+    expect(forSophie.names).toContain(user.displayName);
+    expect(forSophie.banner).toBe(
+      forSophie.counted ? `Transit (${forSophie.counted})` : 'Transit'
+    );
+    await expect(
+      sophie.transitWaiting
+        .locator('tbody tr')
+        .filter({ hasText: user.displayName })
+        .getByRole('button', { name: `Claim ${user.displayName}` })
+    ).toHaveCount(0);
+    await sophie.open(`users/${user.uid}`);
+    await expect(sophie.entry().transitFor).toHaveText('For Engineering');
+    await expect(sophie.entry().action('Claim…')).toHaveCount(0);
+
+    // claimed, by admin who writes above Engineering: the address and the note go
+    const admin = await loginInNewContext(ADMIN, `users/${user.uid}`);
+    await admin.entry().action('Claim…').click();
+    await new ClaimDialog(admin.page).claimInto(tenant.org.path);
+    await admin.expectToast(`${user.displayName} moved to ${tenant.org.path}`);
+    expect(await directory.values(user.dn, 'twakeDepartmentLink')).toEqual([
+      tenant.org.dn,
+    ]);
+    expect(await directory.values(user.dn, 'twakeTransitTarget')).toEqual([]);
+    expect(await directory.values(user.dn, 'twakeTransitNote')).toEqual([]);
+    await expect(admin.entry().transitFor).toHaveCount(0);
   });
 });

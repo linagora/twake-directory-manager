@@ -3,6 +3,7 @@ import {
   comparableDn,
   completingDomains,
   displayValue,
+  dnPath,
   escapeDnValue,
   foldedText,
   formatByteSize,
@@ -298,6 +299,30 @@ describe('format', () => {
         'tail ',
       ])
         expect(rdnValue(`cn=${escapeDnValue(value)},ou=users`)).to.equal(value);
+    });
+  });
+
+  describe('dnPath', () => {
+    const top = 'ou=organization,dc=example,dc=com';
+    it('should read an organization’s path from its DN, under the top', () => {
+      expect(dnPath(`ou=Backend,ou=Engineering,${top}`, top, ' / ')).to.equal(
+        'Engineering / Backend'
+      );
+      expect(
+        dnPath(`ou=Sales, OU=Organization,dc=example,dc=com`, top, ' / ')
+      ).to.equal('Sales');
+      // An escaped comma stays in its name.
+      expect(dnPath(`ou=R\\, D,ou=Engineering,${top}`, top, ' > ')).to.equal(
+        'Engineering > R, D'
+      );
+    });
+
+    it('should name an organization by itself outside the tree, and the top by its name', () => {
+      expect(dnPath('ou=Elsewhere,dc=example,dc=com', top, ' / ')).to.equal(
+        'Elsewhere'
+      );
+      expect(dnPath(top, top, ' / ')).to.equal('organization');
+      expect(dnPath('ou=Sales,ou=x', undefined, ' / ')).to.equal('Sales');
     });
   });
 
