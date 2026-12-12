@@ -58,6 +58,12 @@ When entries wait in the transit organization, it first shows
 :guilabel:`Claim…` to take it into one’s own organizations (see
 :doc:`transit`). Nothing is shown when nothing waits.
 
+Where the deployment schedules disables and deletions, :guilabel:`Upcoming`
+follows: the accounts of one’s organizations to be disabled or deleted
+within the next 30 days, with :guilabel:`Postpone…` and :guilabel:`Cancel`
+where the server allows them (see :ref:`scheduled-lifecycle`). When the server cannot list them, the
+section says so, and the rest of the page is unchanged.
+
 It then shows, under :guilabel:`What you can manage`, a card for each
 collection:
 

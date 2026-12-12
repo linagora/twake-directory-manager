@@ -11,12 +11,11 @@
  */
 
 import type { CsvTable } from './csv';
-import { hasRole } from './api/ConsoleApiClient';
 import {
   attributeLabel,
-  beforeToday,
   isDnShaped,
   parseByteSize,
+  pastSchedule,
   patternRefusal,
   rdnValue,
   serverByteSizes,
@@ -489,8 +488,10 @@ export function prepareRows(
           );
           continue;
         }
-        // The server refuses an expiry already past, as the form does.
-        if (hasRole(attr, 'accountExpiry') && beforeToday(date)) {
+        // The server refuses an expiry already past, as the form does, and
+        // the form a disable date already past, which the task would act on
+        // at once.
+        if (pastSchedule(attr, date)) {
           refused.add(name);
           errors.push(
             translator.t('import.pastDate', { value: raw, field: label(name) })

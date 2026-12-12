@@ -90,8 +90,12 @@ services:
     env_file:
       - path: .generated/instances.env
         required: false
+    # The user schema of the scheduled lifecycle actions (ldap-rest 2.10.0, #427), ldap-rest's
+    # own plus the disable date, which start.sh names in DM_LDAP_FLAT_SCHEMA when the image's
+    # ldap-rest has the plugin.
     volumes:
       - ./schemas/organizations.json:/app/node_modules/ldap-rest/static/schemas/qa/organizations.json:ro
+      - ./schemas/users.json:/app/node_modules/ldap-rest/static/schemas/qa/users.json:ro
     ports:
       - '127.0.0.1:${QA_APP_PORT:?}:8081'
       - '127.0.0.1:${QA_API_PORT:?}:8082'

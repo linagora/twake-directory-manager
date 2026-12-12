@@ -70,6 +70,8 @@ With the default Twake schemas:
        :guilabel:`No`.
    * - :guilabel:`Deletion date`
      - The date the account is due to be deleted; not earlier than today.
+       Where the deployment schedules deletions, the server deletes the
+       account that day (see :ref:`scheduled-lifecycle`).
    * - *Mailbox Settings* section: :guilabel:`Mailbox size`,
        :guilabel:`Delegates`
      - Mailbox settings. The size is written like ``5GB`` or ``500MB``.
@@ -179,6 +181,45 @@ The states bear the same names in the panel, on the card's
    What each state actually does (sign-in refused, mailbox kept or not,
    automatic deletion…) depends on the services connected to the directory
    and on their configuration. Ask the operations team.
+
+.. _scheduled-lifecycle:
+
+Scheduling a disable or a deletion
+----------------------------------
+
+Where the deployment turns it on, the server acts on an account's dates by
+itself, and the console shows what follows only then: it disables the account on its **disable date** and deletes it on
+its **deletion date** (moved to :doc:`deleted-items` when the deployment
+keeps them), each counted in UTC days. The disable date needs a field of the
+deployment's own, :guilabel:`Disable date` in the examples here; both take a
+date from today onwards, set from :guilabel:`Edit`, a CSV import (see
+:doc:`import`) or the overview.
+
+- The account's card says :guilabel:`Will be disabled on <date>` and
+  :guilabel:`Will be deleted on <date>` under its name, for a date still to
+  come.
+- The overview's :guilabel:`Upcoming` lists, in :guilabel:`To be disabled (N)`
+  and :guilabel:`To be deleted (N)`, the accounts of your organizations
+  whose date falls within the next 30 days, soonest first; the name opens the
+  card. When the server lists only part of them, the count ends with ``+``
+  and a line says so. :guilabel:`Nothing is scheduled in your branches` says
+  there is none.
+- On a row, :guilabel:`Postpone…` asks for a :guilabel:`New date`, from
+  today onwards, and writes it; :guilabel:`Cancel` takes the date off the
+  account, without asking: the server will then neither disable nor delete
+  it, and the date can be set again from :guilabel:`Edit`. Both are offered
+  to whoever may change the account, not to a helpdesk or a reader, and
+  only on a server whose list says each account's organization (from the
+  release after ldap-rest 2.10.0). Otherwise the rows offer none: open the
+  card from the name and change the dates with :guilabel:`Edit`.
+
+Where the deployment declares it, a reminder field says how long before
+either date the server announces it: :guilabel:`Deployment default` (the
+delays the deployment set, none by default), :guilabel:`No reminder`, or
+7, 14 or 30 days before; the card says the same. Neither the console nor the server sends mail: a
+reminder is an event, which a service connected to the directory (Twake
+Mail, a notification service) may turn into a message. Ask the operations
+team who is told, and how.
 
 .. _reset-password:
 

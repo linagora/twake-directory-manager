@@ -569,6 +569,32 @@ export function beforeToday(value: string, now: Date = new Date()): boolean {
 }
 
 /**
+ * The roles of the dates ldap-rest's lifecycle task acts on: the deletion
+ * date, which the server refuses in the past, and the disable date
+ * (`twake/lifecycleSchedule`, #427), which it takes but would act on at once.
+ */
+const SCHEDULE_ROLES = ['accountExpiry', 'accountDisableDate'];
+
+/**
+ * Whether a value is a lifecycle date already past: the form and the import
+ * refuse it, a date set for today passing.
+ *
+ * @param attr the attribute's schema
+ * @param value value as stored, `20310115000000Z` or `2031-01-15`
+ * @param now the present
+ */
+export function pastSchedule(
+  attr: SchemaAttribute | undefined,
+  value: string,
+  now: Date = new Date()
+): boolean {
+  const roles = [attr?.role ?? []].flat();
+  return (
+    SCHEDULE_ROLES.some(role => roles.includes(role)) && beforeToday(value, now)
+  );
+}
+
+/**
  * A server refusal in the words of the form.
  *
  * The server names an attribute the way the directory spells it —

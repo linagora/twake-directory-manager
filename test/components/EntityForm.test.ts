@@ -2432,4 +2432,141 @@ describe('EntityForm', () => {
       });
     });
   });
+
+  describe('the dates and reminders of a scheduled lifecycle (#427)', () => {
+    /** An account whose schema declares a disable date and reminder days. */
+    const scheduled = (multiple = false): EntityDescriptor => ({
+      ...users,
+      schema: {
+        attributes: {
+          uid: { type: 'string', role: 'identifier', required: true },
+          twakeDisableDate: {
+            type: 'date',
+            role: 'accountDisableDate',
+            label: { en: 'Disable date' },
+          },
+          twakeReminderDays: multiple
+            ? {
+                type: 'array',
+                items: { type: 'integer' },
+                role: 'accountReminderDays',
+                label: { en: 'Notify before' },
+              }
+            : {
+                type: 'integer',
+                role: 'accountReminderDays',
+                label: { en: 'Notify before' },
+              },
+        },
+      },
+    });
+    /** The form drawn, what it sent, and its fields. */
+    const drawn = async (entry?: Entry, multiple = false) => {
+      const container = page();
+      const sent: { values: Record<string, unknown>; cleared: string[] }[] = [];
+      await new EntityForm({
+        entity: scheduled(multiple),
+        entry,
+        translator: new Translator('en'),
+        pointerOptions: () => Promise.resolve([]),
+        onSubmit: (values, cleared) => {
+          sent.push({ values, cleared });
+          return Promise.resolve();
+        },
+        onCancel: () => undefined,
+      }).render(container);
+      const select = container.querySelector<HTMLSelectElement>(
+        '#dc-field-twakeReminderDays'
+      );
+      const choose = (value: string): void => {
+        if (!select) throw new Error('no select');
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const save = async (): Promise<void> => {
+        container
+          .querySelector<HTMLElement>('form button[type="submit"]')
+          ?.click();
+        await new Promise(resolve => setTimeout(resolve, 0));
+      };
+      return { container, select, choose, save, sent };
+    };
+    /**
+     * The option the select opens on, by its markup: happy-dom's `value`
+     * misreads a `selected` option drawn with the select.
+     */
+    const shown = (select: HTMLSelectElement | null): string =>
+      select?.querySelector<HTMLOptionElement>('option[selected]')?.value ?? '';
+    const options = (select: HTMLSelectElement | null) =>
+      Array.from(select?.options ?? []).map(option => [
+        option.value,
+        option.textContent,
+      ]);
+
+    it('should take the disable date as a date from today onwards, as the deletion date', async () => {
+      const { container, save, sent } = await drawn();
+      const input = container.querySelector<HTMLInputElement>(
+        '#dc-field-twakeDisableDate'
+      );
+      expect(input?.type).to.equal('date');
+      typeInto(input, '2020-10-08');
+      typeInto(container.querySelector('#dc-field-uid'), 'va.val');
+      await save();
+      expect(sent).to.deep.equal([]);
+      expect(
+        container.querySelector('[data-field="twakeDisableDate"] [data-error]')
+          ?.textContent
+      ).to.equal('Expected a date not earlier than today');
+      typeInto(input, '2999-01-15');
+      await save();
+      expect(sent[0].values.twakeDisableDate).to.equal('29990115000000Z');
+    });
+
+    it('should offer the deployment’s default, no reminder, 7, 14 or 30 days', async () => {
+      const { select, choose, save, sent } = await drawn({
+        uid: 'va.val',
+      });
+      expect(options(select)).to.deep.equal([
+        ['', 'Deployment default'],
+        ['0', 'No reminder'],
+        ['7', '7 days before'],
+        ['14', '14 days before'],
+        ['30', '30 days before'],
+      ]);
+      expect(shown(select)).to.equal('');
+      // No reminder writes 0, which ldap-rest reads as none at all.
+      choose('0');
+      await save();
+      expect(sent[0].values.twakeReminderDays).to.equal('0');
+    });
+
+    it('should clear the value for the deployment’s default, and keep one it does not offer', async () => {
+      const set = await drawn({ uid: 'va.val', twakeReminderDays: '14' });
+      expect(shown(set.select)).to.equal('14');
+      set.choose('');
+      await set.save();
+      expect(set.sent[0].cleared).to.deep.equal(['twakeReminderDays']);
+
+      // Several delays written elsewhere stay as they are unless changed.
+      const kept = await drawn(
+        { uid: 'va.val', twakeReminderDays: ['30', '3'] },
+        true
+      );
+      expect(shown(kept.select)).to.equal('30,3');
+      expect(options(kept.select).pop()).to.deep.equal([
+        '30,3',
+        '30, 3 days before',
+      ]);
+      kept.choose('7');
+      await kept.save();
+      expect(kept.sent[0].values.twakeReminderDays).to.deep.equal(['7']);
+
+      // A 0 among them is no reminder, whatever else is there.
+      const none = await drawn(
+        { uid: 'va.val', twakeReminderDays: ['0', '7'] },
+        true
+      );
+      expect(shown(none.select)).to.equal('0');
+    });
+  });
 });

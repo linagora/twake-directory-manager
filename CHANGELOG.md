@@ -10,6 +10,22 @@ Built on ldap-rest 2.10.0.
 
 ### Features
 
+- _Scheduled disables and deletions_: where the server's task runs
+  (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the
+  Overview's _Upcoming_ lists the accounts of your branches to be disabled
+  or deleted within 30 days, each name leading to the card; an account's
+  card says _Will be disabled on…_ and _Will be deleted on…_; the form
+  takes a disable date from today onwards, as the deletion date, and
+  offers a choice of reminder (_Deployment default_, _No reminder_, 7, 14
+  or 30 days) for an attribute the schema gives the `accountReminderDays`
+  role, which the card says in the same words. _Postpone…_ and _Cancel_
+  are offered on a row to whoever may change the account once the list
+  carries its organization
+  ([linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909));
+  until then the dates are changed on the card. Reminders are events
+  ldap-rest publishes, not mails. Nothing of it shows while the task is
+  off ([README](README.md#scheduled-disables-and-deletions), #427)
+
 - _Addressed hand-overs_: _Hand over_ can name the organization the entry
   is for (_To_) and leave a note for the receiving administrator. The card
   and the transit listings say _For_ and show the note, the Overview lists

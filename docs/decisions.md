@@ -101,3 +101,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#421).
 - Why: the server accepts any organization as addressee, but a sender cannot name one they cannot find.
 - Scope: _Hand over_'s _To_; ldap-rest's organization search.
+
+## 2026-12-12, [UX] What is scheduled shows on the Overview and on the account's card
+
+- Decision: where the server runs ldap-rest's scheduled lifecycle task (`features.lifecycle`, `enabled: true`), the Overview has an _Upcoming_ section, after _Waiting in transit_, over the next 30 days of the caller's branches: _To be disabled (N)_ and _To be deleted (N)_, soonest first, an account with both dates in both, a list with nothing left out, _Nothing is scheduled in your branches_ when both are empty, a `+` and a note when the server cut its answer, one muted line when it could not be read. Each row offers _Postpone…_ (a new date, from today) and _Cancel_ (no confirmation, as _Unlock_) to whoever writes the account, judged on the organization the row names; a server that names none (ldap-rest 2.10.0, [linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909)) gets no row action, and the date is changed from the card. The account's card says _Will be disabled on …_ and _Will be deleted on …_ for a date of today or later. With the task off, neither is shown: nothing would act on the date.
+- Decided by: Xavier Guimard, 2026-12-12 (#427), on the agent's proposal; to be confirmed by the designer.
+- Why: the dates were fields nobody saw again until the day nothing happened; the console says what will happen, and only when something will.
+- Scope: desktop and mobile, the Overview, an account's card.
+
+## 2026-12-12, [UX] An account's reminder delay is a choice, the deployment's default first
+
+- Decision: where the user schema declares the `accountReminderDays` role, the account's form offers _Deployment default_ (no value: ldap-rest's `--twake-lifecycle-reminder-days` applies), _No reminder_ (`0`), and 7, 14 or 30 days before; a value the console does not offer is kept as an option of its own, so saving the form leaves it. The card shows the same words. A reminder is an event ldap-rest publishes, not a mail (decision of 2026-12-12 on mail). A disable date in the past is refused by the form and the CSV import, as a deletion date is.
+- Decided by: Xavier Guimard, 2026-12-12 (#427), on the agent's proposal.
+- Why: _none_ was ambiguous between "as the deployment says" and "never", which ldap-rest tells apart (`0`).
+- Scope: the account's form and card, the CSV import.
+
+## 2026-12-12, [Infra] The QA stack runs the scheduled lifecycle task, hourly, on the console's instance
+
+- Decision: where the image's ldap-rest has `core/twake/lifecycleSchedule`, the QA stack loads it with the task on at its default interval (an hour, its first run an hour after start-up, so never during the e2e suite), on the console's instance only (`DM_INSTANCE_API_…_ENABLED=false`, two instances would both run it); the directory's schema declares `twakeDisableDate` (ldap-rest's fixture OID) and a user schema of the stack's own declares it, mounted under ldap-rest's static schemas. No reminder is configured, so `core/storage` is not needed. The seed carries no date.
+- Decided by: Xavier Guimard, 2026-12-12 (#427).
+- Why: the console shows the schedule only where the task runs, and the e2e suite must see it without the task acting on its data.
+- Scope: `scripts/qa-environment/`, the recorded fixtures.

@@ -1,26 +1,50 @@
 /**
  * The Overview: who is signed in, the entities with what may be done to them,
- * the reference data, and what waits in transit — the page answering "what am
- * I allowed to do here?" (#220, step 6, last view).
+ * the reference data, what waits in transit and what the server will disable
+ * or delete soon — the page answering "what am I allowed to do here?" (#220,
+ * step 6, last view).
  *
  * @module twake-directory-manager/views/dashboard
  */
 
+import type { UpcomingEntry } from '../api/lifecycle';
 import { AttachedTables } from '../components/AttachedTables';
+import { EntityForm } from '../components/EntityForm';
 import type { ConsoleContext } from '../console/context';
 import { POLICIES_KEY } from '../console/route';
 import { initial } from '../console/shell';
-import { rdnValue } from '../format';
+import { beforeToday, formatDate, rdnValue, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render, type SafeHtml } from '../shared/html';
+import type { EntityDescriptor } from '../types';
+import { dataTable } from '../ui/table';
+
+/** How far ahead _Upcoming_ looks, in days: a month, as the product decided (#427). */
+const UPCOMING_DAYS = 30;
+
+/** A disable or a deletion the server will make, as _Upcoming_ lists it. */
+interface Scheduled {
+  item: UpcomingEntry;
+  entity: EntityDescriptor;
+  kind: 'disable' | 'deletion';
+  /** The date, as stored */
+  date: string;
+  /** The attribute holding it, which Postpone… and Cancel write */
+  attribute: string;
+  /** Whether the caller may change the account */
+  writes: boolean;
+}
 
 /**
  * The Overview of `#/`, drawn from the context the console gives each view.
- * It holds nothing between drawings: the transit section is read again when
- * the page is drawn again.
+ * It holds nothing between drawings: the transit and upcoming sections are
+ * read again when the page is drawn again.
  */
 export class DashboardView {
+  /** A Postpone… or a Cancel under way: a second click waits for it to end */
+  private busy = false;
+
   /**
    * @param ctx the console, as a view sees it
    */
@@ -37,11 +61,13 @@ export class DashboardView {
     const t = ctx.t;
     ctx.titlePage(t('nav.dashboard'));
     // What waits in transit goes first, once read: it is what may need
-    // doing today.
+    // doing today; then what the server will disable or delete soon.
+    const upcoming = ctx.api.lifecycle.served;
     const sections = ctx.rights().administersNothing()
       ? [this.noRightsMarkup()]
       : [
           html`<div data-transit-waiting></div>`,
+          upcoming ? html`<div data-upcoming></div>` : '',
           this.manageMarkup(),
           this.referenceMarkup(),
         ];
@@ -76,6 +102,193 @@ export class DashboardView {
       'showTransitWaiting',
       ctx.report
     );
+    if (main.querySelector('[data-upcoming]'))
+      background(
+        () => this.showUpcoming(main, generation),
+        'showUpcoming',
+        ctx.report
+      );
+  }
+
+  /**
+   * _Upcoming_ (#427): the accounts of the caller's branches the server will
+   * disable or delete within a month, in two lists, each date with
+   * Postpone… and Cancel for whoever may change the account. Asked of the
+   * server's lifecycle task, which narrows it to what the caller reads; a
+   * failure is said in the section alone.
+   *
+   * @param main the Overview
+   * @param generation the view it was drawn for
+   */
+  async showUpcoming(main: HTMLElement, generation: number): Promise<void> {
+    const { ctx } = this;
+    const t = ctx.t;
+    const holder = main.querySelector<HTMLElement>('[data-upcoming]');
+    if (!holder) return;
+    let answer: { entries: UpcomingEntry[]; truncated: boolean };
+    try {
+      answer = await ctx.api.lifecycle.upcoming(UPCOMING_DAYS);
+    } catch {
+      if (!ctx.current(generation)) return;
+      render(
+        holder,
+        this.upcomingMarkup(
+          html`<p class="dc-muted" data-upcoming-failed>${t('upcoming.failed')}</p>`
+        )
+      );
+      return;
+    }
+    if (!ctx.current(generation)) return;
+    const scheduled = this.scheduled(answer.entries);
+    const lists = (['disable', 'deletion'] as const)
+      .map(kind => ({
+        kind,
+        items: scheduled
+          .filter(entry => entry.kind === kind)
+          .sort((a, b) => a.date.localeCompare(b.date)),
+      }))
+      .filter(list => list.items.length > 0);
+    const count = (n: number): string => `${n}${answer.truncated ? '+' : ''}`;
+    // The buttons name a date by its place in both lists, read in order.
+    const all = lists.flatMap(list => list.items);
+    render(
+      holder,
+      this.upcomingMarkup(
+        lists.length === 0
+          ? html`<p class="dc-muted" data-upcoming-empty>${t('upcoming.empty')}</p>`
+          : html`${lists.map(
+              ({ kind, items }) => html`
+              <h3 id="dc-upcoming-${kind}">${t(`upcoming.${kind}`, {
+                count: count(items.length),
+              })}</h3>
+              ${this.upcomingTable(kind, items, all.indexOf(items[0]))}`
+            )}${
+              answer.truncated
+                ? html`<p class="dc-muted">${t('upcoming.truncated', {
+                    count: answer.entries.length,
+                  })}</p>`
+                : ''
+            }`
+      )
+    );
+    for (const button of Array.from(
+      holder.querySelectorAll<HTMLElement>('[data-postpone]')
+    ))
+      button.addEventListener('click', () =>
+        this.postpone(all[Number(button.dataset.postpone)])
+      );
+    for (const button of Array.from(
+      holder.querySelectorAll<HTMLElement>('[data-unschedule]')
+    )) {
+      const entry = all[Number(button.dataset.unschedule)];
+      button.addEventListener('click', () =>
+        background(
+          () => this.alone(() => this.write(entry)),
+          'cancelSchedule',
+          ctx.report
+        )
+      );
+    }
+  }
+
+  /** The section around what _Upcoming_ says. */
+  private upcomingMarkup(content: SafeHtml): SafeHtml {
+    const t = this.ctx.t;
+    return html`
+      <section class="dc-upcoming" data-upcoming-section>
+        <h2>${t('upcoming.title')}</h2>
+        <p class="dc-muted">${t('upcoming.window', { count: UPCOMING_DAYS })}</p>
+        ${content}
+      </section>`;
+  }
+
+  /**
+   * The dates of the accounts listed, one per kind, each with whether the
+   * caller may change the account, judged by the organization link the
+   * listing carries (linagora/ldap-rest#909). An item without one, from
+   * ldap-rest 2.10.0, is offered nothing here: its name leads to the card,
+   * where the date is edited.
+   */
+  private scheduled(entries: UpcomingEntry[]): Scheduled[] {
+    const { ctx } = this;
+    const rights = ctx.rights();
+    return entries.flatMap(item => {
+      const entity = ctx
+        .entities()
+        .find(candidate => candidate.singularName === item.entity);
+      if (!entity) return [];
+      const link = entity.organizationLink;
+      const writes =
+        !!link &&
+        item[link] !== undefined &&
+        rights.writes(entity, { dn: item.dn, [link]: item[link] });
+      const { disable, deletion } = ctx.api.lifecycle.dates(entity);
+      const dated: [Scheduled['kind'], string?, string?][] = [
+        ['disable', item.disableOn, disable],
+        ['deletion', item.deletionDate, deletion],
+      ];
+      return dated.flatMap(([kind, date, attribute]) =>
+        date && attribute
+          ? [{ item, entity, kind, date, attribute, writes }]
+          : []
+      );
+    });
+  }
+
+  /**
+   * One list of _Upcoming_: the accounts, their dates and what may be done.
+   *
+   * @param kind what the server will do
+   * @param items the dates, in order
+   * @param start the place of the first among both lists
+   */
+  private upcomingTable(
+    kind: Scheduled['kind'],
+    items: Scheduled[],
+    start: number
+  ): SafeHtml {
+    const { ctx } = this;
+    const t = ctx.t;
+    const language = ctx.translator().language;
+    const acts = items.some(entry => entry.writes);
+    return dataTable({
+      className: 'dc-upcoming-table',
+      name: { labelledBy: `dc-upcoming-${kind}` },
+      columns: [
+        { heading: t('upcoming.column.name') },
+        { heading: t('upcoming.column.date') },
+        ...(acts
+          ? [{ heading: t('upcoming.column.actions'), hidden: true }]
+          : []),
+      ],
+      rows: items.map((entry, i) => {
+        const name = nameOf(entry.item);
+        const index = start + i;
+        const label = kind === 'disable' ? 'Disable' : 'Deletion';
+        return html`<tr data-upcoming-row="${entry.item.id}">
+          <td><a href="#/${entry.entity.key}/${encodeURIComponent(
+            entry.item.id
+          )}">${name}</a></td>
+          <td>${formatDate(entry.date, language)}</td>
+          ${
+            acts
+              ? html`<td class="dc-upcoming-actions">${
+                  entry.writes
+                    ? html`<button type="button" class="dc-button" data-postpone="${index}"
+                        aria-label="${t(`upcoming.postpone${label}`, { name })}">${t(
+                          'upcoming.postpone'
+                        )}</button>
+                      <button type="button" class="dc-button" data-unschedule="${index}"
+                        aria-label="${t(`upcoming.cancel${label}`, { name })}">${t(
+                          'upcoming.cancel'
+                        )}</button>`
+                    : ''
+                }</td>`
+              : ''
+          }
+        </tr>`;
+      }),
+    });
   }
 
   /**
@@ -136,6 +349,126 @@ export class DashboardView {
       </section>`
     );
     tables.bind(holder);
+  }
+
+  /**
+   * Postpone…: another day for the disable or the deletion, from today on,
+   * asked in a small panel; the date stays a UTC day, as the form writes it.
+   *
+   * @param entry the date to move
+   */
+  private postpone(entry: Scheduled): void {
+    const { ctx } = this;
+    const t = ctx.t;
+    const name = nameOf(entry.item);
+    const label = entry.kind === 'disable' ? 'Disable' : 'Deletion';
+    const today = new Date().toISOString().slice(0, 10);
+    ctx.panel.open(
+      t(`upcoming.postpone${label}`, { name }),
+      body => {
+        render(
+          body,
+          html`
+          <form class="dc-form" novalidate>
+            <div class="dc-field">
+              <label for="dc-upcoming-date">${t('upcoming.newDate')}</label>
+              <input id="dc-upcoming-date" type="date" class="dc-input" required
+                min="${today}" value="${EntityForm.toDateInput(entry.date)}"
+                aria-describedby="dc-upcoming-date-hint" />
+              <p class="dc-hint" id="dc-upcoming-date-hint">${t(
+                'upcoming.newDateHint'
+              )}</p>
+              <p class="dc-error" id="dc-upcoming-date-error" data-error hidden></p>
+            </div>
+            <div class="dc-form-actions">
+              <button type="button" class="dc-button" data-cancel>${t('app.cancel')}</button>
+              <button type="submit" class="dc-button dc-button-primary">${t(
+                'upcoming.postponeButton'
+              )}</button>
+            </div>
+          </form>`
+        );
+        const input = body.querySelector<HTMLInputElement>('#dc-upcoming-date');
+        const error = body.querySelector<HTMLElement>('[data-error]');
+        body
+          .querySelector('[data-cancel]')
+          ?.addEventListener('click', () => ctx.panel.close());
+        body.querySelector('form')?.addEventListener('submit', event => {
+          event.preventDefault();
+          const value = input?.value ?? '';
+          if (!input || !error) return;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || beforeToday(value)) {
+            error.textContent = t('form.pastDate');
+            error.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute(
+              'aria-describedby',
+              'dc-upcoming-date-hint dc-upcoming-date-error'
+            );
+            input.focus();
+            return;
+          }
+          ctx.panel.close(true);
+          background(
+            () =>
+              this.alone(() =>
+                this.write(entry, EntityForm.toDirectoryDate(value))
+              ),
+            'postponeSchedule',
+            ctx.report
+          );
+        });
+      },
+      true
+    );
+  }
+
+  /**
+   * Move a date, or take it off the account (Cancel): the server then has
+   * nothing to do on it. Cancel asks nothing, like Unlock: it is undone by
+   * setting the date again, and it only keeps an account as it is.
+   *
+   * @param entry the date
+   * @param date the new one, as stored; none to cancel
+   */
+  private async write(entry: Scheduled, date?: string): Promise<void> {
+    const { ctx } = this;
+    const t = ctx.t;
+    const name = nameOf(entry.item);
+    const label = entry.kind === 'disable' ? 'disable' : 'deletion';
+    try {
+      if (date)
+        await ctx.api.update(entry.entity, entry.item.id, {
+          [entry.attribute]: date,
+        });
+      else
+        await ctx.api.update(entry.entity, entry.item.id, {}, [
+          entry.attribute,
+        ]);
+    } catch (err) {
+      ctx.toast(readFailure(err, ctx.translator()).message, true);
+      return;
+    }
+    ctx.toast(
+      date
+        ? t(`upcoming.${label}Moved`, {
+            name,
+            date: formatDate(date, ctx.translator().language),
+          })
+        : t(`upcoming.${label}Cancelled`, { name })
+    );
+    await ctx.refresh();
+  }
+
+  /** Run a write unless one is under way. */
+  private async alone(work: () => Promise<void>): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await work();
+    } finally {
+      this.busy = false;
+    }
   }
 
   /** Who is signed in: by name and address, else as the scope gives it. */
@@ -241,4 +574,9 @@ export class DashboardView {
         }
       </div>`;
   }
+}
+
+/** What an account is called in _Upcoming_: its name, else its identifier. */
+function nameOf(item: UpcomingEntry): string {
+  return item.displayName || item.id;
 }

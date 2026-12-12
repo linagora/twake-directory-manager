@@ -136,6 +136,13 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped on an ldap-rest that does not say which deletes it keeps, #423)
 - [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
 
+## Scheduled disables and deletions
+
+- [x] LIFE-01 (P1) A Disable date set to tomorrow on an account's form (refused in the past, as the deletion date) is said on its card, "Will be disabled on …", and listed under the Overview's Upcoming, To be disabled, its name leading to the card — `lifecycle.spec.ts` (the stack loads ldap-rest's `lifecycleSchedule` with its task on, hourly, its first run an hour after start-up; the console shows nothing of a task off; skipped before ldap-rest 2.10.0, #427)
+- [x] LIFE-02 (P1) Upcoming's Postpone… moves a disable date, from today onwards, and Cancel takes a deletion date off the account; the directory holds what the console says — `lifecycle.spec.ts` (only where the list carries each account's organization, linagora/ldap-rest#909; skipped otherwise)
+- [x] LIFE-03 (P2) A local administrator's Upcoming lists the accounts of their branches only, with Postpone… and Cancel where the list carries the organization (none otherwise); eric.dubois's lists neither the tenant's account nor one of Human Resources — `lifecycle.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
+- [x] LIFE-04 (P1) On a list without the organization (ldap-rest 2.10.0), Upcoming offers no row action: the name leads to the card, whose Edit moves the disable date and clears the deletion date, and Upcoming follows — `lifecycle.spec.ts` (skipped where the list carries it)
+
 ## CSV import
 
 - [x] IMPORT-01 (P2) Import panel and empty template — `import.spec.ts`

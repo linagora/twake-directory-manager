@@ -36,6 +36,7 @@
     "telephoneNumber": [],
     "postalAddress": [],
     "postalCode": [],
+    "twakeDisableDate": [],
     "twakeDeletionDate": [],
     "twakeDelegatedUsers": []
   }

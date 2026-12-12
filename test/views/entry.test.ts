@@ -1009,4 +1009,94 @@ describe('an account’s card, by the caller’s role on its organization (#424)
       'delete',
     ]);
   });
+
+  describe('the dates the server acts on (#427)', () => {
+    /** What ldap-rest 2.10.0 says of its lifecycle task, the task on. */
+    const lifecycle = {
+      enabled: true,
+      entities: {
+        users: {
+          disableDate: 'twakeDisableDate',
+          deletionDate: 'twakeDeletionDate',
+        },
+      },
+      endpoints: { upcoming: '/api/v1/lifecycle/upcoming' },
+    };
+    /** A day from today, as the directory stores it. */
+    const inDays = (days: number): string =>
+      `${new Date(Date.now() + days * 86_400_000)
+        .toISOString()
+        .slice(0, 10)
+        .replace(/-/g, '')}000000Z`;
+    const scheduled = (root: HTMLElement): string[] =>
+      Array.from(
+        root.querySelectorAll('[data-main] [data-detail] [data-scheduled]')
+      ).map(line => line.textContent ?? '');
+    /** The day as the card says it, in UTC days. */
+    const day = (stored: string): string =>
+      new Intl.DateTimeFormat('en', {
+        dateStyle: 'long',
+        timeZone: 'UTC',
+      }).format(
+        new Date(
+          Date.UTC(
+            Number(stored.slice(0, 4)),
+            Number(stored.slice(4, 6)) - 1,
+            Number(stored.slice(6, 8))
+          )
+        )
+      );
+
+    it('should say when the account will be disabled and deleted, under its name', async () => {
+      const disable = inDays(1);
+      const deletion = inDays(40);
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: {
+          ...alice,
+          twakeDisableDate: disable,
+          twakeDeletionDate: deletion,
+        },
+        lifecycle,
+      });
+      expect(scheduled(root)).to.deep.equal([
+        `Will be disabled on ${day(disable)}`,
+        `Will be deleted on ${day(deletion)}`,
+      ]);
+    });
+
+    it('should say a date of today, and none already past', async () => {
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: {
+          ...alice,
+          twakeDisableDate: inDays(0),
+          twakeDeletionDate: '20200101000000Z',
+        },
+        lifecycle,
+      });
+      expect(scheduled(root)).to.deep.equal([
+        `Will be disabled on ${day(inDays(0))}`,
+      ]);
+    });
+
+    it('should promise nothing on a server that does not act on the dates', async () => {
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: { ...alice, twakeDeletionDate: inDays(5) },
+      });
+      expect(heading(root)).to.equal('Alice Moreau');
+      expect(scheduled(root)).to.deep.equal([]);
+    });
+
+    it('should promise nothing either when the server’s task is off', async () => {
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: { ...alice, twakeDeletionDate: inDays(5) },
+        lifecycle: { ...lifecycle, enabled: false },
+      });
+      expect(heading(root)).to.equal('Alice Moreau');
+      expect(scheduled(root)).to.deep.equal([]);
+    });
+  });
 });

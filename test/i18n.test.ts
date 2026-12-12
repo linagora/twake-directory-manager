@@ -73,6 +73,10 @@ describe('the catalogues', () => {
       ['transit.claim', 'transit.claimTitle'],
       ['trash.restore', 'trash.restoreLabel'],
       ['trash.purge', 'trash.purgeLabel'],
+      ['upcoming.postpone', 'upcoming.postponeDisable'],
+      ['upcoming.postpone', 'upcoming.postponeDeletion'],
+      ['upcoming.cancel', 'upcoming.cancelDisable'],
+      ['upcoming.cancel', 'upcoming.cancelDeletion'],
     ];
     for (const code of availableLanguages)
       for (const [label, name] of pairs) {

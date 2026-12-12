@@ -33,6 +33,8 @@ export class ConsolePage {
   readonly transitLink: Locator;
   /** Waiting in transit (N), on the Overview, when entries wait there */
   readonly transitWaiting: Locator;
+  /** Upcoming, on the Overview, where the server schedules disables and deletions (#427) */
+  readonly upcoming: Locator;
   readonly signOutLink: Locator;
   readonly main: Locator;
   readonly mainHeading: Locator;
@@ -55,6 +57,7 @@ export class ConsolePage {
     this.scopeBranches = this.banner.getByRole('listitem');
     this.transitLink = this.banner.getByRole('link', { name: 'Transit' });
     this.transitWaiting = page.locator('[data-transit-section]');
+    this.upcoming = page.locator('[data-upcoming-section]');
     this.signOutLink = this.banner.getByRole('link').last();
     this.main = page.getByRole('main');
     this.mainHeading = this.main.getByRole('heading', { level: 1 });
@@ -170,6 +173,23 @@ export class ConsolePage {
       .locator('.dc-scope-empty')
       .evaluate(badge => getComputedStyle(badge, '::before').backgroundColor);
     expect(dot).not.toBe('rgb(29, 133, 64)');
+  }
+
+  /**
+   * A list of Upcoming, by the start of its heading ("To be disabled", "To be deleted"), which
+   * names its table
+   */
+  upcomingList(list: 'To be disabled' | 'To be deleted'): Locator {
+    return this.upcoming.getByRole('table', {
+      name: new RegExp(`^${list} \\(\\d+\\+?\\)$`),
+    });
+  }
+
+  /** The row of an account in a list of Upcoming, by its name */
+  upcomingRow(list: 'To be disabled' | 'To be deleted', name: string): Locator {
+    return this.upcomingList(list)
+      .getByRole('row')
+      .filter({ has: this.page.getByRole('link', { name, exact: true }) });
   }
 
   /** A reference data link of the overview (Positions, Titles…) */

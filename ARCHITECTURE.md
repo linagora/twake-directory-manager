@@ -67,6 +67,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   ├── OrganizationTree.ts the tree, its search and lazy loading
     │   ├── AttachedTables.ts   the people and groups of an organization
     │   ├── GroupPicker.ts      "Add to a group…" and "Add members…"
+    │   ├── choiceFields.ts     the form's selects of known values: yes or no, a reminder's delay
     │   └── PasswordPolicies.ts the policies table and form
     ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint but the password
     │                           policy's, the error model, compatibility with older
@@ -80,6 +81,9 @@ src/index.ts                public exports: DirectoryConsole, four components
     │                           and to an organization's links
     ├── api/trash.ts            the trash's routes: listed, restored, deleted for
     │                           good, and which deletes it keeps
+    ├── api/lifecycle.ts        the dates the server disables and deletes accounts
+    │                           on, and what falls due, for the Overview's Upcoming
+    ├── api/config.ts           the answer of /v1/config, as the client reads it
         ├── importer.ts, csv.ts     reading a CSV file and resolving its values
     ├── format.ts               labels, values, sizes, dates, refusals in words,
     │                           the id of an entry just created

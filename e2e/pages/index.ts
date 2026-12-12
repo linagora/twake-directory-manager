@@ -3,6 +3,7 @@ export {
   AddToGroupsDialog,
   ClaimDialog,
   ConfirmDialog,
+  PostponeDialog,
   ResetPasswordDialog,
 } from './dialogs';
 export { EntryPage, exactly } from './EntryPage';
