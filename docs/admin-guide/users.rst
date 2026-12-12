@@ -325,8 +325,8 @@ email; :guilabel:`No password expires in the next 14 days` says there is
 none. A password expired already is not listed: its card says it. The name
 opens the card, where :guilabel:`Reset password` is when you may use it. The
 first 50 accounts are shown, as for the locked ones. A caller who also only
-reads an organization finds its accounts in both lists, which the overview
-says in a line under them. Neither the console
+reads an organization may find its accounts in both lists, which the
+overview says in a line under them. Neither the console
 nor the server mails the user: a sign-in service reading the password policy
 (LemonLDAP::NG, for instance) warns them before their password expires.
 

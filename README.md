@@ -106,7 +106,7 @@ has run out stays listed until the next sign-in clears it
 The lists name no organization per account
 ([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911)),
 so their rows offer no action and a caller who also only reads a branch
-finds its accounts listed, which a line under them says. They are not paged
+may find its accounts listed, which a line under them says. They are not paged
 ([linagora/ldap-rest#912](https://github.com/linagora/ldap-rest/issues/912)):
 each shows its first 50 accounts and counts the others, and a list longer
 than the directory's size limit may fail or come back cut.

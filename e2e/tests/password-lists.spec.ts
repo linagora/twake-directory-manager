@@ -21,7 +21,8 @@ async function passwordSetNow(directory: Directory, dn: string): Promise<void> {
   await directory.setPassword(dn);
   expect(
     await directory.values(dn, 'pwdChangedTime'),
-    'pwdChangedTime written'
+    'the ppolicy overlay did not stamp pwdChangedTime on a password set as root: set it with a ' +
+      'password-modify extended operation in Directory.setPassword, or stamp pwdChangedTime there'
   ).toHaveLength(1);
 }
 

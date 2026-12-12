@@ -91,7 +91,7 @@ appears:
 
 :guilabel:`Apply a password policy…` (accounts list)
    Offered to the administrators who manage the password policies. Choose
-   the policy, :guilabel:`Default policy` first, then click
+   the policy, :guilabel:`Default policy (<default policy name>)` first, then click
    :guilabel:`Apply`: each account gets it, the panel counting them; those the
    server refuses are listed by identifier, with the reason (see
    :ref:`apply-policy`).

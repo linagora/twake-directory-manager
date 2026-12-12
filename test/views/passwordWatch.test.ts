@@ -291,7 +291,7 @@ describe('views/dashboard: locked accounts and passwords expiring soon (#426)', 
       policies: false,
     });
     expect(note(root)).to.equal(
-      'These lists also hold the accounts of the branches you only read: their cards offer neither Unlock nor Reset password.'
+      'These lists may also hold accounts you only read: their cards then offer neither Unlock nor Reset password.'
     );
   });
 

@@ -483,7 +483,7 @@ const en: Catalogue = {
     'The passwords expiring soon could not be read.',
   'passwordWatch.more': 'And {count} more, not shown here.',
   'passwordWatch.readOnly':
-    'These lists also hold the accounts of the branches you only read: their cards offer neither Unlock nor Reset password.',
+    'These lists may also hold accounts you only read: their cards then offer neither Unlock nor Reset password.',
   'passwordWatch.column.name': 'Name',
   'passwordWatch.column.identifier': 'Identifier',
   'passwordWatch.column.mail': 'Mail',
@@ -1172,7 +1172,7 @@ const fr: Catalogue = {
     'Les mots de passe expirant bientôt n’ont pas pu être lus.',
   'passwordWatch.more': 'Et {count} de plus, non affichés ici.',
   'passwordWatch.readOnly':
-    'Ces listes comptent aussi les comptes des branches que vous lisez seulement : leurs fiches ne proposent ni Déverrouiller ni Réinitialiser le mot de passe.',
+    'Ces listes peuvent aussi compter des comptes que vous lisez seulement : leurs fiches ne proposent alors ni Déverrouiller ni Réinitialiser le mot de passe.',
   'passwordWatch.column.name': 'Nom',
   'passwordWatch.column.identifier': 'Identifiant',
   'passwordWatch.column.mail': 'Courriel',
@@ -1797,7 +1797,7 @@ const mn: Catalogue = {
   'passwordWatch.expiringFailed': 'Удахгүй дуусах нууц үгсийг уншиж чадсангүй.',
   'passwordWatch.more': 'Үүнээс гадна {count}, энд харуулаагүй.',
   'passwordWatch.readOnly':
-    'Эдгээр жагсаалтад зөвхөн уншдаг салбаруудын бүртгэлүүд ч орсон: тэдгээрийн картад Түгжээ тайлах, Нууц үг дахин тохируулах үйлдэл байхгүй.',
+    'Эдгээр жагсаалтад таны зөвхөн уншдаг бүртгэлүүд ч орж болно: тэдгээрийн картад Түгжээ тайлах, Нууц үг дахин тохируулах үйлдэл байхгүй.',
   'passwordWatch.column.name': 'Нэр',
   'passwordWatch.column.identifier': 'Танигч',
   'passwordWatch.column.mail': 'Имэйл',

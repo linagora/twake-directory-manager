@@ -550,9 +550,11 @@ export class Rights {
 
   /**
    * Whether the Overview's password lists may hold accounts the caller can
-   * neither unlock nor give a password to: those of a branch the caller only
-   * reads, beside one they administer or help, until the server names each
-   * account's organization (linagora/ldap-rest#911).
+   * neither unlock nor give a password to: the scope holds a branch the
+   * caller only reads, beside one they administer or help. Only "may": the
+   * server judges an account by its nearest branch, and the branch read may
+   * hold none of the accounts listed; the lists cannot say until they name
+   * each account's organization (linagora/ldap-rest#911).
    */
   watchesReadOnly(): boolean {
     return (
