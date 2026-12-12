@@ -27,6 +27,8 @@ import type { AttachedOptions } from '../components/AttachedTables';
 export interface TransitDeps {
   /** What the caller may do, read from the scope as it is now */
   rights(): Rights;
+  /** The entities, to find the one an entry waiting in transit belongs to */
+  entities(): EntityDescriptor[];
   /** The translator of the interface's language now */
   translator(): Translator;
   /** The page the address names now */
@@ -63,9 +65,9 @@ export class TransitService {
   /**
    * The banner's Transit link: the branch's name, and how many entries wait
    * there when some do — "Transit (2)" — so that an administrator is told
-   * of a hand-over without thinking of looking. An entry handed over to
-   * another organization than the caller's is not counted: it waits for
-   * that one's administrators (#421).
+   * of a hand-over without thinking of looking. Only what the caller may
+   * claim is counted: not an entry handed over to another organization
+   * (#421), nor any for a caller who writes nothing.
    */
   label(): string {
     const rights = this.deps.rights();
@@ -73,8 +75,12 @@ export class TransitService {
     if (!transit) return '';
     const name = rdnValue(transit);
     const waiting = this.waiting;
+    const entities = this.deps.entities();
     const count =
-      waiting?.entries.filter(entry => rights.awaitsMe(entry)).length ?? 0;
+      waiting?.entries.filter(entry => {
+        const entity = entities.find(item => item.key === entry.entity);
+        return !!entity && rights.claimable(entry, entity);
+      }).length ?? 0;
     if (!count) return name;
     return `${name} (${count}${waiting?.truncated ? '+' : ''})`;
   }

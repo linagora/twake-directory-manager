@@ -5,8 +5,15 @@ import { expect } from 'chai';
 import nock from 'nock';
 
 import { ConsoleApiClient } from '../src/api/ConsoleApiClient';
+import { TransitService } from '../src/console/transit';
+import type { TransitDeps } from '../src/console/transit';
 import { Rights } from '../src/rights';
-import type { EntityDescriptor, Entry, Scope } from '../src/types';
+import type {
+  AttachedEntries,
+  EntityDescriptor,
+  Entry,
+  Scope,
+} from '../src/types';
 
 /**
  * The rights of each QA persona, read from the scope the real server
@@ -424,20 +431,33 @@ describe('Rights, from the scopes the QA server describes', () => {
       expect(state.target).to.equal(undefined);
     });
 
-    it('should count on the banner what is for the caller or for anyone', () => {
+    it('should count on the banner what the caller may claim', () => {
+      /** The banner's count, for a caller and what waits in transit. */
+      const counted = (uid: string, ...targets: (string | undefined)[]) => {
+        const service = new TransitService({
+          rights: () => of(uid),
+          entities: () => [users],
+          link: () => null,
+        } as unknown as TransitDeps);
+        service.count({
+          entries: targets.map(target => ({ ...row(target), entity: 'users' })),
+          truncated: false,
+        } as unknown as AttachedEntries);
+        return service.label();
+      };
+      const all = [undefined, ENGINEERING, BACKEND, FRANCE];
+      // Eric: what is for anyone, or for Engineering and below.
+      expect(counted('eric.dubois', ...all)).to.match(/\(3\)$/);
+      expect(counted('sophie.martin', ENGINEERING)).to.equal('Transit');
+      expect(counted('sophie.martin', FRANCE)).to.match(/\(1\)$/);
+      // Above every organization, the global administrator counts them all.
+      expect(counted('admin', ...all)).to.match(/\(4\)$/);
+      // A reader and a helpdesk write nothing: they claim none.
+      expect(counted('iris', ...all)).to.equal('Transit');
+      expect(counted('henry', ...all)).to.equal('Transit');
       const eric = of('eric.dubois');
-      expect(eric.awaitsMe(row())).to.equal(true);
-      expect(eric.awaitsMe(row(ENGINEERING))).to.equal(true);
-      expect(eric.awaitsMe(row(BACKEND))).to.equal(true);
-      expect(eric.awaitsMe(row(FRANCE))).to.equal(false);
       expect(eric.addressedToMe(row(BACKEND))).to.equal(true);
       expect(eric.addressedToMe(row())).to.equal(false);
-      const sophie = of('sophie.martin');
-      expect(sophie.awaitsMe(row(ENGINEERING))).to.equal(false);
-      expect(sophie.awaitsMe(row(FRANCE))).to.equal(true);
-      // Above every organization, the global administrator counts them all.
-      expect(of('admin').awaitsMe(row(FRANCE))).to.equal(true);
-      expect(of('admin').awaitsMe(row(BACKEND))).to.equal(true);
     });
   });
 

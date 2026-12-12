@@ -480,9 +480,7 @@ export class Rights {
   writesWithin(dn: string): boolean {
     if (this.scopeSilent) return false;
     if (!scopeRestricts(this.scope)) return true;
-    return this.scope.branches.some(
-      branch => branch.write && withinDn(dn, branch.dn)
-    );
+    return writesTarget(this.scope, dn);
   }
 
   /**
@@ -792,14 +790,5 @@ export class Rights {
    */
   addressedToMe(entry: AttachedEntry): boolean {
     return !!entry.transitTarget && this.writesWithin(entry.transitTarget);
-  }
-
-  /**
-   * Whether the banner's Transit (N) counts an entry waiting there: one
-   * handed over to anyone, or to one of the caller's organizations. One
-   * handed over to another organization is that one's to claim (#421).
-   */
-  awaitsMe(entry: AttachedEntry): boolean {
-    return !entry.transitTarget || this.addressedToMe(entry);
   }
 }

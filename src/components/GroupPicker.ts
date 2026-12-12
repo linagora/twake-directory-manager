@@ -433,7 +433,8 @@ export class GroupPicker {
     // What is chosen already, or that nothing is.
     redraw();
     // A field of another form: that form has the buttons, and acts.
-    if (field || !error || !this.options.onAdd) return;
+    const onAdd = this.options.onAdd?.bind(this.options);
+    if (field || !error || !onAdd) return;
 
     container
       .querySelector('[data-cancel]')
@@ -448,12 +449,7 @@ export class GroupPicker {
       const groups = [...this.chosen];
       background(
         () =>
-          (
-            this.options.onAdd?.(groups) ??
-            Promise.resolve<{ left: GroupChoice[]; error?: string }>({
-              left: groups,
-            })
-          )
+          onAdd(groups)
             .catch((err: unknown) => ({
               left: groups,
               error: err instanceof Error ? err.message : String(err),

@@ -229,6 +229,7 @@ export class DirectoryConsole {
       translator: (): Translator => this.translator,
     });
     this.transitService = new TransitService({
+      entities: (): EntityDescriptor[] => this.entities,
       rights: (): Rights => this.rights,
       translator: (): Translator => this.translator,
       route: (): Route => this.route,
