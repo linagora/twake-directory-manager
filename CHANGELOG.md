@@ -3,6 +3,7 @@
 ## Unreleased
 
 Requires ldap-rest 2.11.0 (was 2.1.0): upgrade the server first.
+Built on ldap-rest 2.12.0.
 
 ### Features
 
@@ -127,6 +128,11 @@ Requires ldap-rest 2.11.0 (was 2.1.0): upgrade the server first.
   `DM_LDAP_BASE`; without it the card shows no lock nor expiry, offers no
   _Unlock_, and every policy applied is refused
   ([README](README.md#password-policies))
+
+### Security
+
+- The image moves to ldap-rest 2.12.0, which closes GHSA-5vx3-q2j8-98r8 (a reader
+  could move an organization or its accounts into a branch they administer).
 
 ## v0.20.1 (2026-12-06)
 
