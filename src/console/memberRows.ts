@@ -3,10 +3,11 @@
  * name, the address, the state, and whether it is an account or a group
  * nested in the group (#416).
  *
- * The members are DNs. They are read the way an account's groups are: one
- * list call per entity and per batch of names (`ConsoleApiClient.memberEntries`),
- * never one GET per member. A member the server did not answer — one the
- * reader may not read, or whose list failed — keeps its identifier alone.
+ * The members are DNs, read by `ConsoleApiClient.memberEntries`: a nested
+ * group through the group list, 50 names a call, an account with one GET
+ * (a flat list takes no raw filter), five reads at once at most. A member the
+ * server did not answer — one the reader may not read, or whose read
+ * failed — keeps its identifier alone.
  *
  * @module twake-directory-manager/console/memberRows
  */

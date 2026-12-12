@@ -60,6 +60,8 @@ export class MembersTable {
   private page = 0;
   private pageSize = storedPageSize(PAGE_SIZES) ?? PAGE_SIZES[0];
   private root: HTMLElement | null = null;
+  /** Ticket of the last page turn: an answer for an older one is dropped */
+  private generation = 0;
 
   constructor(options: MembersTableOptions) {
     this.options = options;
@@ -258,11 +260,15 @@ export class MembersTable {
   /** Say the members of the page now shown, then draw it. */
   private turn(focus: string): void {
     this.remember();
+    // Next then Previous before the first answers: only the last turn draws.
+    const generation = ++this.generation;
     const from = this.page * this.pageSize;
     this.options
       .read(this.options.items.slice(from, from + this.pageSize))
       .catch(() => undefined)
-      .then(() => this.draw(focus))
+      .then(() => {
+        if (generation === this.generation) this.draw(focus);
+      })
       .catch(() => undefined);
   }
 

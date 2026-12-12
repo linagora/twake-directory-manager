@@ -7,7 +7,9 @@
 
 /**
  * Run `task` over `items`, at most `limit` at a time, keeping the order of
- * the answers. A task that throws rejects the whole.
+ * the answers. A task that throws rejects the whole at once, but the other
+ * workers keep taking items until none is left: callers catch, and ignore
+ * what a failed run leaves behind.
  *
  * @param items what to run over
  * @param limit tasks in flight at once
@@ -22,7 +24,7 @@ export async function mapLimit<T, R>(
   const answers: R[] = new Array<R>(items.length);
   let next = 0;
   const worker = async (): Promise<void> => {
-    for (; next < items.length;) {
+    while (next < items.length) {
       const index = next++;
       answers[index] = await task(items[index]);
     }

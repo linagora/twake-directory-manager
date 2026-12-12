@@ -700,12 +700,21 @@ describe('views/entry', () => {
             });
         },
       });
-      expect(asked.flat()).to.deep.equal(
-        many.slice(0, 25).map(dn => dn.slice(4, dn.indexOf(',')))
-      );
+      // Five reads in flight: they arrive in no fixed order.
+      const names = (from: number, to: number): string[] =>
+        many.slice(from, to).map(dn => dn.slice(4, dn.indexOf(',')));
+      expect(asked.flat()).to.have.members(names(0, 25));
       click(root, '[data-members-page="1"]');
       await until(() => asked.flat().length === 50);
-      expect(asked.flat()).to.include('m49').and.not.include('m50');
+      expect(asked.flat()).to.have.members(names(0, 50));
+      // The page is drawn once its members are read: an export clicked
+      // before would read those still in flight a second time.
+      await until(
+        () =>
+          root
+            .querySelector('[data-main] [data-member-id]')
+            ?.textContent?.trim() === 'm25'
+      );
       // Export members reads the members no page has shown yet.
       const originalCreate = URL.createObjectURL;
       URL.createObjectURL = (): string => 'blob:stub';
@@ -731,7 +740,7 @@ describe('views/entry', () => {
         URL.createObjectURL = originalCreate;
         HTMLAnchorElement.prototype.click = clicked;
       }
-      expect(asked.flat()).to.include('m59');
+      expect(asked.flat()).to.have.members(names(0, 60));
     });
 
     it('should keep the × working on the page turned to', async () => {
