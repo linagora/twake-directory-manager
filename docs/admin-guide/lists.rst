@@ -54,6 +54,32 @@ Below the list:
 - the counter (:guilabel:`1–25 of 312`) and the :guilabel:`Previous` and
   :guilabel:`Next` buttons move through the pages.
 
+Exporting the result
+--------------------
+
+Next to the counter, :guilabel:`Export all (312)` downloads the whole result
+of the list as it stands (every page, after the search and any department
+cut), as ``users-2026-12-06.csv``. A small menu asks what the file holds:
+
+- :guilabel:`Columns shown`: the columns of the list;
+- :guilabel:`All fields`: every field of the entity you may read, in the
+  order of the form (the password, the fields your deployment hides and the
+  group memberships a list does not carry are never written). The department
+  is one column, under its own name, with its whole path.
+
+The headings are the field names the list uses, in the language of the
+interface, and the values are written as the list shows them: a state as
+``Disabled``, a department as its whole path, no directory name (DN). A field
+holding several values has them separated by ``|``, as the import reads them,
+and a date is written ``2026-12-31`` (a ``|`` inside a value would split it
+again on import). A file exported with :guilabel:`All fields` is recognised by
+:guilabel:`Import` without choosing the columns one by one, in English and in
+French; in Mongolian the columns are chosen by hand. :guilabel:`Import` takes
+off the apostrophe that guards a value starting with ``=``, ``+``, ``-`` or
+``@``. The button is disabled while the result is empty. It writes what the
+list has read: when the directory answered only its first entries, the menu
+says :guilabel:`Only the first N entries the server returned`.
+
 Selecting several entries
 -------------------------
 
@@ -63,11 +89,9 @@ appears:
 
 :guilabel:`Export selection`
    Downloads a CSV file of the selected entries, with the columns of the
-   list. It opens in a spreadsheet. The file holds the raw directory data:
-   the headings are the technical attribute names (``uid``,
-   ``employeeNumber``, ``mail``…), and a value taken from reference data or a
-   department is written as its full directory name (DN), not as the name the
-   list shows.
+   list. It opens in a spreadsheet. The headings and the values are those of
+   :guilabel:`Export all` (see above): the field names of the list, a state
+   or a department by its name, several values separated by ``|``.
 
    As a safety measure, a cell a spreadsheet would read as a formula (starting
    with ``=``, ``+``, ``-`` or ``@``) is prefixed with an apostrophe.

@@ -16,7 +16,7 @@ import {
 } from '../../src/format';
 import { Translator } from '../../src/i18n';
 import type { EntityDescriptor, Entry, EntryList } from '../../src/types';
-import { writeCsv } from '../../src/csv';
+import { parseCsv, writeCsv } from '../../src/csv';
 import { baseUrl, pretendHoverless } from '../support/stubs';
 import { page } from '../support/dom';
 import { drivenImport } from '../support/importer';
@@ -1433,5 +1433,219 @@ describe('pointerLabel', () => {
       pointerLabel([users], 'uid=alice,ou=users,dc=example,dc=com', 'en')
     ).to.equal(undefined);
     expect(pointerLabel([mailboxTypes], 'not a dn', 'en')).to.equal(undefined);
+  });
+});
+
+describe('EntityList export all', () => {
+  const states: Record<string, string> = {
+    'cn=disabled': 'Disabled',
+    'cn=active': 'Active',
+  };
+  const account = (n: number): Entry => ({
+    uid: `user${String(n).padStart(2, '0')}`,
+    cn: `User ${n}`,
+    mail: `user${n}@example.com`,
+    twakeDepartmentPath: 'Engineering / Backend',
+    twakeAccountStatus: n % 2 ? 'cn=disabled' : 'cn=active',
+  });
+
+  /** A list of `count` accounts, drawn; `truncated` as the server says it. */
+  async function drawn(
+    count: number,
+    truncated = false,
+    language = 'en',
+    view?: ListView
+  ): Promise<HTMLElement> {
+    const entries = Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [
+        account(i + 1).uid,
+        account(i + 1),
+      ])
+    );
+    const container = page();
+    await new EntityList({
+      entity: users,
+      translator: new Translator(language),
+      load: () => Promise.resolve({ entries, truncated }),
+      listable: true,
+      view,
+      read: id => Promise.resolve(account(Number(id.slice(4)))),
+      pointerLabel: dn => states[dn],
+      onOpen: () => undefined,
+      onDelete: () => Promise.resolve(false),
+      canDelete: false,
+    }).render(container);
+    return container;
+  }
+
+  /** What the click on a control hands the browser as a file. */
+  async function saved(
+    click: () => void
+  ): Promise<{ name: string; csv: string }> {
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    const anchor = HTMLAnchorElement.prototype.click;
+    let blob: Blob | undefined;
+    let name = '';
+    URL.createObjectURL = (made: Blob): string => {
+      blob = made;
+      return 'blob:stub';
+    };
+    URL.revokeObjectURL = () => undefined;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      name = this.download;
+    };
+    try {
+      click();
+    } finally {
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+      HTMLAnchorElement.prototype.click = anchor;
+    }
+    return { name, csv: (await blob?.text()) ?? '' };
+  }
+
+  const choose = (container: HTMLElement, scope: string): void => {
+    container.querySelector<HTMLElement>('[data-export-menu]')?.click();
+    container
+      .querySelector<HTMLElement>(`[data-export-all="${scope}"]`)
+      ?.click();
+  };
+
+  it('should write every row of the result, whatever the page size, with readable headings and values', async () => {
+    const container = await drawn(30);
+    // The page shows 25 of the 30.
+    expect(container.querySelectorAll('tbody tr')).to.have.length(25);
+    const menu = container.querySelector('[data-export-menu]');
+    expect(menu?.textContent).to.equal('Export all (30)');
+
+    const { name, csv } = await saved(() => choose(container, 'shown'));
+    expect(name).to.match(/^users-\d{4}-\d{2}-\d{2}\.csv$/);
+    const table = parseCsv(csv);
+    expect(table.headers).to.deep.equal([
+      'Uid',
+      'Name',
+      'Mail',
+      'Twake Department Path',
+      'Twake Account Status',
+    ]);
+    expect(table.rows).to.have.length(30);
+    expect(table.rows[0]).to.deep.equal([
+      'user01',
+      'User 1',
+      'user1@example.com',
+      'Engineering / Backend',
+      'Disabled',
+    ]);
+    expect(csv).not.to.contain('cn=');
+    expect(csv.startsWith('\uFEFF')).to.equal(true);
+    expect(csv).to.match(/\r\n$/);
+  });
+
+  it('should write all the fields on request, in the language of the interface', async () => {
+    const container = await drawn(3, false, 'fr');
+    const { csv } = await saved(() => choose(container, 'all'));
+    const table = parseCsv(csv);
+    expect(table.headers).to.include.members(['Nom', 'Telephone Number']);
+    expect(table.headers).not.to.include('Object class');
+    expect(table.headers).not.to.include('User password');
+    expect(table.rows).to.have.length(3);
+  });
+
+  it('should write the selection with the same headings and values', async () => {
+    const container = await drawn(3);
+    const box = container.querySelector<HTMLInputElement>(
+      '[data-select="user01"]'
+    );
+    if (!box) throw new Error('no checkbox');
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    const { csv } = await saved(() =>
+      container.querySelector<HTMLElement>('[data-export]')?.click()
+    );
+    const table = parseCsv(csv);
+    expect(table.headers[1]).to.equal('Name');
+    expect(table.rows).to.deep.equal([
+      [
+        'user01',
+        'User 1',
+        'user1@example.com',
+        'Engineering / Backend',
+        'Disabled',
+      ],
+    ]);
+  });
+
+  it('should say that the server left entries out, and only then', async () => {
+    const cut = await drawn(3, true);
+    cut.querySelector<HTMLElement>('[data-export-menu]')?.click();
+    expect(cut.querySelector('#dc-export-all')?.textContent).to.contain(
+      'Only the first 3 entries the server returned'
+    );
+    const whole = await drawn(3);
+    whole.querySelector<HTMLElement>('[data-export-menu]')?.click();
+    expect(whole.querySelector('#dc-export-all')?.textContent).not.to.contain(
+      'Only the first'
+    );
+  });
+
+  it('should be disabled while the result is empty', async () => {
+    const container = await drawn(0);
+    const button = container.querySelector<HTMLButtonElement>(
+      '.dc-list-footer button'
+    );
+    expect(button?.textContent).to.equal('Export all (0)');
+    expect(button?.disabled).to.equal(true);
+    expect(container.querySelector('[data-export-menu]')).to.equal(null);
+  });
+
+  it('should not offer Export all on the entries of an import', async () => {
+    const container = await drawn(3, false, 'en', {
+      imported: { ids: ['user01', 'user02'] },
+    });
+    expect(container.querySelector('[data-export-menu]')).to.equal(null);
+    expect(
+      container.querySelector('.dc-list-footer')?.textContent
+    ).not.to.contain('Export all');
+  });
+
+  it('should say the department may be missing when the answer was cut and the list too', async () => {
+    const container = await drawn(3, true, 'en', {
+      under: 'Engineering',
+    });
+    expect(container.querySelector('#dc-export-note')?.textContent).to.contain(
+      'some of Engineering may be missing'
+    );
+    // Said outside the menu, which the note describes
+    const menu = container.querySelector('[role="menu"]');
+    expect(menu?.contains(container.querySelector('#dc-export-note'))).to.equal(
+      false
+    );
+    expect(menu?.getAttribute('aria-describedby')).to.equal('dc-export-note');
+  });
+
+  it('should work from the keyboard, as the card’s menu does', async () => {
+    const container = await drawn(3);
+    const toggle = container.querySelector<HTMLElement>('[data-export-menu]');
+    const menu = container.querySelector<HTMLElement>('#dc-export-all');
+    if (!toggle || !menu) throw new Error('no menu');
+    expect(menu.hidden).to.equal(true);
+    toggle.click();
+    expect(menu.hidden).to.equal(false);
+    expect(toggle.getAttribute('aria-expanded')).to.equal('true');
+    expect(document.activeElement?.getAttribute('data-export-all')).to.equal(
+      'shown'
+    );
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+    );
+    expect(document.activeElement?.getAttribute('data-export-all')).to.equal(
+      'all'
+    );
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    expect(menu.hidden).to.equal(true);
+    expect(document.activeElement).to.equal(toggle);
   });
 });

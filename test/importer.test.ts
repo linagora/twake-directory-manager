@@ -367,6 +367,17 @@ describe('CSV import', () => {
         translator
       );
 
+    it('should take off the apostrophe an export put before a value a spreadsheet would run', () => {
+      // csvCell writes `+33 1 23` as `'+33 1 23`; read back, it is the value.
+      const [guarded, plain] = prepare([
+        ['E1', 'Doe', 'Jane', csvCell('=x'), '', 'j@example.org'],
+        ['E2', 'Doe', 'John', "'Allo", '', 'k@example.org'],
+      ]);
+      expect(guarded.values.displayName).to.equal('=x');
+      // An apostrophe nothing needed is the value's own.
+      expect(plain.values.displayName).to.equal("'Allo");
+    });
+
     it('should space the colon of a format error in French', () => {
       const french = new Translator('fr');
       const [row] = prepareRows(

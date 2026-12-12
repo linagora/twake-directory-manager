@@ -114,6 +114,19 @@ export function csvCell(value: string, delimiter = ','): string {
 }
 
 /**
+ * A cell as it was before `csvCell` made it safe: the apostrophe put before
+ * a leading `= + - @`, tab or carriage return is taken off, so that a file
+ * exported and imported again does not write it into the directory
+ * (`'+33 1 23 45 67 01`).
+ *
+ * @param value the cell, as read
+ * @returns the value it stood for
+ */
+export function plainCell(value: string): string {
+  return /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value;
+}
+
+/**
  * Write rows as a CSV file, with the separator given.
  *
  * @param rows header row first

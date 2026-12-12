@@ -67,4 +67,4 @@ I lost a generated password
 An exported value starts with an apostrophe
    The value began with ``=``, ``+``, ``-`` or ``@``: the apostrophe keeps a
    spreadsheet from running it as a formula. Remove it before reusing the
-   value.
+   value (the import does so itself).

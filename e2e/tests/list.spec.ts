@@ -227,9 +227,8 @@ test.describe('LIST lists, search and bulk actions', () => {
     const lines = csv.slice(1).trim().split(/\r?\n/);
     expect(lines).toHaveLength(3);
     const headings = lines[0]?.split(',') ?? [];
-    expect(headings).toEqual(
-      expect.arrayContaining(['uid', 'employeeNumber', 'mail'])
-    );
+    // The list's own headings, as Export all writes them (#415)
+    expect(headings).toEqual(USER_COLUMNS);
     expect(lines.slice(1).join('\n')).toContain('alice@example.com');
     expect(lines.slice(1).join('\n')).toContain('bob@example.com');
 
