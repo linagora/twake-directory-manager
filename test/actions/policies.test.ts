@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { expect } from 'chai';
 import type nock from 'nock';
 
-import type { Entry } from '../../src/types';
+import type { Entry, Scope } from '../../src/types';
 import { click, panelOf, until } from '../support/act';
 import {
   mountConsole,
@@ -56,7 +56,7 @@ const toast = (root: HTMLElement): string => {
  * `policy`, and every policy written, kept in `written`.
  */
 const serving =
-  (written: unknown[], status: Record<string, unknown> = {}) =>
+  (written: unknown[], status: Record<string, unknown> = {}, refused = false) =>
   (server: nock.Scope): void => {
     server.get('/api/v1/password-policies').reply(200, { policies });
     server.get(at(`/api/v1/users/${aliceDn}/password-status`)).reply(200, {
@@ -68,7 +68,9 @@ const serving =
     });
     server.put(/\/password-policy$/).reply((uri, body) => {
       written.push({ path: decodeURIComponent(uri), body });
-      return [200, {}];
+      return refused
+        ? [400, { error: 'No password policy named staff' }]
+        : [200, {}];
     });
     server.put('/api/v1/ldap/users/alice').reply(200, {});
   };
@@ -197,6 +199,79 @@ describe('actions/policies: an account’s password policy (#426)', () => {
       ).to.equal(null);
     });
 
+    it('should keep a policy the list lacks, chosen by its name, and write nothing unchanged', async () => {
+      // Removed since, or not readable: not taken for the default one.
+      const written: unknown[] = [];
+      const mounted = await editAlice(
+        written,
+        {},
+        { policy: `cn=legacy,${policyBase}` }
+      );
+      const field = select(mounted.root);
+      expect(
+        Array.from(field?.options ?? []).map(option => option.value)
+      ).to.deep.equal(['', 'staff', 'legacy']);
+      expect(field?.value).to.equal('legacy');
+      await save(mounted);
+      expect(written).to.deep.equal([]);
+    });
+
+    it('should name the first default policy alone as Default policy, listing another by its name', async () => {
+      const mounted = await editAlice([], {
+        answers: server => {
+          server.get('/api/v1/password-policies').reply(200, {
+            policies: [
+              ...policies,
+              { dn: `cn=other,${policyBase}`, cn: 'other', isDefault: true },
+            ],
+          });
+          serving([])(server);
+        },
+      });
+      expect(
+        Array.from(select(mounted.root)?.options ?? []).map(
+          option => option.textContent
+        )
+      ).to.deep.equal(['Default policy (default)', 'staff', 'other']);
+    });
+
+    it('should say the account is saved when its policy is refused, and close the form', async () => {
+      const written: unknown[] = [];
+      const mounted = await editAlice(written, {
+        answers: serving(written, {}, true),
+      });
+      const { root } = mounted;
+      choose(select(root), 'staff');
+      click(panelOf(root).body, 'form button[type="submit"]');
+      await until(() => toast(root) !== '');
+      await mounted.idle();
+      expect(toast(root)).to.equal(
+        'Saved; the password policy could not be applied: No password policy named staff'
+      );
+      expect(written.length).to.equal(1);
+      await until(() => panelOf(root).panel.hidden);
+    });
+
+    it('should say the account’s policy could not be read, and write none', async () => {
+      const written: unknown[] = [];
+      const mounted = await editAlice(written, {
+        answers: server => {
+          server
+            .get(at(`/api/v1/users/${aliceDn}/password-status`))
+            .reply(503, { error: 'down' });
+          serving(written)(server);
+        },
+      });
+      expect(
+        panelOf(mounted.root).body.querySelector('[data-policy-failed]')
+          ?.textContent
+      ).to.equal(
+        'The account’s password policy could not be read: it is left as it is.'
+      );
+      await save(mounted);
+      expect(written).to.deep.equal([]);
+    });
+
     it('should say the policies could not be read, and write none', async () => {
       const written: unknown[] = [];
       const mounted = await editAlice(written, {
@@ -286,12 +361,17 @@ describe('actions/policies: an account’s password policy (#426)', () => {
 
     /** The list of users, these selected, Apply a password policy… pressed. */
     const selection = async (
-      refuse: string[] = []
+      refuse: string[] = [],
+      options: { scope?: MountOptions['scope']; found?: Entry[] } = {}
     ): Promise<Mounted & { written: string[] }> => {
       const written: string[] = [];
+      const found = options.found ?? [
+        account('alice', 'Alice Moreau'),
+        account('bob', 'Bob Durand'),
+      ];
       const mounted = await mountConsole({
         hash: 'users',
-        scope: null,
+        scope: options.scope ?? null,
         answers: server => {
           server.get('/api/v1/password-policies').reply(200, { policies });
           server.put(/\/password-policy$/).reply((uri, body) => {
@@ -304,14 +384,15 @@ describe('actions/policies: an account’s password policy (#426)', () => {
         },
       });
       const { root, server } = mounted;
-      server.get(/\/api\/v1\/ldap\/users\?/).reply(200, {
-        alice: account('alice', 'Alice Moreau'),
-        bob: account('bob', 'Bob Durand'),
-      });
+      server
+        .get(/\/api\/v1\/ldap\/users\?/)
+        .reply(
+          200,
+          Object.fromEntries(found.map(entry => [String(entry.uid), entry]))
+        );
       click(root, '[data-main] [data-list-all]');
       await settled(root);
-      click(root, '[data-select="alice"]');
-      click(root, '[data-select="bob"]');
+      for (const entry of found) click(root, `[data-select="${entry.uid}"]`);
       const action = Array.from(
         root.querySelectorAll<HTMLElement>('[data-main] [data-bulk-action]')
       ).find(
@@ -371,6 +452,63 @@ describe('actions/policies: an account’s password policy (#426)', () => {
       expect(body.textContent).to.include('1 account was refused:');
       const refusal = body.querySelector('.dc-confirm-items li')?.textContent;
       expect(refusal).to.match(/^bob: /);
+    });
+
+    it('should leave out the accounts the caller does not administer, and apply it to the others', async () => {
+      // Eric Dubois administers Engineering, not Sales; here he manages the
+      // policies too.
+      const eric = {
+        ...read<Scope>('scopes/eric.dubois.json'),
+        passwordPolicies: true,
+      };
+      const engineering = 'ou=Engineering,ou=organization,dc=example,dc=com';
+      const sales = 'ou=Sales,ou=organization,dc=example,dc=com';
+      const mounted = await selection([], {
+        scope: eric,
+        found: [
+          { ...account('alice', 'Alice Moreau'), twakeDepartmentLink: sales },
+          {
+            ...account('bob', 'Bob Durand'),
+            twakeDepartmentLink: engineering,
+          },
+        ],
+      });
+      const { root } = mounted;
+      const { title, body } = panelOf(root);
+      expect(title.textContent).to.equal('Apply a password policy — 1 account');
+      expect(body.textContent).to.include(
+        '1 account you do not administer is left out.'
+      );
+      click(body, 'button[type="submit"]');
+      await until(() => toast(root) !== '');
+      await mounted.idle();
+      expect(mounted.written).to.deep.equal([
+        `uid=bob,${users} {"policy":null}`,
+      ]);
+    });
+
+    it('should say nothing applied when every account is refused, and keep the selection', async () => {
+      const mounted = await selection([
+        `uid=alice,${users}`,
+        `uid=bob,${users}`,
+      ]);
+      const { root } = mounted;
+      const { body } = panelOf(root);
+      click(body, 'button[type="submit"]');
+      await until(() => !!body.querySelector('.dc-confirm-items'));
+      await mounted.idle();
+      expect(toast(root)).to.equal('');
+      expect(body.textContent).to.include('2 accounts were refused:');
+      expect(
+        body.querySelector('[data-bulk-progress]')?.textContent ?? ''
+      ).to.equal('');
+      click(body, '[data-close]');
+      await mounted.idle();
+      expect(
+        Array.from(
+          root.querySelectorAll<HTMLInputElement>('[data-main] [data-select]')
+        ).map(box => box.checked)
+      ).to.deep.equal([true, true]);
     });
   });
 });

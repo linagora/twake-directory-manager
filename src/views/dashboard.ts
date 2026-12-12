@@ -74,9 +74,10 @@ export class DashboardView {
     // the accounts locked and the passwords expiring soon (#426), for whoever
     // lifts a lock or sets a password in a branch.
     const upcoming = ctx.api.lifecycle.served;
-    const watched = ctx.rights().watchesPasswords();
+    const rights = ctx.rights();
+    const watched = rights.watchesPasswords();
     const { listsLocked, listsExpiring } = ctx.api.passwordPolicy;
-    const sections = ctx.rights().administersNothing()
+    const sections = rights.administersNothing()
       ? [this.noRightsMarkup()]
       : [
           html`<div data-transit-waiting></div>`,
@@ -84,6 +85,11 @@ export class DashboardView {
           watched && listsLocked ? html`<div data-locked-accounts></div>` : '',
           watched && listsExpiring
             ? html`<div data-expiring-passwords></div>`
+            : '',
+          watched && (listsLocked || listsExpiring) && rights.watchesReadOnly()
+            ? html`<p class="dc-muted" data-password-read-only>${t(
+                'passwordWatch.readOnly'
+              )}</p>`
             : '',
           this.manageMarkup(),
           this.referenceMarkup(),

@@ -9,7 +9,9 @@
  * (linagora/ldap-rest#913), so the default policy is offered once, as
  * _Default policy_, and an account it applies to shows that choice; the
  * field writes only when its choice changes, which leaves an account as it
- * was whatever the server could not say.
+ * was whatever the server could not say. A policy the account names that
+ * the list lacks (removed since, or not readable) is offered by its name,
+ * chosen, rather than taken for the default one.
  *
  * @module twake-directory-manager/components/policyField
  */
@@ -28,8 +30,21 @@ export interface PolicyChoice {
 const FIELD_ID = 'dc-field-password-policy';
 
 /**
+ * The directory's default policy, offered as _Default policy_: the first the
+ * server marks so, any other being listed by its name like the rest.
+ *
+ * @param policies the policies
+ */
+export function defaultPolicy(
+  policies: PolicyChoice[]
+): PolicyChoice | undefined {
+  return policies.find(policy => policy.isDefault);
+}
+
+/**
  * The options of a policy select: _Default policy_, naming the default one
- * when the server says which, then every other policy by its name.
+ * when the server says which, then every other policy by its name, and the
+ * one chosen if the list lacks it.
  *
  * @param policies the policies, sorted by name
  * @param selected the name of the policy chosen; empty for the default one
@@ -40,7 +55,8 @@ export function policyOptions(
   selected: string,
   translator: Translator
 ): SafeHtml {
-  const fallback = policies.find(policy => policy.isDefault);
+  const fallback = defaultPolicy(policies);
+  const named = policies.filter(policy => policy !== fallback);
   const option = (value: string, label: string): SafeHtml =>
     html`<option value="${value}"${
       value === selected ? ' selected' : ''
@@ -50,9 +66,11 @@ export function policyOptions(
     fallback
       ? translator.t('policyField.defaultNamed', { policy: fallback.cn })
       : translator.t('policyField.default')
-  )}${policies
-    .filter(policy => !policy.isDefault)
-    .map(policy => option(policy.cn, policy.cn))}`;
+  )}${named.map(policy => option(policy.cn, policy.cn))}${
+    selected && !named.some(policy => policy.cn === selected)
+      ? option(selected, selected)
+      : ''
+  }`;
 }
 
 /**
@@ -77,20 +95,20 @@ export class PolicyField {
 
   /**
    * @param translator the interface's words
-   * @param read the policies, and the name of the one applied to the
-   *   account (empty for the default one or none the server names)
+   * @param policies read the policies
+   * @param applied read the name of the policy the directory applies to the
+   *   account; empty when the server names none
    */
   constructor(
     private readonly translator: Translator,
-    private readonly read: () => Promise<{
-      policies: PolicyChoice[];
-      applied: string;
-    }>
+    private readonly policies: () => Promise<PolicyChoice[]>,
+    private readonly applied: () => Promise<string>
   ) {}
 
   /**
    * Draw the field in a form drawn already, then fill it once read. A
-   * failure to read is said in place of the select, and nothing is written.
+   * failure to read either is said in place of the select, each its own way,
+   * and nothing is written.
    *
    * @param container what holds the form
    */
@@ -110,24 +128,26 @@ export class PolicyField {
     );
     actions.before(field);
     this.select = field.querySelector('select');
-    let read: { policies: PolicyChoice[]; applied: string };
-    try {
-      read = await this.read();
-    } catch {
+    const [policies, applied] = await Promise.all([
+      this.policies().catch(() => undefined),
+      this.applied().catch(() => undefined),
+    ]);
+    if (!policies || applied === undefined) {
       this.select = null;
       render(
         field,
-        html`<p class="dc-muted" data-policy-failed>${t('policyField.failed')}</p>`
+        html`<p class="dc-muted" data-policy-failed>${t(
+          policies ? 'policyField.statusFailed' : 'policyField.failed'
+        )}</p>`
       );
       return;
     }
     const select = this.select;
     if (!select) return;
-    const named = read.policies.find(
-      policy => policy.cn === read.applied && !policy.isDefault
-    );
-    this.initial = named?.cn ?? '';
-    render(select, policyOptions(read.policies, this.initial, this.translator));
+    this.initial = applied === defaultPolicy(policies)?.cn ? '' : applied;
+    render(select, policyOptions(policies, this.initial, this.translator));
+    // Set too, not only marked: a select filled again may keep its index.
+    select.value = this.initial;
     select.disabled = false;
   }
 

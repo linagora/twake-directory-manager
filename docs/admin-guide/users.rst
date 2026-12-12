@@ -290,13 +290,22 @@ it.
 If the user no longer knows the password, reset it too (see
 :ref:`reset-password`).
 
+An account locked by an administrator or by a provisioning tool, rather than
+after failed sign-ins, shows :guilabel:`Locked` and says so, with the time of
+the lock when it has one, but no :guilabel:`Unlock`: it is lifted where it
+was set. The directory does not record who locked an account; the console
+takes a lock for one after failed sign-ins when the account still holds
+failed sign-ins.
+
 The overview lists the accounts of your organizations locked after failed
-sign-ins, under :guilabel:`Locked accounts (N)`, latest first, with the time
-of the lock and the failed sign-ins; :guilabel:`No account is locked` says
-there is none. The name opens the card, where :guilabel:`Unlock` is: the
-list has no button of its own. It is shown to the administrators and the
-helpdesk of the organizations, not to their readers. An account whose lock
-has run out, which signs in again, may stay listed until it does.
+sign-ins, under :guilabel:`Locked accounts (N)`, latest first, with their
+email, the time of the lock and the failed sign-ins; :guilabel:`No account is
+locked` says there is none. The name opens the card, where :guilabel:`Unlock`
+is when you may use it: the list has no button of its own. It is shown to
+the administrators and the helpdesk of the organizations, not to their
+readers. An account whose lock has run out, which signs in again, may stay
+listed until it does. The first 50 accounts are shown, then
+:guilabel:`And N more, not shown here.`
 
 .. _password-expiry:
 
@@ -311,18 +320,15 @@ default one included.
 
 The overview lists, under :guilabel:`Passwords expiring soon (N)`, the
 accounts of your organizations whose password expires within the warning
-period the deployment set (14 days by default), soonest first;
-:guilabel:`No password expires in the next 14 days` says there is none. The
-name opens the card, where :guilabel:`Reset password` is. Neither the console
+period the deployment set (14 days by default), soonest first, with their
+email; :guilabel:`No password expires in the next 14 days` says there is
+none. A password expired already is not listed: its card says it. The name
+opens the card, where :guilabel:`Reset password` is when you may use it. The
+first 50 accounts are shown, as for the locked ones. A caller who also only
+reads an organization finds its accounts in both lists, which the overview
+says in a line under them. Neither the console
 nor the server mails the user: a sign-in service reading the password policy
 (LemonLDAP::NG, for instance) warns them before their password expires.
-
-An account locked by an administrator or by a provisioning tool, rather than
-after failed sign-ins, shows :guilabel:`Locked` and says so, with the time of
-the lock when it has one, but no :guilabel:`Unlock`: it is lifted where it
-was set. The directory does not record who locked an account; the console
-takes a lock for one after failed sign-ins when the account still holds
-failed sign-ins.
 
 Deleting an account
 -------------------

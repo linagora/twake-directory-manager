@@ -1,7 +1,29 @@
 import { LoginPage } from '../pages';
-import { ADMIN, HENRY, IRIS } from '../support/accounts';
-import { LOCKOUT_POLICY, SHORT_EXPIRY_POLICY } from '../support/directory';
+import { ADMIN, HENRY, IRIS, ORG } from '../support/accounts';
+import { roleOn, serverAtLeast } from '../support/api';
+import {
+  DEFAULT_POLICY,
+  LOCKOUT_POLICY,
+  SHORT_EXPIRY_POLICY,
+  type Directory,
+} from '../support/directory';
 import { expect, test } from '../support/fixtures';
+
+/** The seeded default policy's name, which the card and the form name it by */
+const DEFAULT_CN = DEFAULT_POLICY.split(',')[0].split('=')[1];
+
+/**
+ * Sets an account's password again, as root, and checks the overlay dated it: the expiry runs
+ * from `pwdChangedTime`, which a root modify is not certain to write, and without it the account
+ * is never listed.
+ */
+async function passwordSetNow(directory: Directory, dn: string): Promise<void> {
+  await directory.setPassword(dn);
+  expect(
+    await directory.values(dn, 'pwdChangedTime'),
+    'pwdChangedTime written'
+  ).toHaveLength(1);
+}
 
 /**
  * A password policy, an account's policy and the passwords to watch (#426): the account form's
@@ -20,7 +42,9 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     const user = await directory.createUser();
     const app = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
     const card = app.entry();
-    await expect(card.passwordPolicy).toHaveText('Password policy: default');
+    await expect(card.passwordPolicy).toHaveText(
+      `Password policy: ${DEFAULT_CN}`
+    );
 
     await card.action('Edit').click();
     const form = app.form();
@@ -28,7 +52,7 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     // The default policy once, first, chosen for an account that names none
     await expect(select).toBeEnabled();
     await expect(select.locator('option').first()).toHaveText(
-      'Default policy (default)'
+      `Default policy (${DEFAULT_CN})`
     );
     await expect(select).toHaveValue('');
     await select.selectOption(policy.cn);
@@ -102,6 +126,7 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     await expect(row.getByRole('cell')).toHaveText([
       user.displayName,
       user.uid,
+      user.mail ?? '',
       /\d/,
       '5',
     ]);
@@ -110,6 +135,11 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     await row.getByRole('link', { name: user.displayName }).click();
     const card = app.entry();
     await card.expectName(user.displayName);
+    // Before ldap-rest 2.6.2, Unlock also deleted pwdFailureTime, which OpenLDAP 2.6 refuses
+    test.skip(
+      !(await serverAtLeast(page, '2.6.2')),
+      'Unlock fails on this server (linagora/ldap-rest 3d32c462)'
+    );
     await card.action('Unlock').click();
     await app.expectToast(
       `${user.displayName} is unlocked and can sign in again.`
@@ -131,7 +161,7 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     const user = await directory.createUser({
       extra: { pwdPolicySubentry: SHORT_EXPIRY_POLICY.dn },
     });
-    await directory.setPassword(user.dn);
+    await passwordSetNow(directory, user.dn);
     const app = await new LoginPage(page).loginAs(ADMIN);
     await expect(app.expiringPasswords).toContainText(
       'Within the next 14 days.'
@@ -140,6 +170,7 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     await expect(row.getByRole('cell')).toHaveText([
       user.displayName,
       user.uid,
+      user.mail ?? '',
       /\d/,
     ]);
     await row.getByRole('link', { name: user.displayName }).click();
@@ -176,7 +207,7 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
       extra: { pwdPolicySubentry: short.dn },
     });
     for (const user of [oursSoon, theirsSoon])
-      await directory.setPassword(user.dn);
+      await passwordSetNow(directory, user.dn);
     const login = new LoginPage(page);
     for (const user of [ours, theirs]) {
       await login.failSignIns(user, 5);
@@ -200,8 +231,21 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
       local.passwordRow(local.expiringPasswords, oursSoon.displayName)
     ).toHaveCount(1);
 
-    // The helpdesk of Human Resources: its accounts, not the tenant's
+    // A reader of Human Resources: neither list
+    const reader = await loginInNewContext(IRIS);
+    await expect(
+      reader.main.getByRole('heading', { name: 'What you can manage' })
+    ).toBeVisible();
+    await expect(reader.lockedAccounts).toHaveCount(0);
+    await expect(reader.expiringPasswords).toHaveCount(0);
+
+    // The helpdesk of Human Resources: its accounts, not the tenant's. The roles from ldap-rest
+    // 2.10.0; on the floor of the range, henry holds nothing
     const helpdesk = await loginInNewContext(HENRY);
+    test.skip(
+      (await roleOn(helpdesk.page, ORG.humanResources)) !== 'helpdesk',
+      'no helpdesk role on this server'
+    );
     await expect(
       helpdesk.passwordRow(helpdesk.lockedAccounts, theirs.displayName)
     ).toHaveCount(1);
@@ -214,13 +258,5 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     await expect(
       helpdesk.passwordRow(helpdesk.expiringPasswords, oursSoon.displayName)
     ).toHaveCount(0);
-
-    // A reader of Human Resources: neither list
-    const reader = await loginInNewContext(IRIS);
-    await expect(
-      reader.main.getByRole('heading', { name: 'What you can manage' })
-    ).toBeVisible();
-    await expect(reader.lockedAccounts).toHaveCount(0);
-    await expect(reader.expiringPasswords).toHaveCount(0);
   });
 });

@@ -236,7 +236,10 @@ export class PasswordPolicyRoutes {
   /**
    * The accounts of the caller's branches whose password expires within the
    * server's warning period (`--ppolicy-warn-days`), soonest first, and that
-   * period: asked without `days`, so that the server's is the one said.
+   * period: asked without `days`, so that the server's is the one said. The
+   * server sorts them by whole days left; they are sorted again by the
+   * instant, for two expiring the same day. One expired already is not
+   * listed.
    */
   async expiringSoon(): Promise<{
     days: number;
@@ -247,7 +250,12 @@ export class PasswordPolicyRoutes {
       warningDays?: number;
       users?: ExpiringAccount[];
     }>(this.expiringRoute);
-    return { days: answer.warningDays ?? 0, accounts: answer.users ?? [] };
+    return {
+      days: answer.warningDays ?? 0,
+      accounts: (answer.users ?? []).sort((a, b) =>
+        a.expiresAt.localeCompare(b.expiresAt)
+      ),
+    };
   }
 
   /**

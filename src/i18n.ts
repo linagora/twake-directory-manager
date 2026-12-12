@@ -481,16 +481,24 @@ const en: Catalogue = {
     'No password expires in the next {count} days',
   'passwordWatch.expiringFailed':
     'The passwords expiring soon could not be read.',
+  'passwordWatch.more': 'And {count} more, not shown here.',
+  'passwordWatch.readOnly':
+    'These lists also hold the accounts of the branches you only read: their cards offer neither Unlock nor Reset password.',
   'passwordWatch.column.name': 'Name',
   'passwordWatch.column.identifier': 'Identifier',
+  'passwordWatch.column.mail': 'Mail',
   'passwordWatch.column.lockedAt': 'Locked since',
   'passwordWatch.column.failures': 'Failed sign-ins',
   'passwordWatch.column.expiresAt': 'Expires on',
   'policyField.label': 'Password policy',
   'policyField.default': 'Default policy',
   'policyField.defaultNamed': 'Default policy ({policy})',
+  'policyField.saveFailed':
+    'Saved; the password policy could not be applied: {reason}',
   'policyField.failed':
     'The password policies could not be read: the account’s is left as it is.',
+  'policyField.statusFailed':
+    'The account’s password policy could not be read: it is left as it is.',
   'bulk.applyPolicy': 'Apply a password policy…',
   'bulk.policyTitle.one': 'Apply a password policy — {count} account',
   'bulk.policyTitle.other': 'Apply a password policy — {count} accounts',
@@ -1162,16 +1170,24 @@ const fr: Catalogue = {
     'Aucun mot de passe n’expire dans les {count} prochains jours',
   'passwordWatch.expiringFailed':
     'Les mots de passe expirant bientôt n’ont pas pu être lus.',
+  'passwordWatch.more': 'Et {count} de plus, non affichés ici.',
+  'passwordWatch.readOnly':
+    'Ces listes comptent aussi les comptes des branches que vous lisez seulement : leurs fiches ne proposent ni Déverrouiller ni Réinitialiser le mot de passe.',
   'passwordWatch.column.name': 'Nom',
   'passwordWatch.column.identifier': 'Identifiant',
+  'passwordWatch.column.mail': 'Courriel',
   'passwordWatch.column.lockedAt': 'Verrouillé depuis',
   'passwordWatch.column.failures': 'Échecs de connexion',
   'passwordWatch.column.expiresAt': 'Expire le',
   'policyField.label': 'Politique de mot de passe',
   'policyField.default': 'Politique par défaut',
   'policyField.defaultNamed': 'Politique par défaut ({policy})',
+  'policyField.saveFailed':
+    'Enregistré ; la politique de mot de passe n’a pas pu être appliquée : {reason}',
   'policyField.failed':
     'Les politiques de mot de passe n’ont pas pu être lues : celle du compte reste inchangée.',
+  'policyField.statusFailed':
+    'La politique de mot de passe du compte n’a pas pu être lue : elle reste inchangée.',
   'bulk.applyPolicy': 'Appliquer une politique de mot de passe…',
   'bulk.policyTitle.one':
     'Appliquer une politique de mot de passe — {count} compte',
@@ -1779,16 +1795,24 @@ const mn: Catalogue = {
     'Ойрын {count} хоногт. Нууц үгийг бүртгэлийн карт дээрээс шинэчилнэ.',
   'passwordWatch.expiringEmpty': 'Ойрын {count} хоногт дуусах нууц үг алга',
   'passwordWatch.expiringFailed': 'Удахгүй дуусах нууц үгсийг уншиж чадсангүй.',
+  'passwordWatch.more': 'Үүнээс гадна {count}, энд харуулаагүй.',
+  'passwordWatch.readOnly':
+    'Эдгээр жагсаалтад зөвхөн уншдаг салбаруудын бүртгэлүүд ч орсон: тэдгээрийн картад Түгжээ тайлах, Нууц үг дахин тохируулах үйлдэл байхгүй.',
   'passwordWatch.column.name': 'Нэр',
   'passwordWatch.column.identifier': 'Танигч',
+  'passwordWatch.column.mail': 'Имэйл',
   'passwordWatch.column.lockedAt': 'Түгжигдсэн огноо',
   'passwordWatch.column.failures': 'Амжилтгүй нэвтрэлт',
   'passwordWatch.column.expiresAt': 'Дуусах огноо',
   'policyField.label': 'Нууц үгийн бодлого',
   'policyField.default': 'Үндсэн бодлого',
   'policyField.defaultNamed': 'Үндсэн бодлого ({policy})',
+  'policyField.saveFailed':
+    'Хадгалсан; нууц үгийн бодлогыг хэрэглэж чадсангүй: {reason}',
   'policyField.failed':
     'Нууц үгийн бодлогуудыг уншиж чадсангүй: бүртгэлийн бодлого өөрчлөгдөхгүй.',
+  'policyField.statusFailed':
+    'Бүртгэлийн нууц үгийн бодлогыг уншиж чадсангүй: өөрчлөгдөхгүй.',
   'bulk.applyPolicy': 'Нууц үгийн бодлого хэрэглэх…',
   'bulk.policyTitle': 'Нууц үгийн бодлого хэрэглэх — {count} бүртгэл',
   'bulk.policyApply': 'Хэрэглэх',

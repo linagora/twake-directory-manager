@@ -548,6 +548,22 @@ export class Rights {
     );
   }
 
+  /**
+   * Whether the Overview's password lists may hold accounts the caller can
+   * neither unlock nor give a password to: those of a branch the caller only
+   * reads, beside one they administer or help, until the server names each
+   * account's organization (linagora/ldap-rest#911).
+   */
+  watchesReadOnly(): boolean {
+    return (
+      this.watchesPasswords() &&
+      scopeRestricts(this.scope) &&
+      this.scope.branches.some(
+        branch => !branch.write && branch.role !== 'helpdesk'
+      )
+    );
+  }
+
   /** Whether the caller may create an entry of this entity. */
   canCreate(entity: EntityDescriptor): boolean {
     if (this.scopeSilent) return false;

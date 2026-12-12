@@ -53,7 +53,8 @@ export class PolicyActions {
       if (leftOut) ctx.toast(leftOut, true);
       return false;
     }
-    const address = window.location.hash;
+    const address =
+      typeof window === 'undefined' ? undefined : window.location.hash;
     let policies: PolicyChoice[];
     try {
       ({ policies } = await ctx.api.passwordPolicies());
@@ -63,7 +64,11 @@ export class PolicyActions {
     }
     // Gone elsewhere, or another panel opened, while the policies were read:
     // not opened over it.
-    if (window.location.hash !== address || ctx.panel.isOpen()) return false;
+    if (
+      (typeof window !== 'undefined' && window.location.hash !== address) ||
+      ctx.panel.isOpen()
+    )
+      return false;
     const total = kept.length;
     ctx.panel.open(t('bulk.policyTitle', { count: total }), body =>
       render(
@@ -111,13 +116,14 @@ export class PolicyActions {
         async (): Promise<void> => {
           const refused: string[] = [];
           let done = 0;
+          // Said once each account is through, up to the last.
+          const count = (): void => {
+            if (progress && action.own())
+              progress.textContent = t('bulk.progress', { done, count: total });
+          };
           try {
+            count();
             for (const [id, entry] of kept) {
-              if (progress && action.own())
-                progress.textContent = t('bulk.progress', {
-                  done,
-                  count: total,
-                });
               try {
                 await ctx.api.passwordPolicy.assign(String(entry.dn), policy);
               } catch (err) {
@@ -129,6 +135,7 @@ export class PolicyActions {
                 );
               }
               done++;
+              count();
             }
           } finally {
             action.finish(done > refused.length);

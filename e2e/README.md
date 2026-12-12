@@ -69,7 +69,9 @@ The console is configured as a deployment should be: admin, who administers the 
 organization, is the only one to read and change the password policies (`DM_AUTHZ_GLOBAL_BRANCHES`
 on the seed's `ou=policies`, whose `cn=default` is slapd's default policy, beside `cn=lockout` and
 `cn=short-expiry`, which no seeded account holds) and to add and delete mail domains
-(`DM_AUTHZ_GLOBAL_WRITE_BRANCHES`).
+(`DM_AUTHZ_GLOBAL_WRITE_BRANCHES`). The seed is loaded only when the directory's volume is
+created: a stack provisioned before these two policies lacks them, and `DM_PPOLICY_WARN_DAYS`,
+until `scripts/stop.sh` drops it and `scripts/start.sh` makes it again (PWLIST fails otherwise).
 
 It writes the IP of each container to `.generated/stack.json`, and:
 

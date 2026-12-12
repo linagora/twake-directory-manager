@@ -15,8 +15,15 @@ import type { Translator } from '../i18n';
 import { html, type SafeHtml } from '../shared/html';
 import { dataTable } from '../ui/table';
 
+/**
+ * The rows a list shows, the others counted after it: the server lists every
+ * account at once, unpaged (linagora/ldap-rest#912), and the Overview is not
+ * the place to read hundreds of them.
+ */
+export const SHOWN_ROWS = 50;
+
 /** An account of either list, as both name it. */
-type Listed = Pick<LockedAccount, 'dn' | 'uid' | 'displayName'>;
+type Listed = Pick<LockedAccount, 'dn' | 'uid' | 'displayName' | 'mail'>;
 
 /** The address of an account's card, from its DN; none when no page shows it. */
 export type CardHref = (dn: string) => string | undefined;
@@ -62,8 +69,8 @@ export function lockedSection(
 
 /**
  * _Passwords expiring soon (N)_, within the server's warning period,
- * soonest first as the server sorts them; `undefined` when they could not be
- * read.
+ * soonest first; `undefined` when they could not be read. A password expired
+ * already is not listed: the server leaves it out.
  *
  * @param translator the interface's words
  * @param expiring the accounts, and the period they fall in, in days
@@ -126,23 +133,34 @@ function failed(kind: string, text: string): SafeHtml {
   return html`<p class="dc-muted" data-${kind}-failed>${text}</p>`;
 }
 
-/** The table of a list: the name, the identifier, then the list's own columns. */
+/**
+ * The table of a list: the name, the identifier, the mail, then the list's own
+ * columns; its first {@link SHOWN_ROWS} rows, and how many more there are.
+ */
 function table(
   kind: string,
   translator: Translator,
   headings: string[]
 ): (rows: SafeHtml[]) => SafeHtml {
   return rows =>
-    dataTable({
+    html`${dataTable({
       className: 'dc-password-table',
       name: { labelledBy: `dc-${kind}-accounts` },
       columns: [
         translator.t('passwordWatch.column.name'),
         translator.t('passwordWatch.column.identifier'),
+        translator.t('passwordWatch.column.mail'),
         ...headings,
       ].map(heading => ({ heading })),
-      rows,
-    });
+      rows: rows.slice(0, SHOWN_ROWS),
+    })}${
+      rows.length > SHOWN_ROWS
+        ? html`<p class="dc-muted" data-${kind}-more>${translator.t(
+            'passwordWatch.more',
+            { count: rows.length - SHOWN_ROWS }
+          )}</p>`
+        : ''
+    }`;
 }
 
 /** One account: its name, a link to its card, its identifier, then `cells`. */
@@ -153,6 +171,7 @@ function row(account: Listed, href: CardHref, cells: string[]): SafeHtml {
   return html`<tr data-account="${id}">
     <td>${link ? html`<a href="${link}">${name}</a>` : name}</td>
     <td>${id}</td>
+    <td>${account.mail ?? ''}</td>
     ${cells.map(cell => html`<td>${cell}</td>`)}
   </tr>`;
 }

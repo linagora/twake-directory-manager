@@ -35,19 +35,25 @@ export class LoginPage {
 
   /**
    * Fails to sign in `times` times with a wrong password, on a page signed in nowhere: each
-   * failure is a bind the directory refuses, which its password policy counts (#426)
+   * failure is a bind the directory refuses, which its password policy counts (#426). Each try
+   * waits for Dex's answer to the form, not for its words: the form drawn again before the next
+   * bind was counted lost a failure, and an account the directory locked meanwhile may be told
+   * otherwise.
    */
   async failSignIns(
     account: Pick<Account, 'uid'>,
     times: number
   ): Promise<void> {
-    const refused = this.page.getByText(/invalid username and password/i);
     await this.page.goto(CONSOLE_PATH);
     for (let i = 0; i < times; i++) {
       await expect(this.usernameInput).toBeVisible();
+      const answered = this.page.waitForResponse(
+        response => response.request().method() === 'POST'
+      );
       await this.submit({ uid: account.uid, password: `wrong-${i}` });
-      await expect(refused).toBeVisible();
+      await answered;
     }
+    await expect(this.usernameInput).toBeVisible();
   }
 
   async expectShown(): Promise<void> {
