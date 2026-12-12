@@ -12,11 +12,13 @@
       "read": true,
       "write": true,
       "delete": true,
+      "role": "admin",
       "name": "Sales",
       "path": "Sales"
     }
   ],
   "transit": "ou=Transit,ou=organization,dc=example,dc=com",
+  "transitAddress": null,
   "delegatedGroups": [
     {
       "dn": "cn=all-staff,ou=groups,dc=example,dc=com",

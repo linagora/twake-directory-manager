@@ -8,6 +8,7 @@
   ],
   "branches": [],
   "transit": "ou=Transit,ou=organization,dc=example,dc=com",
+  "transitAddress": null,
   "linksAnyDomain": false,
   "passwordPolicies": false,
   "entities": [
