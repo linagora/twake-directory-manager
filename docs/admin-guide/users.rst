@@ -185,6 +185,9 @@ The states bear the same names in the panel, on the card's
 Resetting a password
 --------------------
 
+The helpdesk of the account’s organization may do it too, as well as lift a
+lock and change the state (see :doc:`scope`).
+
 #. On the account’s card, click :guilabel:`Reset password`.
 #. Either:
 
