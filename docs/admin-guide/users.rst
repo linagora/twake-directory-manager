@@ -15,6 +15,19 @@ Creating an account
 
 The console then shows the new account’s card.
 
+.. _state-at-creation:
+
+An account that must not be usable yet (a hire who starts next month, a
+contractor) is created in the state it will have until then: choose
+:guilabel:`Disabled` in :guilabel:`Status` before :guilabel:`Create`. The
+state is written with the account, in the same request, so that it is never
+:guilabel:`Active`, not even for a moment; the card reads it as soon as the
+account is created. The field offers the states the deployment's schema
+declares (:guilabel:`Active`, :guilabel:`Disabled`, :guilabel:`No access`,
+:guilabel:`To delete`) and is absent where the schema declares none. It is
+the state the account is moved to later with :guilabel:`Change state…` (see
+below).
+
 To create many accounts at once, see :doc:`import`.
 
 The fields of an account
@@ -68,6 +81,11 @@ With the default Twake schemas:
      - :guilabel:`Yes` makes the user change their password at their next
        sign-in. A generated password is to be changed unless this says
        :guilabel:`No`.
+   * - :guilabel:`Status`
+     - The state the account is created in, :guilabel:`Active` unless
+       another is chosen, with the line saying what the chosen state is for
+       (see :ref:`state-at-creation`). Shown on a new account only: an
+       existing one is moved with :guilabel:`Change state…`.
    * - :guilabel:`Deletion date`
      - The date the account is due to be deleted; not earlier than today.
        Where the deployment schedules deletions, the server deletes the
@@ -86,7 +104,6 @@ Filled automatically, and shown on the card only:
   sign-in name and **cannot be changed afterwards**. The form shows it under
   the :guilabel:`Email` field as soon as the address is complete;
 - the :guilabel:`Department path`;
-- the :guilabel:`Status`, ``Active`` on creation;
 - the :guilabel:`Groups` the account belongs to, each with its type: read
   from ``memberOf`` when the directory maintains it (OpenLDAP's ``memberof``
   overlay), otherwise searched among the groups whose ``member`` holds the

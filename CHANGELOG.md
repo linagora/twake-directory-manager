@@ -10,6 +10,13 @@ Built on ldap-rest 2.10.0.
 
 ### Features
 
+- _State at creation_: the New user form has a _Status_ field, Active by
+  default, with the one-line help of _Change state…_ under the state chosen,
+  where the schema's status attribute declares states. The account is
+  created in that state by the creation itself, one request, never Active
+  first: a hire who starts next month is created Disabled. (the import's
+  Status column comes with #411; #418)
+
 - _Scheduled disables and deletions_: where the server's task runs
   (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the
   Overview's _Upcoming_ lists the accounts of your branches to be disabled

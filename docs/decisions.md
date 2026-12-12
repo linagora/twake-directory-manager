@@ -122,3 +122,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#427).
 - Why: the console shows the schedule only where the task runs, and the e2e suite must see it without the task acting on its data.
 - Scope: `scripts/qa-environment/`, the recorded fixtures.
+
+## 2026-12-12, [Product] An account is created in the state chosen on the form, in the creation itself
+
+- Decision: where the user schema's status attribute (role `accountStatus`) declares `states`, the New user form has a _Status_ field, a select of the states, _Active_ (`enabled`) held from the start. The creation POST carries the state as the attribute's value, the DN of the state's reference entry, which is what _Change state_ replaces it with (ldap-rest's `/status` does a `replace` of that attribute): one request, so no account is ever Active before it is disabled, and no second call can fail and leave it so. The field is absent where no state is declared, and when editing (_Change state…_ remains the way). The states are named as _Change state…_, the card and the lists name them (`pointerLabel` over the entities, the deployment's own label, else the catalogue's words), so a deployment that renamed its states sees the same words everywhere; the one-line help under the one chosen is the catalogue's, the descriptions of the reference entries, which _Change state…_ also reads, not being fetched by the form. The import's Status column is #411's.
+- Decided by: the agent (this PR, #418, the form part), 2026-12-12; to be confirmed by Xavier Guimard in review.
+- Why: a window where a not-yet-usable account is Active defeats the purpose; one request is also less to explain when it fails. Reading the reference descriptions would add a request to every creation form for lines the catalogue already has.
+- Scope: the account creation form, the card read after it.

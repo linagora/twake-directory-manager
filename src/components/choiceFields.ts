@@ -10,6 +10,19 @@
 import type { Translator } from '../i18n';
 import { html, type SafeHtml } from '../shared/html';
 
+/**
+ * Roles of the fields a long creation form shows though the schema does not
+ * require them: an account's mailbox and its password, which it is created
+ * with as a rule. Its aliases are not: an account rarely starts with any.
+ */
+export const SHOWN_ROLES = [
+  'primaryEmail',
+  'emailQuota',
+  'emailQuotaSize',
+  'password',
+  'passwordReset',
+];
+
 /** The delays offered, in days: what deployments ask for, and few enough to read at once. */
 const REMINDER_DAYS = ['7', '14', '30'];
 

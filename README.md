@@ -352,6 +352,13 @@ names, and a nomenclature nobody loaded leaves its select empty. A deployment
 replacing `DM_LDAP_FLAT_SCHEMA` keeps them in its list. The delivery modes
 (`twake/nomenclature/twakeDeliveryMode.json`) are not loaded: see below.
 
+The New user form offers the account's state (_Status_, Active by default)
+where the user schema's status attribute (role `accountStatus`) declares
+`states`: the form writes the state's DN in the creation itself, the value
+_Change state…_ writes later, so an account created Disabled is never Active.
+Without `states` the field is absent and accounts start as the schema's
+default says.
+
 An account's card lists its groups from `memberOf` when the directory
 maintains it — OpenLDAP's `memberof` overlay, set for `groupOfNames` and
 `member`. Otherwise it searches the groups whose `member` holds the
