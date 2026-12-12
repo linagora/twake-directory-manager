@@ -210,9 +210,17 @@ function entryGrants(
     const holding = branches
       .filter(branch => withinDn(dn, branch.dn))
       .sort((a, b) => branchDepth(b.dn) - branchDepth(a.dn))[0];
-    return right === 'helpdesk'
-      ? holding?.role === 'helpdesk'
-      : !!holding?.[right];
+    if (right !== 'helpdesk') return !!holding?.[right];
+    // The server applies the helpdesk rule when the account lies within any
+    // branch the caller is helpdesk of, unless the caller writes its own
+    // branch. The scope does not raise a child branch's role for an enclosing
+    // helpdesk, so the narrowest branch's role alone would hide it.
+    return (
+      !holding?.write &&
+      branches.some(
+        branch => branch.role === 'helpdesk' && withinDn(dn, branch.dn)
+      )
+    );
   };
   if (right === 'delete' && !entity.organizationLink)
     return branches.some(branch => branch.delete);
@@ -579,9 +587,11 @@ export class Rights {
   }
 
   /**
-   * Whether the caller is the helpdesk of an account (#424): on the narrowest
-   * branch holding it, as the server judges it, the role is `helpdesk`. The
-   * branch then grants no write, but the account's password, its lock after
+   * Whether the caller is the helpdesk of an account (#424), as the server
+   * judges it: the narrowest branch holding it grants no write, and the
+   * caller is helpdesk of a branch holding it, that one or an enclosing one
+   * (the scope does not raise the role of a child branch). The caller then
+   * has no write there, but the account's password, its lock after
    * failed sign-ins, and its state between Active and Disabled. An
    * administrator of an enclosing organization is reported `admin` there, so
    * this never narrows what they hold. The helpdesk's own account is not one

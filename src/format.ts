@@ -699,6 +699,9 @@ export function passwordRefusal(
     : translator.t('refusal.password');
 }
 
+/** The states the helpdesk of an account may put it in (#424) */
+export const HELPDESK_STATES = ['enabled', 'disabled'];
+
 /**
  * Say why the server refused a helpdesk a password, a lock or a state (#424).
  * It refuses with a `403` an account that itself holds a role on an

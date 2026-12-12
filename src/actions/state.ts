@@ -12,6 +12,7 @@ import {
   comparableDn,
   entryValue,
   explainRefusal,
+  HELPDESK_STATES,
   helpdeskRefusal,
   parentDn as parentOf,
   pointerLabel,
@@ -20,9 +21,6 @@ import {
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
 import type { EntityDescriptor, Entry } from '../types';
-
-/** The states the helpdesk of an account may put it in (#424) */
-const HELPDESK_STATES = ['enabled', 'disabled'];
 
 /**
  * The states an account may be put in, and the panels that put it there.

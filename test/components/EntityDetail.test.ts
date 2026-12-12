@@ -373,6 +373,41 @@ describe('EntityDetail', () => {
     expect(opened).to.deep.equal([[]]);
   });
 
+  it('should offer a helpdesk the change of state only when it has a state to offer', () => {
+    const withStates = (states: Record<string, string>): string => {
+      const container = page();
+      new EntityDetail({
+        entity: {
+          ...users,
+          accountStatus: 'status',
+          schema: {
+            ...users.schema,
+            attributes: {
+              ...users.schema.attributes,
+              status: { type: 'string', states },
+            },
+          },
+        },
+        entry: { uid: 'jsmith' },
+        translator: new Translator('en'),
+        canWrite: false,
+        canHelp: true,
+        canDelete: false,
+        onEdit: () => undefined,
+        onDelete: () => undefined,
+        onStatus: () => undefined,
+        onResetPassword: () => undefined,
+      }).render(container);
+      return container.innerHTML;
+    };
+    expect(withStates({ disabled: 'cn=disabled,ou=s' })).to.include(
+      'data-status'
+    );
+    expect(withStates({ locked: 'cn=locked,ou=s' })).to.not.include(
+      'data-status'
+    );
+  });
+
   it('should hide every action from a reader', () => {
     const container = page();
     new EntityDetail({

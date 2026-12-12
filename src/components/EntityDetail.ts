@@ -20,6 +20,7 @@ import {
   attributeLabel,
   displayValue,
   entryValue,
+  HELPDESK_STATES,
   isDnShaped,
   isNamedValue,
   ownValueLabel,
@@ -623,6 +624,10 @@ export class EntityDetail {
     if (!(canWrite || canHelp) || !entity.accountStatus) return html``;
     const states = entity.schema.attributes[entity.accountStatus]?.states;
     if (!states || Object.keys(states).length === 0) return html``;
+    // A helpdesk is offered Active and Disabled only (#424): with neither
+    // declared, its panel would be empty.
+    if (!canWrite && !HELPDESK_STATES.some(state => state in states))
+      return html``;
     return html`<button type="button" class="dc-button" data-status>${translator.t(
       'status.change'
     )}</button>`;
