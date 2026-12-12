@@ -110,11 +110,16 @@ each account
 ([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911));
 the accounts the caller only reads are left out. A password expired already
 is not listed (the server leaves it out): its card says it. Neither is an
-administrative lock nor one whose duration has run out
-([linagora/ldap-rest#910](https://github.com/linagora/ldap-rest/issues/910)).
-Each list asks for 50 accounts at most; when the server says more matched
+account disabled by an administrator (`000001010000Z`) nor a lock whose
+duration has run out
+([linagora/ldap-rest#910](https://github.com/linagora/ldap-rest/issues/910));
+a lock a tool dated, with no failed sign-in held, is listed without
+_Unlock_, as on its card. Each list asks for 50 accounts at most, the
+accounts the caller only reads counted; when the server says more matched
 ([linagora/ldap-rest#912](https://github.com/linagora/ldap-rest/issues/912)),
-its count reads _N+_ and a line says so.
+its count reads _N+_ and a line says so. _Passwords expiring soon_ are then
+the soonest of all; _Locked accounts_ the first the server read, sorted
+latest first.
 
 ### Mail domains
 

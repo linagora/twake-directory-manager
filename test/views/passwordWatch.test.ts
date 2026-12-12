@@ -303,7 +303,7 @@ describe('views/dashboard: locked accounts and passwords expiring soon (#426)', 
     expect(
       section(root, 'locked')?.querySelector('[data-locked-truncated]')
         ?.textContent
-    ).to.equal('The server lists 50 accounts at most: others are not shown.');
+    ).to.equal('More accounts matched than were read: some may not be shown.');
     expect(
       section(root, 'expiring')?.querySelector('h2')?.textContent
     ).to.equal('Passwords expiring soon (3+)');
@@ -403,37 +403,135 @@ describe('views/dashboard: locked accounts and passwords expiring soon (#426)', 
     );
   });
 
-  it('should unlock from the row as the card does, and read the list again', async () => {
+  it('should say more matched rather than that none did, when every account read is one the caller only reads', async () => {
+    // Henry helps Human Resources: the accounts read are all Engineering's
+    const { root } = await overview({
+      scope: 'henry',
+      policies: false,
+      accounts: [locked[1], locked[2]],
+      users: [expiring[0]],
+      truncated: true,
+    });
+    for (const kind of ['locked', 'expiring'] as const) {
+      const shown = section(root, kind);
+      expect(shown?.querySelector('h2')?.textContent, kind).to.match(
+        /\(0\+\)$/
+      );
+      expect(shown?.querySelector(`[data-${kind}-empty]`), kind).to.equal(null);
+      expect(
+        shown?.querySelector(`[data-${kind}-truncated]`)?.textContent,
+        kind
+      ).to.equal(
+        'More accounts matched than were read: some may not be shown.'
+      );
+    }
+  });
+
+  /**
+   * The Overview, the server lifting a lock on `unlock` and listing the
+   * account no longer, each unlock asked kept in `unlocked`.
+   */
+  const unlocking = async (
+    accounts: LockedAccount[] = [...locked]
+  ): Promise<Mounted & { asked: string[]; unlocked: string[] }> => {
     const unlocked: string[] = [];
-    const { root, asked, idle } = await overview({
+    const mounted = await overview({
+      accounts,
       answers: server => {
         server.post(/\/unlock$/).reply(uri => {
-          unlocked.push(decodeURIComponent(uri));
+          const path = decodeURIComponent(uri);
+          unlocked.push(path);
+          const gone = accounts.findIndex(account =>
+            path.includes(`/${account.dn}/`)
+          );
+          if (gone >= 0) accounts.splice(gone, 1);
           return [200, { success: true }];
         });
       },
     });
+    return { ...mounted, unlocked };
+  };
+
+  it('should unlock from the row as the card does, read the list again and put the focus on the next row', async () => {
+    const { root, asked, idle, unlocked } = await unlocking();
     click(section(root, 'locked') as HTMLElement, '[data-row-unlock="0"]');
-    await until(() => unlocked.length > 0);
+    // The list's routes go round the client's methods: waited for by what
+    // they draw
+    await until(() => rows(root, 'locked').length === 2);
     await idle();
     expect(unlocked).to.deep.equal([`/api/v1/users/uid=carol,${users}/unlock`]);
     expect(root.querySelector('[data-toast]')?.textContent).to.equal(
       'Carol Nguyen is unlocked and can sign in again.'
     );
-    expect(asked.filter(list => list === 'locked').length).to.equal(2);
+    // The list alone read again, not the whole Overview
+    expect(asked).to.deep.equal(['locked', 'expiring', 'locked']);
+    expect(rows(root, 'locked').map(row => row[0])).to.deep.equal([
+      'Dave Okafor',
+      'grace',
+    ]);
+    expect(document.activeElement?.getAttribute('aria-label')).to.equal(
+      'Unlock Dave Okafor'
+    );
   });
 
-  it('should open Reset password from the row, for the account named', async () => {
-    const { root, calls } = await overview();
+  it('should put the focus on the list’s heading once the last account is unlocked', async () => {
+    const { root, idle } = await unlocking([{ ...locked[1] }]);
+    click(section(root, 'locked') as HTMLElement, '[data-row-unlock="0"]');
+    await until(() => rows(root, 'locked').length === 0);
+    await idle();
+    expect(document.activeElement).to.equal(
+      section(root, 'locked')?.querySelector('h2')
+    );
+    expect(document.activeElement?.textContent).to.equal('Locked accounts (0)');
+  });
+
+  it('should unlock once on a double click', async () => {
+    const { root, idle, unlocked } = await unlocking();
+    const button = section(root, 'locked')?.querySelector<HTMLElement>(
+      '[data-row-unlock="0"]'
+    );
+    button?.click();
+    button?.click();
+    await until(() => rows(root, 'locked').length === 2);
+    await idle();
+    expect(unlocked.length).to.equal(1);
+  });
+
+  it('should reset from the row for the account named, then read the list again and put the focus on the next row', async () => {
+    const soon = [...expiring];
+    const { root, calls, asked, idle } = await overview({
+      users: soon,
+      answers: server => {
+        server.post(/\/password$/).reply(() => {
+          // Bob's new password no longer expires soon
+          soon.splice(2, 1);
+          return [200, { generated: false }];
+        });
+      },
+    });
     click(section(root, 'expiring') as HTMLElement, '[data-row-reset="2"]');
     const { panel, title } = panelOf(root);
     expect(panel.hidden).to.equal(false);
     expect(title.textContent).to.equal('Reset password');
+    // A second click on a row while the panel is open opens no other
+    click(section(root, 'expiring') as HTMLElement, '[data-row-reset="0"]');
+    expect(title.textContent).to.equal('Reset password');
     click(panelOf(root).body, 'button[type="submit"]');
-    await until(() => calls.some(call => call.startsWith('resetPassword')));
+    await until(() => rows(root, 'expiring').length === 2);
+    await idle();
     expect(
       calls.filter(call => call.startsWith('resetPassword'))
     ).to.deep.equal(['resetPassword(users, bob, true)']);
+    expect(panel.hidden).to.equal(true);
+    // The list alone read again
+    expect(asked).to.deep.equal(['locked', 'expiring', 'expiring']);
+    expect(rows(root, 'expiring').map(row => row[0])).to.deep.equal([
+      'Erin Walsh',
+      'hugo',
+    ]);
+    expect(document.activeElement?.getAttribute('aria-label')).to.equal(
+      'Reset the password of hugo'
+    );
   });
 
   it('should show neither to a reader, and ask for neither', async () => {

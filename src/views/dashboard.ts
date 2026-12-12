@@ -73,7 +73,10 @@ interface Scheduled {
  * read again when the page is drawn again.
  */
 export class DashboardView {
-  /** A Postpone… or a Cancel under way: a second click waits for it to end */
+  /**
+   * A Postpone…, a Cancel or a row's Unlock under way: a second click waits
+   * for it to end
+   */
   private busy = false;
 
   /**
@@ -179,7 +182,7 @@ export class DashboardView {
     if (!ctx.current(generation) || !holder) return;
     const list = listing && this.watchList(listing, 'unlock');
     render(holder, lockedSection(ctx.translator(), list, this.cardHref));
-    this.bindRows(holder, list);
+    this.bindRows(main, generation, 'locked', list);
   }
 
   /**
@@ -201,7 +204,7 @@ export class DashboardView {
       days: listing.days,
     };
     render(holder, expiringSection(ctx.translator(), list, this.cardHref));
-    this.bindRows(holder, list);
+    this.bindRows(main, generation, 'expiring', list);
   }
 
   /**
@@ -274,38 +277,66 @@ export class DashboardView {
 
   /**
    * Unlock and Reset password on the rows of a list: the card's own
-   * actions, given the account as the list names it.
+   * actions, given the account as the list names it. Once done, refused or
+   * not, the list is read and drawn again, the focus on the button now in
+   * the place of the one pressed — the next row's when the account left the
+   * list — else on the list's heading. One Unlock at a time; Reset password
+   * waits for its panel to close.
    *
-   * @param holder the list's section
+   * @param main the Overview
+   * @param generation the view it was drawn for
+   * @param kind the list
    * @param list its rows, which the buttons name by place
    */
   private bindRows<T extends ListedAccount>(
-    holder: HTMLElement,
+    main: HTMLElement,
+    generation: number,
+    kind: 'locked' | 'expiring',
     list: { rows: Watched<T>[] } | undefined
   ): void {
     const { ctx } = this;
-    const row = (index: string | undefined): Watched<T> | undefined =>
-      list?.rows[Number(index)];
-    for (const button of Array.from(
-      holder.querySelectorAll<HTMLElement>('[data-row-unlock]')
-    ))
+    const action = kind === 'locked' ? 'data-row-unlock' : 'data-row-reset';
+    const buttons = (): HTMLElement[] =>
+      Array.from(
+        main.querySelectorAll<HTMLElement>(`[data-${kind}-section] [${action}]`)
+      );
+    const again = async (place: number): Promise<void> => {
+      await (kind === 'locked'
+        ? this.showLocked(main, generation)
+        : this.showExpiring(main, generation));
+      if (!ctx.current(generation)) return;
+      const left = buttons();
+      const target =
+        left[Math.min(place, left.length - 1)] ??
+        main.querySelector<HTMLElement>(`[data-${kind}-section] h2`);
+      if (ctx.panel.isOpen()) ctx.panel.returnFocusTo(target);
+      else target?.focus();
+    };
+    for (const button of buttons())
       button.addEventListener('click', () => {
-        const { account, entity, entry } = row(button.dataset.rowUnlock) ?? {};
+        const { account, entity, entry } =
+          list?.rows[Number(button.getAttribute(action))] ?? {};
         if (!account || !entity) return;
-        const name = account.displayName || account.uid || rdnValue(account.dn);
-        background(
-          () => ctx.unlockAccount(entity, account.dn, name, entry),
-          'unlock',
-          ctx.report
+        const place = buttons().indexOf(button);
+        if (kind === 'locked') {
+          const name =
+            account.displayName || account.uid || rdnValue(account.dn);
+          background(
+            () =>
+              this.alone(() =>
+                ctx.unlockAccount(entity, account.dn, name, entry, () =>
+                  again(place)
+                )
+              ),
+            'unlock',
+            ctx.report
+          );
+          return;
+        }
+        if (ctx.panel.isOpen()) return;
+        ctx.resetPassword(entity, rdnValue(account.dn), entry, () =>
+          background(() => again(place), 'showExpiring', ctx.report)
         );
-      });
-    for (const button of Array.from(
-      holder.querySelectorAll<HTMLElement>('[data-row-reset]')
-    ))
-      button.addEventListener('click', () => {
-        const { account, entity, entry } = row(button.dataset.rowReset) ?? {};
-        if (account && entity)
-          ctx.resetPassword(entity, rdnValue(account.dn), entry);
       });
   }
 

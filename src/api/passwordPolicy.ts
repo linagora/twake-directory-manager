@@ -234,10 +234,12 @@ export class PasswordPolicyRoutes {
   }
 
   /**
-   * The accounts of the caller's branches the directory locks now after
-   * failed sign-ins, the latest first, at most `limit`. The server leaves out
-   * the "locked forever" marker an administrator sets and the locks whose
-   * duration has run out (linagora/ldap-rest#910).
+   * The accounts of the caller's branches locked now, at most `limit`, the
+   * latest first. The server leaves out the "locked forever" marker an
+   * administrator sets and the locks whose duration has run out
+   * (linagora/ldap-rest#910), but lists a date a tool wrote with no failure
+   * held, which {@link lockedByFailures} tells apart. It stops at `limit` in
+   * the directory's order: the accounts are sorted here, among those read.
    *
    * @param limit the most accounts the server is asked for
    */

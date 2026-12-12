@@ -426,10 +426,10 @@ export class DirectoryConsole {
       groupEntity: dn => groupEntity(this.entities, dn),
       changeState: (entity, id, entry, preselect) =>
         this.states.change(entity, id, entry, preselect),
-      resetPassword: (entity, id, entry) =>
-        this.passwords.reset(entity, id, entry),
-      unlockAccount: (entity, dn, name, entry) =>
-        this.passwords.unlock(entity, dn, name, entry),
+      resetPassword: (entity, id, entry, done) =>
+        this.passwords.reset(entity, id, entry, done),
+      unlockAccount: (entity, dn, name, entry, again) =>
+        this.passwords.unlock(entity, dn, name, entry, again),
       claim: (entity, id, name, addressee) =>
         this.transits.claim(entity, id, name, addressee),
       handOver: (entity, id, entry) =>

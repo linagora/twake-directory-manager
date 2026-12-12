@@ -512,7 +512,7 @@ const en: Catalogue = {
   'passwordWatch.expiringFailed':
     'The passwords expiring soon could not be read.',
   'passwordWatch.truncated':
-    'The server lists {count} accounts at most: others are not shown.',
+    'More accounts matched than were read: some may not be shown.',
   'passwordWatch.unlockNamed': 'Unlock {name}',
   'passwordWatch.resetNamed': 'Reset the password of {name}',
   'passwordWatch.column.name': 'Name',
@@ -1262,7 +1262,7 @@ const fr: Catalogue = {
   'passwordWatch.expiringFailed':
     'Les mots de passe expirant bientôt n’ont pas pu être lus.',
   'passwordWatch.truncated':
-    'Le serveur liste {count} comptes au plus : d’autres ne sont pas affichés.',
+    'Plus de comptes correspondaient que n’en ont été lus : certains peuvent ne pas être affichés.',
   'passwordWatch.unlockNamed': 'Déverrouiller {name}',
   'passwordWatch.resetNamed': 'Réinitialiser le mot de passe de {name}',
   'passwordWatch.column.name': 'Nom',
@@ -1939,7 +1939,7 @@ const mn: Catalogue = {
   'passwordWatch.expiringEmpty': 'Ойрын {count} хоногт дуусах нууц үг алга',
   'passwordWatch.expiringFailed': 'Удахгүй дуусах нууц үгсийг уншиж чадсангүй.',
   'passwordWatch.truncated':
-    'Сервер хамгийн ихдээ {count} бүртгэл жагсаадаг: бусад нь харагдахгүй байна.',
+    'Уншсанаас олон бүртгэл тохирсон: заримыг нь харуулаагүй байж магадгүй.',
   'passwordWatch.unlockNamed': '{name}-ийн түгжээг тайлах',
   'passwordWatch.resetNamed': '{name}-ийн нууц үгийг дахин тохируулах',
   'passwordWatch.column.name': 'Нэр',

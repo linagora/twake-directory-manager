@@ -46,8 +46,15 @@ export class PasswordActions {
    * @param entity the account's entity
    * @param id the account's identifier, which the panel names it by
    * @param entry the account as read, to tell a helpdesk's refusal (#424)
+   * @param done what to do once the server set the password, the panel
+   *   closed or showing the one generated: a list draws itself again
    */
-  reset(entity: EntityDescriptor, id: string, entry?: Entry): void {
+  reset(
+    entity: EntityDescriptor,
+    id: string,
+    entry?: Entry,
+    done?: () => void
+  ): void {
     const { ctx } = this;
     const t = ctx.t;
     const rules = resolveText(
@@ -124,6 +131,7 @@ export class PasswordActions {
                     ctx.panel.close();
                     ctx.toast(t('password.set'));
                   }
+                  done?.();
                   return;
                 }
                 // Shut by force all the same: the password, the only copy there
@@ -132,6 +140,7 @@ export class PasswordActions {
                 // held, another password perhaps.
                 if (!generated) {
                   ctx.toast(t('password.set'));
+                  done?.();
                   return;
                 }
                 ctx.panel.whenFree(() =>
@@ -139,6 +148,7 @@ export class PasswordActions {
                     this.show(inner, id, generated, force)
                   )
                 );
+                done?.();
               })
               .catch((err: Error) => {
                 pending = false;
@@ -170,17 +180,20 @@ export class PasswordActions {
    * Lift the directory's lock on an account, from its card, then draw the
    * card again: the lock read anew, gone or, when refused, still there. The
    * focus goes back to Unlock, still offered after a refusal, else to Edit.
+   * From a list, `again` draws the list again and puts the focus back there.
    *
    * @param entity the account's entity
    * @param dn the account, by DN (see `AccountLocks`)
    * @param name the account, as its card names it
    * @param entry the account as read, to tell a helpdesk's refusal (#424)
+   * @param again what draws the page again in place of the card's refresh
    */
   async unlock(
     entity: EntityDescriptor,
     dn: string,
     name: string,
-    entry?: Entry
+    entry?: Entry,
+    again?: () => Promise<void>
   ): Promise<void> {
     const { ctx } = this;
     try {
@@ -193,6 +206,7 @@ export class PasswordActions {
         true
       );
     }
+    if (again) return again();
     await ctx.refresh();
     const main = ctx.main();
     (

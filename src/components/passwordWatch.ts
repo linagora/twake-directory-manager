@@ -22,7 +22,8 @@ import { dataTable } from '../ui/table';
 /**
  * The accounts the server is asked for, at most, per list
  * (linagora/ldap-rest#912): the Overview is not the place to read hundreds
- * of them.
+ * of them. The bound counts the accounts the caller only reads, which the
+ * lists leave out.
  */
 export const LISTED_ROWS = 50;
 
@@ -49,8 +50,9 @@ export interface WatchList<T extends ListedAccount> {
 }
 
 /**
- * _Locked accounts (N)_, latest first; `undefined` when they could not be
- * read, which is said in the section alone.
+ * _Locked accounts (N)_, latest first: those the server read, in the
+ * directory's order up to its bound, sorted then; `undefined` when they
+ * could not be read, which is said in the section alone.
  *
  * @param translator the interface's words
  * @param list the accounts the directory locked after failed sign-ins
@@ -72,7 +74,9 @@ export function lockedSection(
     !list
       ? failed('locked', t('passwordWatch.lockedFailed'))
       : !list.rows.length
-        ? empty('locked', t('passwordWatch.lockedEmpty'))
+        ? list.truncated
+          ? truncatedLine('locked', translator)
+          : empty('locked', t('passwordWatch.lockedEmpty'))
         : table('locked', translator, list, href, [
             t('passwordWatch.column.lockedAt'),
             t('passwordWatch.column.failures'),
@@ -110,10 +114,12 @@ export function expiringSection(
     !expiring
       ? failed('expiring', t('passwordWatch.expiringFailed'))
       : !expiring.rows.length
-        ? empty(
-            'expiring',
-            t('passwordWatch.expiringEmpty', { count: expiring.days })
-          )
+        ? expiring.truncated
+          ? truncatedLine('expiring', translator)
+          : empty(
+              'expiring',
+              t('passwordWatch.expiringEmpty', { count: expiring.days })
+            )
         : table('expiring', translator, expiring, href, [
             t('passwordWatch.column.expiresAt'),
           ])(({ account }) => [
@@ -136,7 +142,7 @@ function section(
 ): SafeHtml {
   return html`
     <section class="dc-password-watch" data-${kind}-section>
-      <h2 id="dc-${kind}-accounts">${heading}</h2>
+      <h2 id="dc-${kind}-accounts" tabindex="-1">${heading}</h2>
       ${help ? html`<p class="dc-muted">${help}</p>` : ''}
       ${content}
     </section>`;
@@ -145,6 +151,17 @@ function section(
 /** What says a list holds nothing. */
 function empty(kind: string, text: string): SafeHtml {
   return html`<p class="dc-muted" data-${kind}-empty>${text}</p>`;
+}
+
+/**
+ * What says the server matched more accounts than it read: the bound counts
+ * the accounts the caller only reads too, which the list leaves out, so the
+ * rows shown may be fewer than the bound, or none.
+ */
+function truncatedLine(kind: string, translator: Translator): SafeHtml {
+  return html`<p class="dc-muted" data-${kind}-truncated>${translator.t(
+    'passwordWatch.truncated'
+  )}</p>`;
 }
 
 /** What says a list could not be read. */
@@ -186,14 +203,7 @@ function table<T extends ListedAccount>(
       rows: list.rows.map((row, index) =>
         rowMarkup(row, index, href, cells(row), acts, translator)
       ),
-    })}${
-      list.truncated
-        ? html`<p class="dc-muted" data-${kind}-truncated>${t(
-            'passwordWatch.truncated',
-            { count: LISTED_ROWS }
-          )}</p>`
-        : ''
-    }`;
+    })}${list.truncated ? truncatedLine(kind, translator) : ''}`;
 }
 
 /**
