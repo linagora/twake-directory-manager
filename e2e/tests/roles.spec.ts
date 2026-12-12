@@ -39,7 +39,7 @@ test.describe('ROLE helpdesk and readers of an organization (#424)', () => {
       const app = await new LoginPage(page).loginAs(HENRY, `users/${user.uid}`);
 
       // Under its own title: a helpdesk administers nothing
-      await expect(app.banner).toContainText('Helpdesk of');
+      await expect(app.banner).toContainText('You are the helpdesk of');
       await expect(app.banner).not.toContainText('You administer');
       await expect(app.scopeBranches).toHaveText([
         /^\s*Human Resources\s+passwords, unlocking and Active or Disabled\s*$/,

@@ -199,7 +199,10 @@ export interface Scope {
      * What the caller is on the branch, with `authzLinid1` from the ldap-rest
      * of linagora/ldap-rest#871: `admin`, `helpdesk` (no write, but an
      * account's password, lock and Active or Disabled state) or `reader`.
-     * Absent before it, or when the describing plugin names none
+     * Absent before it, or when the describing plugin names none. This is
+     * the branch role the scope reports, not a schema role (see
+     * `roleAttribute`: the organization schema's `readers` role is a schema
+     * role)
      */
     role?: string;
   }[];

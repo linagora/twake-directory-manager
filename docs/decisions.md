@@ -76,7 +76,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 
 ## 2026-12-12, [UI] The scope banner names each branch under the role held there
 
-- Decision: the banner groups the caller's branches by the `role` `/api/v1/authz/scope` reports there, each group under its own title, in this order: the branches administered (`admin`, or no role from a server before ldap-rest 2.10.0), under _You administer_ with their rights as today; those where the caller is the helpdesk, under _Helpdesk of_, with what the helpdesk may do (passwords, unlocking, Active or Disabled); those read only, under _Read only_. A group with no branch is left out.
+- Decision: the banner groups the caller's branches by the `role` `/api/v1/authz/scope` reports there, each group under its own title, in this order: the branches administered (`admin`, or no role from a server before ldap-rest 2.10.0), under _You administer_ with their rights as today; those where the caller is the helpdesk, under _You are the helpdesk of_, with what the helpdesk may do (passwords, unlocking, Active or Disabled); those read only, under _Read only_. A group with no branch is left out.
 - Decided by: Xavier Guimard, 2026-12-12 (#424); to be confirmed by the designer.
 - Why: under the one title _You administer_, a helpdesk or a reader was told they administered a branch where they change nothing or almost nothing.
 - Scope: desktop and mobile, the scope banner.

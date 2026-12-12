@@ -68,6 +68,15 @@ Reading the scope banner
    * - :guilabel:`You administer` followed by one or more organizations
      - The usual case. Each organization is followed by the rights held on
        it; hovering its name shows its full path.
+   * - :guilabel:`You are the helpdesk of` followed by one or more
+       organizations
+     - The account is the helpdesk of those organizations: it may set an
+       account's password, lift a lock set after failed sign-ins and switch
+       an account between :guilabel:`Active` and :guilabel:`Disabled`, and
+       nothing else.
+   * - :guilabel:`Read only` followed by one or more organizations
+     - The account is a reader of those organizations: it reads and exports,
+       and changes nothing.
    * - :guilabel:`You administer no branch`
      - The account is appointed on no organization. It can sign in but can
        do nothing: ask a global administrator.
@@ -113,3 +122,31 @@ same field, then save.
    be edited from the console: the operations team appoints them directly in
    the directory. Such an appointment gives the right to delete any entry of
    the directory.
+
+Appointing a helpdesk or readers
+--------------------------------
+
+*This takes the right to change the organization, as for a local
+administrator: a global administrator, or the local administrator of a parent
+organization.*
+
+#. Open :guilabel:`Organizations`, select the organization and click
+   :guilabel:`Edit`.
+#. In the :guilabel:`Helpdesk` field, or the :guilabel:`Readers` field, type
+   at least three characters of the account’s name or identifier, then pick
+   the account from the list. Repeat to add more.
+#. Click :guilabel:`Save`.
+
+These fields show only where the deployment turned the roles on.
+
+The helpdesk sets a password, lifts a lock and switches an account between
+:guilabel:`Active` and :guilabel:`Disabled`; it cannot edit, delete or create
+anything. A reader reads and exports, and is offered no action. The helpdesk
+cannot act on its own account, nor on an account holding a role on an
+organization it does not administer: the console then says *This account
+holds a role on an organization you do not administer: only its
+administrators can change it.*
+
+The roles of an organization apply to its sub-organizations. Rights add up:
+a role never lowers what an administrator holds, on that organization or
+another.

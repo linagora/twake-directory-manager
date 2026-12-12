@@ -385,7 +385,7 @@ describe('Directory console: the shell and the overview', () => {
       it('should head a helpdesk’s branch as its helpdesk, with what it may do', async () => {
         const { root } = await mountConsole({ scope: 'henry' });
         expect(groups(root)).to.deep.equal({
-          'Helpdesk of': [
+          'You are the helpdesk of': [
             'Human Resources passwords, unlocking and Active or Disabled',
           ],
         });

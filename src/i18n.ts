@@ -41,7 +41,7 @@ const en: Catalogue = {
   'nav.reference': 'Reference data',
 
   'scope.title': 'You administer',
-  'scope.helpdeskTitle': 'Helpdesk of',
+  'scope.helpdeskTitle': 'You are the helpdesk of',
   'scope.readerTitle': 'Read only',
   'scope.none': 'You administer no branch',
   'scope.nothing':

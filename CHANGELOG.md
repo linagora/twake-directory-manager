@@ -2,14 +2,27 @@
 
 ## Unreleased
 
-Built on ldap-rest 2.9.2.
+Built on ldap-rest 2.10.0.
+
+### Security
+
+- The image moves to ldap-rest 2.10.0; nothing the console reads changed.
 
 ### Features
+
+- _Helpdesk and readers_: an organization can name a helpdesk and readers.
+  The helpdesk sets an account's password, lifts a lock set after failed
+  sign-ins and switches it between Active and Disabled, and nothing else;
+  a reader reads and exports. The banner groups the organizations by role
+  (_You administer_, _You are the helpdesk of_, _Read only_), and the
+  organization's form shows the _Helpdesk_ and _Readers_ fields where the
+  schema declares them. It needs ldap-rest 2.10.0 and a deployment that
+  turns the roles on ([README](README.md#helpdesk-and-readers), #424)
 
 - _Deleted items_: where the server keeps a trash, a deleted account or
   group is restored, with its groups and roles, or deleted for good from a
   page of its own, and the delete question says how long it can be
-  restored. It needs an ldap-rest later than 2.9.2, and is off in the image
+  restored. It needs ldap-rest 2.10.0, and is off in the image
   by default ([README](README.md#deleted-items), #423)
 
 ## v0.20.1 (2026-12-06)

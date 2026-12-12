@@ -117,10 +117,10 @@ Off by default: a deletion is final. Turned on, a deleted account or group
 goes to ldap-rest's trash for `DM_TRASH_RETENTION_DAYS` (30 by default), and
 the console's _Deleted items_ page restores it, with its groups and roles,
 or deletes it for good ([admin guide](docs/admin-guide/deleted-items.rst)).
-It needs an ldap-rest later than 2.9.2, which serves the trash's API and
+It needs ldap-rest 2.10.0, which serves the trash's API and
 says which deletes it keeps
 ([linagora/ldap-rest#880](https://github.com/linagora/ldap-rest/issues/880));
-the image's 2.9.2 has neither:
+an older one has neither:
 
 ```
 DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi
@@ -142,6 +142,37 @@ the old one is deleted for good. The trash keeps the last deletion of each
 entry: an account deleted again replaces its earlier copy, which can then no
 longer be restored. See ldap-rest's
 [trash](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/trash.md).
+
+### Helpdesk and readers
+
+Off by default. An organization can name a helpdesk, who sets an account's
+password, lifts a lock and switches it between Active and Disabled, and
+readers, who only read and export
+([admin guide](docs/admin-guide/scope.rst)). It needs ldap-rest 2.10.0 and
+three things from the deployment:
+
+1. The directory's schema declares the two links on the organization: apply
+   ldap-rest's
+   [schema amendment](https://github.com/linagora/ldap-rest/blob/master/docs/client-development/examples/ldif/twake-role-links-schema-amendment.ldif).
+2. ldap-rest is told which attributes they are:
+
+```
+DM_AUTHZ_HELPDESK_ATTRIBUTE=twakeHelpdeskLink
+DM_AUTHZ_READER_ATTRIBUTE=twakeReaderLink
+```
+
+3. The organization form offers the _Helpdesk_ and _Readers_ fields: serve an
+   organization schema of your own, ldap-rest's `twake/organizations.json`
+   plus the two fields, with the roles `helpdesk` and `readers`, through
+   `DM_ORGANIZATION_SCHEMA`
+   ([the QA stack's](scripts/qa-environment/schemas/organizations.json)).
+   The console reads the schema from ldap-rest's static schemas, so the file
+   has to sit under `/app/node_modules/ldap-rest/static/schemas/`: mount it
+   there (see `scripts/qa-environment/docker-compose.yaml`), and point
+   `DM_ORGANIZATION_SCHEMA` at it.
+
+Without the schema, the roles are set directly in the directory; without the
+two variables, the fields are shown and grant nothing.
 
 ### Authentication
 
