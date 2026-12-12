@@ -121,6 +121,11 @@ export interface DetailOptions {
   notice?: string;
   /** The entry waits in the transit branch, or is attached to nothing */
   inTransit?: boolean;
+  /**
+   * Whom the entry waiting in transit is handed over to, by the
+   * organization's path, and the note left with it (#421)
+   */
+  addressee?: { path?: string; note?: string };
   /** Move it into an organization of the caller's, when they may */
   onClaim?: () => void;
   /** Let it go into the transit branch, when they may */
@@ -256,6 +261,7 @@ export class EntityDetail {
               }</p>`
             : ''
         }
+        ${this.addresseeMarkup()}
         ${this.lockMarkup()}
 
         <section class="dc-card">
@@ -269,6 +275,29 @@ export class EntityDetail {
     );
 
     this.bind(container);
+  }
+
+  /**
+   * Whom an entry waiting in transit is handed over to, under the heading,
+   * and the note left with it (#421).
+   */
+  private addresseeMarkup(): SafeHtml {
+    const { addressee, translator } = this.options;
+    if (!addressee?.path && !addressee?.note) return html``;
+    return html`<div class="dc-transit-address" data-transit-address>
+      ${
+        addressee.path
+          ? html`<p data-transit-for>${translator.t('transit.forOrganization', {
+              organization: addressee.path,
+            })}</p>`
+          : ''
+      }
+      ${
+        addressee.note
+          ? html`<p class="dc-transit-note" data-transit-note>${addressee.note}</p>`
+          : ''
+      }
+    </div>`;
   }
 
   /**

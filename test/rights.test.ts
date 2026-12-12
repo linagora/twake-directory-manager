@@ -5,8 +5,15 @@ import { expect } from 'chai';
 import nock from 'nock';
 
 import { ConsoleApiClient } from '../src/api/ConsoleApiClient';
+import { TransitService } from '../src/console/transit';
+import type { TransitDeps } from '../src/console/transit';
 import { Rights } from '../src/rights';
-import type { EntityDescriptor, Entry, Scope } from '../src/types';
+import type {
+  AttachedEntries,
+  EntityDescriptor,
+  Entry,
+  Scope,
+} from '../src/types';
 
 /**
  * The rights of each QA persona, read from the scope the real server
@@ -349,6 +356,109 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(of('alice').claimable(waiting, users)).to.equal(false);
     // Only for an entity attached to the tree.
     expect(of('sophie.martin').claimable(waiting, positions)).to.equal(false);
+  });
+
+  describe('an entry handed over to an organization (#421)', () => {
+    /** Waiting in transit, handed over to an organization, with a note. */
+    const addressed = (target: string, note = 'Moves on 5 January'): Entry => ({
+      ...person('x', TRANSIT),
+      twakeTransitTarget: target,
+      twakeTransitNote: note,
+    });
+    /** The same, as a row listing what waits in transit. */
+    const row = (target?: string) => ({
+      dn: 'uid=x,ou=users,dc=example,dc=com',
+      label: 'x',
+      ...(target ? { transitTarget: target } : {}),
+    });
+
+    it('should name the attributes the server keeps the address in', () => {
+      expect(of('eric.dubois').transitAddress).to.deep.equal({
+        target: 'twakeTransitTarget',
+        note: 'twakeTransitNote',
+        noteMaxLength: 500,
+      });
+      // Nothing for whom the scope restricts nothing, nor without a transit
+      // branch: nothing is handed over.
+      expect(new Rights(null, null, false).transitAddress).to.equal(undefined);
+      const noTransit = {
+        ...read<Scope>('scopes/eric.dubois.json'),
+        transit: null,
+      };
+      expect(new Rights(noTransit, null, false).transitAddress).to.equal(
+        undefined
+      );
+    });
+
+    it('should let only who writes the organization, or above it, claim it', () => {
+      const entry = addressed(BACKEND);
+      const eric = of('eric.dubois').transitOf(users, entry);
+      expect(eric).to.deep.include({
+        inTransit: true,
+        claim: true,
+        target: BACKEND,
+        note: 'Moves on 5 January',
+      });
+      // The global administrator writes above it.
+      expect(of('admin').transitOf(users, entry).claim).to.equal(true);
+      // Sophie writes Sales: she reads whom it is for, and does not claim it.
+      expect(of('sophie.martin').transitOf(users, entry)).to.deep.include({
+        claim: false,
+        target: BACKEND,
+      });
+      // The reader of Human Resources writes nothing.
+      expect(
+        of('iris').transitOf(users, addressed(HUMAN_RESOURCES)).claim
+      ).to.equal(false);
+      // As a row of the Overview.
+      expect(of('eric.dubois').claimable(row(BACKEND), users)).to.equal(true);
+      expect(of('sophie.martin').claimable(row(BACKEND), users)).to.equal(
+        false
+      );
+      expect(of('sophie.martin').claimable(row(), users)).to.equal(true);
+    });
+
+    it('should not read an address the server does not keep', () => {
+      const older = {
+        ...read<Scope>('scopes/sophie.martin.json'),
+        transitAddress: null,
+      };
+      const state = new Rights(older, null, false).transitOf(
+        users,
+        addressed(BACKEND)
+      );
+      expect(state.claim).to.equal(true);
+      expect(state.target).to.equal(undefined);
+    });
+
+    it('should count on the banner what the caller may claim', () => {
+      /** The banner's count, for a caller and what waits in transit. */
+      const counted = (uid: string, ...targets: (string | undefined)[]) => {
+        const service = new TransitService({
+          rights: () => of(uid),
+          entities: () => [users],
+          link: () => null,
+        } as unknown as TransitDeps);
+        service.count({
+          entries: targets.map(target => ({ ...row(target), entity: 'users' })),
+          truncated: false,
+        } as unknown as AttachedEntries);
+        return service.label();
+      };
+      const all = [undefined, ENGINEERING, BACKEND, FRANCE];
+      // Eric: what is for anyone, or for Engineering and below.
+      expect(counted('eric.dubois', ...all)).to.match(/\(3\)$/);
+      expect(counted('sophie.martin', ENGINEERING)).to.equal('Transit');
+      expect(counted('sophie.martin', FRANCE)).to.match(/\(1\)$/);
+      // Above every organization, the global administrator counts them all.
+      expect(counted('admin', ...all)).to.match(/\(4\)$/);
+      // A reader and a helpdesk write nothing: they claim none.
+      expect(counted('iris', ...all)).to.equal('Transit');
+      expect(counted('henry', ...all)).to.equal('Transit');
+      const eric = of('eric.dubois');
+      expect(eric.addressedToMe(row(BACKEND))).to.equal(true);
+      expect(eric.addressedToMe(row())).to.equal(false);
+    });
   });
 
   it('should offer member management on a group the scope delegates', () => {

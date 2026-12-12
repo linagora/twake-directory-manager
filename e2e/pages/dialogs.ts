@@ -124,12 +124,23 @@ export class ConfirmDialog {
   /** What to do along with the action: the groups a hand-over leaves */
   readonly choices: Locator;
   readonly choicesLegend: Locator;
+  /** A hand-over's To: the search over the organizations (#421) */
+  readonly to: Locator;
+  /** What To holds: "Any administrator (Transit)", or the organization chosen */
+  readonly toChosen: Locator;
+  /** A hand-over's note for the receiving administrator */
+  readonly note: Locator;
   readonly confirmButton: Locator;
   readonly cancelButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.dialog = page.getByRole('alertdialog');
+    this.to = this.dialog.getByRole('combobox', { name: 'To', exact: true });
+    this.toChosen = this.dialog.locator('[data-transit-to] [data-chosen]');
+    this.note = this.dialog.getByRole('textbox', {
+      name: 'Note for the receiving administrator',
+    });
     this.title = this.dialog.getByRole('heading', { level: 2 });
     this.message = this.dialog.locator('[data-confirm-body]');
     this.paragraphs = this.message.locator('p');
@@ -146,6 +157,13 @@ export class ConfirmDialog {
     await expect(this.dialog).toBeVisible();
     if (title !== undefined) await expect(this.title).toHaveText(title);
     await scanHere(this.page);
+  }
+
+  /** Chooses in To the organization found by its path (#421) */
+  async handOverTo(path: string): Promise<void> {
+    await this.to.fill(path);
+    await this.dialog.getByRole('option', { name: path, exact: true }).click();
+    await expect(this.toChosen).toContainText(path);
   }
 
   /** Confirms, and waits for the dialog to go */

@@ -16,6 +16,7 @@ import { applyContrast, ShellView } from './console/shell';
 import { attachedClass } from './components/AttachedTables';
 import {
   comparableDn,
+  dnPath,
   entryValue,
   isDnShaped,
   rdnValue,
@@ -228,6 +229,7 @@ export class DirectoryConsole {
       translator: (): Translator => this.translator,
     });
     this.transitService = new TransitService({
+      entities: (): EntityDescriptor[] => this.entities,
       rights: (): Rights => this.rights,
       translator: (): Translator => this.translator,
       route: (): Route => this.route,
@@ -235,8 +237,14 @@ export class DirectoryConsole {
         this.container?.querySelector<HTMLElement>('[data-transit-link]') ??
         null,
       readMembers: (dn): Promise<AttachedEntries> => this.readMembers(dn),
-      claim: (entity, id, name): Promise<void> =>
-        this.transits.claim(entity, id, name),
+      claim: (entity, id, name, addressee): Promise<void> =>
+        this.transits.claim(entity, id, name, addressee),
+      pathOf: (dn: string): string =>
+        dnPath(
+          dn,
+          this.api.organizationRoot,
+          this.api.organizationPathSeparator
+        ),
       report: this.report,
     });
     this.shell = new ShellView({
@@ -410,7 +418,8 @@ export class DirectoryConsole {
         this.passwords.reset(entity, id, entry),
       unlockAccount: (entity, dn, name, entry) =>
         this.passwords.unlock(entity, dn, name, entry),
-      claim: (entity, id, name) => this.transits.claim(entity, id, name),
+      claim: (entity, id, name, addressee) =>
+        this.transits.claim(entity, id, name, addressee),
       handOver: (entity, id, entry) =>
         this.transits.handOver(entity, id, entry),
       deleteEntry: (entity, id, entry, canChangeState) =>
@@ -439,6 +448,8 @@ export class DirectoryConsole {
           this.rights.readsWhole(branch)
         ),
       claimAction: () => this.transitService.claimAction(),
+      transitAddressColumn: () => this.transitService.addressColumn(),
+      transitMineFirst: waiting => this.transitService.mineFirst(waiting),
       openList: (entity, view) => this.listsView.open(entity, view),
       openForm: (entity, entry, here) => this.forms.open(entity, entry, here),
       openOrganizationForm: (entity, entry, parentDn) =>
@@ -731,11 +742,23 @@ export class DirectoryConsole {
       kind,
       objectClass: attachedClass(this.entities, kind),
     }));
+    // Whom an entry in transit is handed over to, read with it (#421): only
+    // an entry in the transit branch keeps it.
+    const transit = this.rights.transit;
+    const address =
+      transit && comparableDn(dn) === comparableDn(transit)
+        ? this.rights.transitAddress
+        : undefined;
     if (kinds.some(({ objectClass }) => !objectClass))
-      return this.api.organizationMembers(dn, this.entities);
+      return this.api.organizationMembers(
+        dn,
+        this.entities,
+        undefined,
+        address
+      );
     const answers = await Promise.all(
       kinds.map(({ objectClass }) =>
-        this.api.organizationMembers(dn, this.entities, objectClass)
+        this.api.organizationMembers(dn, this.entities, objectClass, address)
       )
     );
     // An entry of both classes is listed once.

@@ -276,6 +276,10 @@ export class OrganizationsView {
     const translator = ctx.translator();
     const organization = rights.organizationRights(node.dn);
     const transit = rights.transit;
+    // The transit branch's card is where its link leads: what waits there is
+    // claimed from it as from the Overview.
+    const isTransit =
+      !!transit && comparableDn(transit) === comparableDn(node.dn);
     const name =
       [entryValue(entry, entity.mainAttribute) ?? []].flat()[0] ||
       rdnValue(node.dn);
@@ -312,12 +316,9 @@ export class OrganizationsView {
             members.truncated)
             ? listEveryone
             : undefined,
-        // The transit branch's card is where its link leads: what waits
-        // there is claimed from it as from the Overview.
-        rowAction:
-          transit && comparableDn(transit) === comparableDn(node.dn)
-            ? ctx.claimAction()
-            : undefined,
+        rowAction: isTransit ? ctx.claimAction() : undefined,
+        // And whom each is for, when the server keeps it (#421).
+        address: isTransit ? ctx.transitAddressColumn() : undefined,
         partial: !rights.readsWhole(node.dn),
         failure,
         onOpen: (href: string): void => {

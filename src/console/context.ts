@@ -198,6 +198,16 @@ export interface ConsoleContext {
   /** Claim…, at the end of each row listing what waits in transit */
   claimAction(): NonNullable<AttachedOptions['rowAction']>;
   /**
+   * The _For_ column of the rows listing what waits in transit, when the
+   * server keeps whom each entry is for (#421)
+   */
+  transitAddressColumn(): AttachedOptions['address'];
+  /**
+   * What waits in transit, what is handed over to the caller's
+   * organizations first (#421)
+   */
+  transitMineFirst(waiting: AttachedEntries): AttachedEntries;
+  /**
    * Open an entity's list on a search of its own, kept as where the reader
    * left that list (see `ListsView.open`)
    */
@@ -261,9 +271,15 @@ export interface ConsoleContext {
   ): Promise<void>;
   /**
    * Claim an entry in transit into one of the caller's organizations, from
-   * its card (see `TransitActions.claim`)
+   * its card, the one it is handed over to chosen first (see
+   * `TransitActions.claim`)
    */
-  claim(entity: EntityDescriptor, id: string, name?: string): Promise<void>;
+  claim(
+    entity: EntityDescriptor,
+    id: string,
+    name?: string,
+    addressee?: string
+  ): Promise<void>;
   /**
    * Hand an entry over to the transit branch, once asked (see
    * `TransitActions`)

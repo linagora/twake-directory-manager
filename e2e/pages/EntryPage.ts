@@ -27,6 +27,10 @@ export class EntryPage {
   /** The name of the entry, with "In transit" after it when it is */
   readonly heading: Locator;
   readonly transitTag: Locator;
+  /** Whom an entry in transit is handed over to: "For Engineering" (#421) */
+  readonly transitFor: Locator;
+  /** The note left with that hand-over */
+  readonly transitNote: Locator;
   /** Under the name: "alice · alice@example.com" */
   readonly subtitle: Locator;
   /** Back to the list, above the card */
@@ -52,6 +56,8 @@ export class EntryPage {
     this.article = scope.getByRole('article');
     this.heading = this.article.getByRole('heading', { level: 2 });
     this.transitTag = this.heading.locator('.dc-tag-transit');
+    this.transitFor = this.article.locator('[data-transit-for]');
+    this.transitNote = this.article.locator('[data-transit-note]');
     this.subtitle = this.article.locator('[data-subtitle]');
     this.backButton = scope.getByRole('button', { name: 'Back', exact: true });
     this.changeState = this.article.locator('[data-status]');

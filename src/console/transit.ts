@@ -27,6 +27,8 @@ import type { AttachedOptions } from '../components/AttachedTables';
 export interface TransitDeps {
   /** What the caller may do, read from the scope as it is now */
   rights(): Rights;
+  /** The entities, to find the one an entry waiting in transit belongs to */
+  entities(): EntityDescriptor[];
   /** The translator of the interface's language now */
   translator(): Translator;
   /** The page the address names now */
@@ -35,8 +37,18 @@ export interface TransitDeps {
   link(): HTMLElement | null;
   /** What an organization holds, read as the console reads it */
   readMembers(dn: string): Promise<AttachedEntries>;
-  /** Claim an entry into one of the caller's organizations */
-  claim(entity: EntityDescriptor, id: string, name?: string): Promise<void>;
+  /**
+   * Claim an entry into one of the caller's organizations, the one it is
+   * handed over to chosen first
+   */
+  claim(
+    entity: EntityDescriptor,
+    id: string,
+    name?: string,
+    addressee?: string
+  ): Promise<void>;
+  /** An organization's path, read from its DN alone */
+  pathOf(dn: string): string;
   /** Where work nobody waits for ends when it fails */
   readonly report: Reporter;
 }
@@ -53,15 +65,24 @@ export class TransitService {
   /**
    * The banner's Transit link: the branch's name, and how many entries wait
    * there when some do — "Transit (2)" — so that an administrator is told
-   * of a hand-over without thinking of looking.
+   * of a hand-over without thinking of looking. Only what the caller may
+   * claim is counted: not an entry handed over to another organization
+   * (#421), nor any for a caller who writes nothing.
    */
   label(): string {
-    const transit = this.deps.rights().transit;
+    const rights = this.deps.rights();
+    const transit = rights.transit;
     if (!transit) return '';
     const name = rdnValue(transit);
     const waiting = this.waiting;
-    if (!waiting?.entries.length) return name;
-    return `${name} (${waiting.entries.length}${waiting.truncated ? '+' : ''})`;
+    const entities = this.deps.entities();
+    const count =
+      waiting?.entries.filter(entry => {
+        const entity = entities.find(item => item.key === entry.entity);
+        return !!entity && rights.claimable(entry, entity);
+      }).length ?? 0;
+    if (!count) return name;
+    return `${name} (${count}${waiting?.truncated ? '+' : ''})`;
   }
 
   /**
@@ -151,11 +172,45 @@ export class TransitService {
             deps.claim(
               entity,
               entry.label,
-              entry.values?.displayName || entry.label
+              entry.values?.displayName || entry.label,
+              entry.transitTarget
             ),
           'claim',
           deps.report
         ),
+    };
+  }
+
+  /**
+   * The _For_ column of the rows listing what waits in transit: the
+   * organization each entry is handed over to, and the note left with it
+   * (#421). None when the server keeps no address.
+   */
+  addressColumn(): AttachedOptions['address'] {
+    const deps = this.deps;
+    if (!deps.rights().transitAddress) return undefined;
+    return {
+      heading: deps.translator().t('transit.for'),
+      anyone: deps.translator().t('transit.anyAdministrator'),
+      pathOf: (dn: string): string => deps.pathOf(dn),
+    };
+  }
+
+  /**
+   * What waits in transit, in the order the Overview lists it: first what is
+   * handed over to the caller's organizations, then what is handed over to
+   * anyone, then the rest, each in the order the server listed it (#421).
+   *
+   * @param waiting what the branch holds
+   * @returns the same, sorted
+   */
+  mineFirst(waiting: AttachedEntries): AttachedEntries {
+    const rights = this.deps.rights();
+    const rank = (entry: AttachedEntry): number =>
+      rights.addressedToMe(entry) ? 0 : entry.transitTarget ? 2 : 1;
+    return {
+      ...waiting,
+      entries: [...waiting.entries].sort((a, b) => rank(a) - rank(b)),
     };
   }
 

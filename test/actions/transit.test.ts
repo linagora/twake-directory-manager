@@ -99,12 +99,15 @@ describe('actions/transit', () => {
     const handingOver = async (
       account: Entry = alice,
       answers?: (server: nock.Scope) => void,
-      delegated = false
+      delegated = false,
+      addressed = true
     ): Promise<Mounted> => {
       // The scenario is a group Sophie does not write: keep the delegation
       // out of it, as a server before it answered none.
       const scope = read<Scope>('scopes/sophie.martin.json');
       if (!delegated) delete scope.delegatedGroups;
+      // A server keeping no address for a hand-over, before ldap-rest 2.10.0.
+      if (!addressed) scope.transitAddress = null;
       const mounted = await mountConsole({
         hash: 'users/alice',
         scope,
@@ -165,7 +168,7 @@ describe('actions/transit', () => {
         )
       ).to.deep.equal([
         'Alice Moreau leaves Sales / France for Transit.',
-        'Every administrator will see this entry and may claim it; you will no longer manage it.',
+        'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.',
       ]);
       expect(body.querySelector('.dc-confirm-choices')).to.equal(null);
       // Reversible: claimed back, it is the button of a step, not a danger.
@@ -374,13 +377,179 @@ describe('actions/transit', () => {
           panelOf(root).body.querySelectorAll('[data-confirm-body] > p')
         ).map(line => line.textContent)
       ).to.deep.equal([
-        'Every administrator will see this entry and may claim it; you will no longer manage it.',
+        'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.',
       ]);
       moves(server);
       click(panelOf(root).body, '[data-confirm]');
       await until(() => toast(root) !== '');
       expect(calls).to.include(moved);
       expect(toast(root)).to.equal('alice is in transit');
+    });
+
+    describe('to an organization, with a note (#421)', () => {
+      /** Alice in no group: the question is the hand-over's alone. */
+      const alone: Entry = { ...alice, memberOf: [] };
+      const noGroups = (server: nock.Scope): void => {
+        server.get(/\/api\/v1\/ldap\/groups\?match=/).reply(200, {});
+      };
+      const backend = `ou=Backend,${engineering}`;
+      /** The whole tree searched for a text, as the server answers. */
+      const searchedTop =
+        (query: string, found: Entry[]) =>
+        (server: nock.Scope): void => {
+          const path = `/api/v1/ldap/organizations/${top}/search?q=${query}`;
+          server.get(uri => decodeURIComponent(uri) === path).reply(200, found);
+        };
+      /** The fields of the question: whom it is for, and the note. */
+      const fieldsOf = (
+        body: HTMLElement
+      ): {
+        input: HTMLInputElement;
+        results: HTMLElement;
+        note: HTMLTextAreaElement;
+      } => {
+        const input = body.querySelector<HTMLInputElement>(
+          '[data-transit-to] [role="combobox"]'
+        );
+        const results = body.querySelector<HTMLElement>(
+          '[data-transit-to] [role="listbox"]'
+        );
+        const note =
+          body.querySelector<HTMLTextAreaElement>('#dc-transit-note');
+        if (!input || !results || !note) throw new Error('no fields');
+        return { input, results, note };
+      };
+      const suggestions = (results: HTMLElement): string[] =>
+        Array.from(results.querySelectorAll('[role="option"]')).map(
+          option => option.textContent ?? ''
+        );
+
+      it('should hand it over to any administrator unless an organization is chosen', async () => {
+        const { root, calls, server } = await handingOver(alone, noGroups);
+        const { body } = panelOf(root);
+        const { input, note } = fieldsOf(body);
+        expect(
+          body.querySelector(`label[for="${input.id}"]`)?.textContent
+        ).to.equal('To');
+        expect(
+          body.querySelector('[data-transit-to] [data-none]')?.textContent
+        ).to.equal('Any administrator (Transit)');
+        expect(
+          body.querySelector('label[for="dc-transit-note"]')?.textContent
+        ).to.equal('Note for the receiving administrator');
+        expect(note.maxLength).to.equal(500);
+        expect(body.textContent).to.include('Optional, at most 500 characters');
+        // Addressing it keeps it for the addressee's administrators: the
+        // question no longer promises it to every one.
+        expect(body.textContent).to.include(
+          'unless you address it to an organization below'
+        );
+        expect(body.textContent).to.not.include('may claim it; you will');
+        // The question still starts on Cancel.
+        expect(document.activeElement).to.equal(
+          body.querySelector('[data-cancel]')
+        );
+        // The body is the move's alone: nothing more is sent.
+        moves(server);
+        click(body, '[data-confirm]');
+        await until(() => toast(root) !== '');
+        expect(calls).to.include(moved);
+        expect(toast(root)).to.equal('alice (Sales / France) is in transit');
+      });
+
+      it('should hand it over to an organization of the whole tree, with the note', async () => {
+        const { root, calls, server } = await handingOver(alone, answer => {
+          noGroups(answer);
+          searchedTop('eng', [
+            {
+              dn: backend,
+              ou: 'Backend',
+              twakeDepartmentPath: 'Engineering / Backend',
+            },
+            // The transit branch is no organization to hand over to.
+            { dn: transit, ou: 'Transit', twakeDepartmentPath: 'Transit' },
+            {
+              dn: engineering,
+              ou: 'Engineering',
+              twakeDepartmentPath: 'Engineering',
+            },
+          ])(answer);
+        });
+        const { body } = panelOf(root);
+        const { input, results, note } = fieldsOf(body);
+        type(input, 'eng');
+        await until(() => suggestions(results).length > 0);
+        // Sophie writes Sales only: the tree is searched from its top.
+        expect(callsOf(calls, 'organizationSearchRead')).to.deep.equal([
+          'organizationSearchRead(eng)',
+        ]);
+        expect(suggestions(results)).to.deep.equal([
+          'Engineering',
+          'Engineering / Backend',
+        ]);
+        press('ArrowDown');
+        press('Enter');
+        const to = body.querySelector('[data-transit-to] [data-chosen]');
+        expect(to?.textContent).to.include('Engineering / Backend');
+        expect(to?.querySelector('[data-none]')).to.equal(null);
+        type(note, 'Moves to Backend on 5 January');
+        server
+          .post('/api/v1/ldap/users/alice/move', {
+            targetOrgDn: transit,
+            transitTarget: backend,
+            transitNote: 'Moves to Backend on 5 January',
+          })
+          .reply(200, {});
+        click(body, '[data-confirm]');
+        await until(() => toast(root) !== '');
+        expect(refused(root)).to.be.false;
+        expect(toast(root)).to.equal(
+          'alice (Sales / France) is in transit for Engineering / Backend'
+        );
+      });
+
+      it('should send the note alone, and go back to any administrator once the choice is removed', async () => {
+        const { root, server } = await handingOver(alone, answer => {
+          noGroups(answer);
+          searchedTop('eng', [
+            {
+              dn: engineering,
+              ou: 'Engineering',
+              twakeDepartmentPath: 'Engineering',
+            },
+          ])(answer);
+        });
+        const { body } = panelOf(root);
+        const { input, results, note } = fieldsOf(body);
+        type(input, 'eng');
+        await until(() => suggestions(results).length > 0);
+        press('Enter');
+        click(body, '[data-transit-to] [data-remove]');
+        expect(
+          body.querySelector('[data-transit-to] [data-none]')?.textContent
+        ).to.equal('Any administrator (Transit)');
+        type(note, '  Starts on Monday  ');
+        server
+          .post('/api/v1/ldap/users/alice/move', {
+            targetOrgDn: transit,
+            transitNote: 'Starts on Monday',
+          })
+          .reply(200, {});
+        click(body, '[data-confirm]');
+        await until(() => toast(root) !== '');
+        expect(refused(root)).to.be.false;
+        expect(toast(root)).to.equal('alice (Sales / France) is in transit');
+      });
+
+      it('should ask as before on a server that keeps no address', async () => {
+        const { root } = await handingOver(alone, noGroups, false, false);
+        const { body } = panelOf(root);
+        expect(body.querySelector('[data-transit-to]')).to.equal(null);
+        expect(body.querySelector('#dc-transit-note')).to.equal(null);
+        expect(body.textContent).to.include(
+          'Every administrator will see this entry and may claim it; you will no longer manage it.'
+        );
+      });
     });
   });
 
@@ -389,12 +558,13 @@ describe('actions/transit', () => {
     const card = async (
       scope: MountOptions['scope'],
       answers: (server: nock.Scope) => void,
-      language = 'en'
+      language = 'en',
+      account: Entry = bob
     ): Promise<Mounted> => {
       const mounted = await mountConsole({
         hash: 'users/bob',
         scope,
-        account: bob,
+        account,
         language,
         answers,
       });
@@ -654,6 +824,29 @@ describe('actions/transit', () => {
           'Bob Schneider moved to Government of Mongolia / mojha.gov.mn'
         );
         await until(() => transitReads(calls) > counted);
+      });
+
+      it('should choose first the organization the entry is handed over to (#421)', async () => {
+        const { root, server, calls } = await card('admin', wide, 'en', {
+          ...bob,
+          twakeTransitTarget: wanted,
+        });
+        await claiming(root);
+        const { body } = panelOf(root);
+        expect(body.querySelector('[data-chosen]')?.textContent).to.include(
+          'Government of Mongolia / mojha.gov.mn'
+        );
+        const submit = body.querySelector<HTMLButtonElement>(
+          'button[type="submit"]'
+        );
+        expect(submit?.textContent).to.equal('Claim into mojha.gov.mn');
+        expect(submit?.disabled).to.be.false;
+        server
+          .post('/api/v1/ldap/users/bob/move', { targetOrgDn: wanted })
+          .reply(200, {});
+        click(body, 'button[type="submit"]');
+        await until(() => toast(root) !== '');
+        expect(calls).to.include(`move(users, bob, ${wanted})`);
       });
 
       it('should open the search once a read shows the tree too wide, without walking on', async () => {
@@ -970,6 +1163,153 @@ describe('actions/transit', () => {
         ]);
         expect(shown).to.not.include('Government of Mongolia / mojha.gov.mn');
         expect(callsOf(calls, 'organizationSearchRead')).to.deep.equal([]);
+      });
+    });
+
+    describe('an entry handed over to an organization (#421)', () => {
+      const backend = `ou=Backend,${engineering}`;
+      /** Bob, handed over to Engineering / Backend with a note. */
+      const forBackend: Entry = {
+        ...bob,
+        twakeTransitTarget: backend,
+        twakeTransitNote: 'Moves to Backend on 5 January',
+      };
+      const engineeringTree = children(engineering, [
+        {
+          dn: `ou=Frontend,${engineering}`,
+          ou: 'Frontend',
+          twakeDepartmentPath: 'Engineering / Frontend',
+        },
+        {
+          dn: backend,
+          ou: 'Backend',
+          twakeDepartmentPath: 'Engineering / Backend',
+        },
+      ]);
+
+      it('should say whom it is for and the note, and offer the claim into it first', async () => {
+        const { root } = await card(
+          'eric.dubois',
+          engineeringTree,
+          'en',
+          forBackend
+        );
+        const main = root.querySelector<HTMLElement>('[data-main]');
+        expect(main?.querySelector('[data-transit-for]')?.textContent).to.equal(
+          'For Engineering / Backend'
+        );
+        expect(
+          main?.querySelector('[data-transit-note]')?.textContent
+        ).to.equal('Moves to Backend on 5 January');
+        await claiming(root);
+        const { body } = panelOf(root);
+        expect(offered(body)).to.deep.equal([
+          'Engineering',
+          'Engineering / Frontend',
+          'Engineering / Backend',
+        ]);
+        expect(
+          body.querySelector<HTMLSelectElement>('#dc-claim-target')?.value
+        ).to.equal(backend);
+        expect(
+          body.querySelector('button[type="submit"]')?.textContent
+        ).to.equal('Claim into Backend');
+      });
+
+      it('should not offer the claim to an administrator who does not write it', async () => {
+        const { root } = await card('sophie.martin', () => undefined, 'en', {
+          ...forBackend,
+        });
+        const main = root.querySelector<HTMLElement>('[data-main]');
+        expect(main?.querySelector('[data-transit-for]')?.textContent).to.equal(
+          'For Engineering / Backend'
+        );
+        expect(main?.querySelector('[data-claim]')).to.equal(null);
+      });
+
+      it('should say it in French', async () => {
+        const { root } = await card(
+          'eric.dubois',
+          engineeringTree,
+          'fr',
+          forBackend
+        );
+        expect(
+          root.querySelector('[data-main] [data-transit-for]')?.textContent
+        ).to.equal('Pour Engineering / Backend');
+      });
+
+      it('should list first on the Overview what is for the caller, and count only that and what is for anyone', async () => {
+        const waiting = `/api/v1/ldap/organizations/${transit}/subnodes?objectClass=twakeAccount`;
+        const person = (uid: string, name: string, target?: string): Entry => ({
+          dn: `uid=${uid},ou=users,dc=example,dc=com`,
+          objectClass: ['top', 'twakeAccount', 'twakeWhitePages'],
+          uid,
+          displayName: name,
+          twakeDepartmentLink: transit,
+          ...(target ? { twakeTransitTarget: target } : {}),
+        });
+        const { root } = await mountConsole({
+          scope: 'sophie.martin',
+          answers: answer =>
+            answer
+              .get(uri => decodeURIComponent(uri) === waiting)
+              .reply(200, [
+                forBackend,
+                person('carl', 'Carl Anyone'),
+                person('dana', 'Dana Sales', `ou=France,${sales}`),
+              ]),
+        });
+        await until(() => !!root.querySelector('[data-transit-section]'));
+        const rows = Array.from(
+          root.querySelectorAll<HTMLElement>('[data-transit-section] tbody tr')
+        );
+        expect(
+          rows.map(row => row.querySelector('td')?.textContent?.trim())
+        ).to.deep.equal(['Dana Sales', 'Carl Anyone', 'Bob Schneider']);
+        const headings = Array.from(
+          root.querySelectorAll('[data-transit-section] th')
+        ).map(cell => cell.textContent?.trim());
+        expect(headings).to.include('For');
+        expect(
+          rows.map(row => row.querySelector('[data-transit-for]')?.textContent)
+        ).to.deep.equal([
+          'Sales / France',
+          'Any administrator',
+          'Engineering / BackendMoves to Backend on 5 January',
+        ]);
+        // Bob is Engineering's to claim.
+        expect(
+          rows.map(row => !!row.querySelector('[data-row-action]'))
+        ).to.deep.equal([true, true, false]);
+        expect(root.querySelector('[data-transit-link]')?.textContent).to.equal(
+          'Transit (2)'
+        );
+        expect(
+          root.querySelector('[data-transit-section] h2')?.textContent
+        ).to.equal('Waiting in transit (3)');
+      });
+
+      it('should show no For column on a server that keeps no address', async () => {
+        const waiting = `/api/v1/ldap/organizations/${transit}/subnodes?objectClass=twakeAccount`;
+        const scope = read<Scope>('scopes/sophie.martin.json');
+        scope.transitAddress = null;
+        const { root } = await mountConsole({
+          scope,
+          answers: answer =>
+            answer
+              .get(uri => decodeURIComponent(uri) === waiting)
+              .reply(200, [forBackend]),
+        });
+        await until(() => !!root.querySelector('[data-transit-section]'));
+        expect(root.querySelector('[data-transit-for]')).to.equal(null);
+        // Read as any hand-over: anyone's to claim, and counted.
+        expect(
+          root.querySelector('[data-transit-section] [data-row-action]')
+        ).to.not.equal(null);
+        expect(root.querySelector('[data-transit-link]')?.textContent).to.equal(
+          'Transit (1)'
+        );
       });
     });
 

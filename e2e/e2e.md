@@ -128,6 +128,8 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] TRANSIT-04 (P2) Hand over and claim a group — `transit.spec.ts` (the toast names the organization it leaves, #127)
 - [x] TRANSIT-05 (P3) Account with no rights to claim into — `transit.spec.ts`
 - [x] TRANSIT-06 (P1) The Overview lists what waits in transit with Claim… on each row, first among its sections, and a claim from there takes the entry off the list without a reload — `transit.spec.ts` (the exact count and the absence of the section with Transit empty are unit-tested: other tests put entries in transit in parallel, #127)
+- [x] TRANSIT-08 (P1) Hand an account over to an organization, with a note — `transit.spec.ts` (To offers Any administrator (Transit) by default and a search of the organizations; the toast names the organization, LDAP holds the address and the note, the card says For {organization} and the note, #421; sent by admin: ldap-rest 2.10.0 lets a local administrator search only their own branches; skipped before ldap-rest 2.10.0)
+- [x] TRANSIT-09 (P1) An entry handed over to Engineering: eric.dubois sees it For Engineering with the note, first on the Overview and counted in Transit (N), and Claim… chooses Engineering first; sophie.martin lists it but neither counts nor claims it; claimed, it loses the address and the note — `transit.spec.ts` (claimed by admin into an organization of the test's own: SCOPE-02 reads Engineering whole, #421; skipped before ldap-rest 2.10.0)
 
 ## Deleted items
 

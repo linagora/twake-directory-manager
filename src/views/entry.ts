@@ -7,7 +7,7 @@
 
 import { EntityDetail } from '../components/EntityDetail';
 import type { ConsoleContext } from '../console/context';
-import { readFailure } from '../format';
+import { dnPath, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
@@ -139,10 +139,27 @@ export class EntryView {
       canDelete: !readOnly && rights.deletes(entity, entry),
       notice,
       inTransit: transit.inTransit,
+      // Whom it is handed over to, and the note left with it (#421).
+      addressee: {
+        path:
+          transit.target &&
+          dnPath(
+            transit.target,
+            ctx.api.organizationRoot,
+            ctx.api.organizationPathSeparator
+          ),
+        note: transit.note,
+      },
       onClaim: transit.claim
         ? (): void =>
             background(
-              () => ctx.claim(entity, id, ctx.personName(entity, entry, id)),
+              () =>
+                ctx.claim(
+                  entity,
+                  id,
+                  ctx.personName(entity, entry, id),
+                  transit.target
+                ),
               'claim',
               ctx.report
             )

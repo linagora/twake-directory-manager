@@ -10,6 +10,17 @@ Built on ldap-rest 2.10.0.
 
 ### Features
 
+- _Addressed hand-overs_: _Hand over_ can name the organization the entry
+  is for (_To_) and leave a note for the receiving administrator. The card
+  and the transit listings say _For_ and show the note, the Overview lists
+  first what is for you, the banner's _Transit_ counter counts only what you
+  may claim, and _Claim…_ preselects the addressee. It needs ldap-rest 2.10.0
+  and a deployment that turns it on
+  ([README](README.md#addressed-hand-overs)); a local administrator finds in
+  _To_ only the organizations the server lets them search, until
+  [linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906)
+  (#421)
+
 - _Helpdesk and readers_: an organization can name a helpdesk and readers.
   The helpdesk sets an account's password, lifts a lock set after failed
   sign-ins and switches it between Active and Disabled, and nothing else;

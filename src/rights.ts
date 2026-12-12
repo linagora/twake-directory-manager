@@ -104,6 +104,34 @@ export interface TransitState {
    * first. Absent when the entry is not in transit
    */
   rights?: { write: boolean; delete: boolean };
+  /**
+   * The organization it is handed over to, when the server keeps one and
+   * the hand-over named it (#421): only an administrator writing it, or a
+   * branch above it, claims the entry
+   */
+  target?: string;
+  /** The note left with it for that organization's administrators */
+  note?: string;
+}
+
+/**
+ * The first value of an attribute of an entry, as text; empty when it holds
+ * none.
+ */
+function firstValue(entry: Entry, name: string | undefined): string {
+  if (!name) return '';
+  const raw = entryValue(entry, name);
+  return String((Array.isArray(raw) ? raw[0] : raw) ?? '').trim();
+}
+
+/**
+ * Whether the caller writes an organization or a branch above it: the
+ * administrators a hand-over addressed to it is for (#421).
+ */
+function writesTarget(scope: Scope, target: string): boolean {
+  return scope.branches.some(
+    branch => branch.write && withinDn(target, branch.dn)
+  );
 }
 
 /**
@@ -142,13 +170,22 @@ export function transitState(
       scope.branches.some(
         branch => branch[right] && withinDn(judged, branch.dn)
       );
+    // Whom it is for, when the server keeps it: the server lets only the
+    // administrators of that organization, or of a branch above it, claim
+    // it (#421).
+    const target = firstValue(entry, scope.transitAddress?.targetAttribute);
+    const note = firstValue(entry, scope.transitAddress?.noteAttribute);
     return {
       inTransit: true,
       claim:
         (!!link || entity.kind !== 'group') &&
-        scope.branches.some(branch => branch.write),
+        (target
+          ? writesTarget(scope, target)
+          : scope.branches.some(branch => branch.write)),
       handOver: false,
       rights: { write: grants('write'), delete: grants('delete') },
+      ...(target ? { target } : {}),
+      ...(note ? { note } : {}),
     };
   }
 
@@ -353,6 +390,23 @@ export class Rights {
       : undefined;
   }
 
+  /**
+   * Where the server keeps whom an entry in transit is for and the note
+   * left with it, when it keeps them (#421): a hand-over may then name
+   * both, the note up to `noteMaxLength` characters.
+   */
+  get transitAddress():
+    { target: string; note: string; noteMaxLength: number } | undefined {
+    const address = this.transit ? this.scope?.transitAddress : undefined;
+    return address?.targetAttribute && address.noteAttribute
+      ? {
+          target: address.targetAttribute,
+          note: address.noteAttribute,
+          noteMaxLength: address.noteMaxLength,
+        }
+      : undefined;
+  }
+
   /** Who is signed in, as the scope names them. */
   get user(): string | undefined {
     return this.scope?.user || undefined;
@@ -426,9 +480,7 @@ export class Rights {
   writesWithin(dn: string): boolean {
     if (this.scopeSilent) return false;
     if (!scopeRestricts(this.scope)) return true;
-    return this.scope.branches.some(
-      branch => branch.write && withinDn(dn, branch.dn)
-    );
+    return writesTarget(this.scope, dn);
   }
 
   /**
@@ -721,9 +773,22 @@ export class Rights {
   claimable(entry: AttachedEntry, entity: EntityDescriptor): boolean {
     const transit = this.transit;
     if (!transit || !entity.organizationLink) return false;
+    const target = this.transitAddress?.target;
     return transitState(this.scope, entity, {
       dn: entry.dn,
       [entity.organizationLink]: transit,
+      ...(target && entry.transitTarget
+        ? { [target]: entry.transitTarget }
+        : {}),
     }).claim;
+  }
+
+  /**
+   * Whether an entry waiting in transit is handed over to one of the
+   * caller's organizations: one they write, or a branch above it holds
+   * (#421). The Overview lists those first.
+   */
+  addressedToMe(entry: AttachedEntry): boolean {
+    return !!entry.transitTarget && this.writesWithin(entry.transitTarget);
   }
 }

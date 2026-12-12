@@ -9,6 +9,8 @@
  * @module twake-directory-manager/types
  */
 
+import type { SafeHtml } from './shared/html';
+
 /** Semantic role of an attribute, as declared by the server-side schema. */
 export type SchemaRole = string;
 
@@ -159,6 +161,22 @@ export interface AttachedEntry {
    * kept as the DN it holds
    */
   values?: Record<string, string>;
+  /**
+   * The organization it was handed over to, while it waits in transit, when
+   * the server keeps one (`transitAddress` of the scope, #421)
+   */
+  transitTarget?: string;
+  /** The note left for that organization's administrators, with it */
+  transitNote?: string;
+}
+
+/**
+ * The attributes an entry in transit keeps whom it is handed over to and a
+ * note in, as the scope names them (#421).
+ */
+export interface TransitAddressAttributes {
+  target: string;
+  note: string;
 }
 
 /** Entries attached to an organization, as many as the server listed. */
@@ -212,6 +230,17 @@ export interface Scope {
    * `null` or absent when there is none
    */
   transit?: string | null;
+  /**
+   * The attributes an entry in transit keeps the organization it is handed
+   * over to and a note in, from the ldap-rest of linagora/ldap-rest#886: a
+   * hand-over may then name both. `null` or absent when the server keeps
+   * none (#421)
+   */
+  transitAddress?: {
+    targetAttribute: string;
+    noteAttribute: string;
+    noteMaxLength: number;
+  } | null;
   /**
    * Groups whose members the caller manages through a delegation, as
    * ldap-rest reports them. Absent on an older server: no delegation is
@@ -330,6 +359,12 @@ export interface Confirmation {
    * `checked` is set to the box's state once the question is answered.
    */
   choices?: { title: string; options: { label: string; checked: boolean }[] };
+  /**
+   * Fields asked along with the action, drawn after the paragraphs and the
+   * choices, and made to work once drawn: whom a hand-over is for, and a
+   * note. They keep what they hold themselves; the question only draws them
+   */
+  fields?: { markup: SafeHtml; bind(container: HTMLElement): void };
 }
 
 /** What the image's own plugin says about the console (`features.console`). */

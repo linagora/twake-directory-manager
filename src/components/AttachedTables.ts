@@ -78,6 +78,18 @@ export interface AttachedOptions {
     offered(entry: AttachedEntry, entity: EntityDescriptor): boolean;
     run(entry: AttachedEntry, entity: EntityDescriptor): void;
   };
+  /**
+   * The _For_ column of what waits in transit: the organization each entry
+   * is handed over to, by its path, and the note left with it (#421)
+   */
+  address?: {
+    /** The column's heading */
+    heading: string;
+    /** What an entry handed over to no organization says */
+    anyone: string;
+    /** An organization's path, from its DN */
+    pathOf(dn: string): string;
+  };
   /** Leave out a table with no row, rather than say that no one is there */
   hideEmpty?: boolean;
   /**
@@ -321,6 +333,9 @@ export class AttachedTables {
                 name: { labelledBy: heading },
                 columns: [
                   ...roles.map(role => ({ heading: this.heading(lead, role) })),
+                  ...(this.options.address
+                    ? [{ heading: this.options.address.heading }]
+                    : []),
                   ...(this.options.rowAction
                     ? [
                         {
@@ -373,6 +388,8 @@ export class AttachedTables {
           : stateMarkup(state, shown);
       return html`<td title="${shown}">${content}</td>`;
     });
+    const address = this.options.address;
+    if (address) cells.push(this.addressCell(entry, address));
     const action = this.options.rowAction;
     if (action)
       cells.push(
@@ -385,6 +402,27 @@ export class AttachedTables {
         }</td>`
       );
     return html`<tr${href ? html` data-href="${href}"` : ''}>${cells}</tr>`;
+  }
+
+  /**
+   * Whom an entry waiting in transit is for, by the organization's path, and
+   * the note left with it under it; anyone, said muted, when the hand-over
+   * named no organization.
+   */
+  private addressCell(
+    entry: AttachedEntry,
+    address: NonNullable<AttachedOptions['address']>
+  ): SafeHtml {
+    const path = entry.transitTarget && address.pathOf(entry.transitTarget);
+    return html`<td data-transit-for title="${path || address.anyone}">${
+      path || html`<span class="dc-muted">${address.anyone}</span>`
+    }${
+      entry.transitNote
+        ? html`<span class="dc-transit-note" data-transit-note>${
+            entry.transitNote
+          }</span>`
+        : ''
+    }</td>`;
   }
 
   /** A value as the lists show it: a pointer by the name of its target. */
