@@ -33,6 +33,28 @@ export async function roleOn(
 }
 
 /**
+ * Whether the server serving this page is at least this version of ldap-rest, as
+ * `GET /api/v1/config` says it: for a fix no route or field tells, as Unlock on an account locked
+ * after failed sign-ins, which OpenLDAP 2.6 refused before ldap-rest 2.6.2 (it deleted
+ * `pwdFailureTime`). A server that does not say its version is taken for an older one.
+ *
+ * @param least the version, `major.minor.patch`
+ */
+export async function serverAtLeast(
+  page: Page,
+  least: string
+): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  const version = (answer.body as { version?: string }).version;
+  if (!version) return false;
+  const parts = (text: string): number[] =>
+    text.split(/[.-]/, 3).map(part => Number.parseInt(part, 10) || 0);
+  const [have, want] = [parts(version), parts(least)];
+  const differs = have.findIndex((part, index) => part !== want[index]);
+  return differs === -1 || have[differs] > want[differs];
+}
+
+/**
  * Whether the server serving this page keeps whom a hand-over to the transit branch is for, and
  * a note: the scope names the two attributes in `transitAddress` from ldap-rest 2.10.0 (#421),
  * when the stack's options name them. The suite also runs against the floor of the range.

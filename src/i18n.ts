@@ -484,6 +484,53 @@ const en: Catalogue = {
   'upcoming.deletionCancelled': '{name} will no longer be deleted',
   'schedule.disableOn': 'Will be disabled on {date}',
   'schedule.deletionOn': 'Will be deleted on {date}',
+  'passwordStatus.expiresOn': 'Password expires on {date}',
+  'passwordStatus.expired': 'Password expired',
+  'passwordStatus.policy': 'Password policy: {policy}',
+  'passwordWatch.locked': 'Locked accounts ({count})',
+  'passwordWatch.lockedTitle': 'Locked accounts',
+  'passwordWatch.lockedHelp':
+    'Locked after too many failed sign-ins. Unlock an account from its card.',
+  'passwordWatch.lockedEmpty': 'No account is locked',
+  'passwordWatch.lockedFailed': 'The locked accounts could not be read.',
+  'passwordWatch.expiring': 'Passwords expiring soon ({count})',
+  'passwordWatch.expiringTitle': 'Passwords expiring soon',
+  'passwordWatch.expiringHelp.one':
+    'Within the next {count} day. Reset a password from the account’s card.',
+  'passwordWatch.expiringHelp.other':
+    'Within the next {count} days. Reset a password from the account’s card.',
+  'passwordWatch.expiringEmpty.one':
+    'No password expires in the next {count} day',
+  'passwordWatch.expiringEmpty.other':
+    'No password expires in the next {count} days',
+  'passwordWatch.expiringFailed':
+    'The passwords expiring soon could not be read.',
+  'passwordWatch.more': 'And {count} more, not shown here.',
+  'passwordWatch.readOnly':
+    'These lists may also hold accounts you only read: their cards then offer neither Unlock nor Reset password.',
+  'passwordWatch.column.name': 'Name',
+  'passwordWatch.column.identifier': 'Identifier',
+  'passwordWatch.column.mail': 'Mail',
+  'passwordWatch.column.lockedAt': 'Locked since',
+  'passwordWatch.column.failures': 'Failed sign-ins',
+  'passwordWatch.column.expiresAt': 'Expires on',
+  'policyField.label': 'Password policy',
+  'policyField.default': 'Default policy',
+  'policyField.defaultNamed': 'Default policy ({policy})',
+  'policyField.saveFailed':
+    'Saved; the password policy could not be applied: {reason}',
+  'policyField.failed':
+    'The password policies could not be read: the account’s is left as it is.',
+  'policyField.statusFailed':
+    'The account’s password policy could not be read: it is left as it is.',
+  'bulk.applyPolicy': 'Apply a password policy…',
+  'bulk.policyTitle.one': 'Apply a password policy — {count} account',
+  'bulk.policyTitle.other': 'Apply a password policy — {count} accounts',
+  'bulk.policyApply': 'Apply',
+  'bulk.policyDone.one': 'Policy {policy} applied to {count} account',
+  'bulk.policyDone.other': 'Policy {policy} applied to {count} accounts',
+  'bulk.defaultPolicyDone.one': 'Default policy applied to {count} account',
+  'bulk.defaultPolicyDone.other': 'Default policy applied to {count} accounts',
   'reminder.default': 'Deployment default',
   'reminder.none': 'No reminder',
   'reminder.days.one': '{count} day before',
@@ -1152,6 +1199,58 @@ const fr: Catalogue = {
   'upcoming.deletionCancelled': '{name} ne sera plus supprimé',
   'schedule.disableOn': 'Sera désactivé le {date}',
   'schedule.deletionOn': 'Sera supprimé le {date}',
+  'passwordStatus.expiresOn': 'Le mot de passe expire le {date}',
+  'passwordStatus.expired': 'Mot de passe expiré',
+  'passwordStatus.policy': 'Politique de mot de passe : {policy}',
+  'passwordWatch.locked': 'Comptes verrouillés ({count})',
+  'passwordWatch.lockedTitle': 'Comptes verrouillés',
+  'passwordWatch.lockedHelp':
+    'Verrouillés après trop d’échecs de connexion. Déverrouillez un compte depuis sa fiche.',
+  'passwordWatch.lockedEmpty': 'Aucun compte n’est verrouillé',
+  'passwordWatch.lockedFailed':
+    'Les comptes verrouillés n’ont pas pu être lus.',
+  'passwordWatch.expiring': 'Mots de passe expirant bientôt ({count})',
+  'passwordWatch.expiringTitle': 'Mots de passe expirant bientôt',
+  'passwordWatch.expiringHelp.one':
+    'Dans le prochain jour. Réinitialisez un mot de passe depuis la fiche du compte.',
+  'passwordWatch.expiringHelp.other':
+    'Dans les {count} prochains jours. Réinitialisez un mot de passe depuis la fiche du compte.',
+  'passwordWatch.expiringEmpty.one':
+    'Aucun mot de passe n’expire dans le prochain jour',
+  'passwordWatch.expiringEmpty.other':
+    'Aucun mot de passe n’expire dans les {count} prochains jours',
+  'passwordWatch.expiringFailed':
+    'Les mots de passe expirant bientôt n’ont pas pu être lus.',
+  'passwordWatch.more': 'Et {count} de plus, non affichés ici.',
+  'passwordWatch.readOnly':
+    'Ces listes peuvent aussi compter des comptes que vous lisez seulement : leurs fiches ne proposent alors ni Déverrouiller ni Réinitialiser le mot de passe.',
+  'passwordWatch.column.name': 'Nom',
+  'passwordWatch.column.identifier': 'Identifiant',
+  'passwordWatch.column.mail': 'Courriel',
+  'passwordWatch.column.lockedAt': 'Verrouillé depuis',
+  'passwordWatch.column.failures': 'Échecs de connexion',
+  'passwordWatch.column.expiresAt': 'Expire le',
+  'policyField.label': 'Politique de mot de passe',
+  'policyField.default': 'Politique par défaut',
+  'policyField.defaultNamed': 'Politique par défaut ({policy})',
+  'policyField.saveFailed':
+    'Enregistré ; la politique de mot de passe n’a pas pu être appliquée : {reason}',
+  'policyField.failed':
+    'Les politiques de mot de passe n’ont pas pu être lues : celle du compte reste inchangée.',
+  'policyField.statusFailed':
+    'La politique de mot de passe du compte n’a pas pu être lue : elle reste inchangée.',
+  'bulk.applyPolicy': 'Appliquer une politique de mot de passe…',
+  'bulk.policyTitle.one':
+    'Appliquer une politique de mot de passe — {count} compte',
+  'bulk.policyTitle.other':
+    'Appliquer une politique de mot de passe — {count} comptes',
+  'bulk.policyApply': 'Appliquer',
+  'bulk.policyDone.one': 'Politique {policy} appliquée à {count} compte',
+  'bulk.policyDone.other': 'Politique {policy} appliquée à {count} comptes',
+  'bulk.defaultPolicyDone.one':
+    'Politique par défaut appliquée à {count} compte',
+  'bulk.defaultPolicyDone.other':
+    'Politique par défaut appliquée à {count} comptes',
   'reminder.default': 'Réglage du déploiement',
   'reminder.none': 'Aucun rappel',
   'reminder.days.one': '{count} jour avant',
@@ -1752,6 +1851,44 @@ const mn: Catalogue = {
   'upcoming.deletionCancelled': '{name} устгагдахгүй',
   'schedule.disableOn': '{date}-нд идэвхгүй болно',
   'schedule.deletionOn': '{date}-нд устгагдана',
+  'passwordStatus.expiresOn': 'Нууц үг {date}-нд дуусна',
+  'passwordStatus.expired': 'Нууц үгийн хугацаа дууссан',
+  'passwordStatus.policy': 'Нууц үгийн бодлого: {policy}',
+  'passwordWatch.locked': 'Түгжигдсэн бүртгэлүүд ({count})',
+  'passwordWatch.lockedTitle': 'Түгжигдсэн бүртгэлүүд',
+  'passwordWatch.lockedHelp':
+    'Олон удаа амжилтгүй нэвтэрсэн тул түгжигдсэн. Бүртгэлийн түгжээг түүний карт дээрээс тайлна.',
+  'passwordWatch.lockedEmpty': 'Түгжигдсэн бүртгэл алга',
+  'passwordWatch.lockedFailed': 'Түгжигдсэн бүртгэлүүдийг уншиж чадсангүй.',
+  'passwordWatch.expiring': 'Удахгүй дуусах нууц үгс ({count})',
+  'passwordWatch.expiringTitle': 'Удахгүй дуусах нууц үгс',
+  'passwordWatch.expiringHelp':
+    'Ойрын {count} хоногт. Нууц үгийг бүртгэлийн карт дээрээс шинэчилнэ.',
+  'passwordWatch.expiringEmpty': 'Ойрын {count} хоногт дуусах нууц үг алга',
+  'passwordWatch.expiringFailed': 'Удахгүй дуусах нууц үгсийг уншиж чадсангүй.',
+  'passwordWatch.more': 'Үүнээс гадна {count}, энд харуулаагүй.',
+  'passwordWatch.readOnly':
+    'Эдгээр жагсаалтад таны зөвхөн уншдаг бүртгэлүүд ч орж болно: тэдгээрийн картад Түгжээ тайлах, Нууц үг дахин тохируулах үйлдэл байхгүй.',
+  'passwordWatch.column.name': 'Нэр',
+  'passwordWatch.column.identifier': 'Танигч',
+  'passwordWatch.column.mail': 'Имэйл',
+  'passwordWatch.column.lockedAt': 'Түгжигдсэн огноо',
+  'passwordWatch.column.failures': 'Амжилтгүй нэвтрэлт',
+  'passwordWatch.column.expiresAt': 'Дуусах огноо',
+  'policyField.label': 'Нууц үгийн бодлого',
+  'policyField.default': 'Үндсэн бодлого',
+  'policyField.defaultNamed': 'Үндсэн бодлого ({policy})',
+  'policyField.saveFailed':
+    'Хадгалсан; нууц үгийн бодлогыг хэрэглэж чадсангүй: {reason}',
+  'policyField.failed':
+    'Нууц үгийн бодлогуудыг уншиж чадсангүй: бүртгэлийн бодлого өөрчлөгдөхгүй.',
+  'policyField.statusFailed':
+    'Бүртгэлийн нууц үгийн бодлогыг уншиж чадсангүй: өөрчлөгдөхгүй.',
+  'bulk.applyPolicy': 'Нууц үгийн бодлого хэрэглэх…',
+  'bulk.policyTitle': 'Нууц үгийн бодлого хэрэглэх — {count} бүртгэл',
+  'bulk.policyApply': 'Хэрэглэх',
+  'bulk.policyDone': '{policy} бодлогыг {count} бүртгэлд хэрэглэлээ',
+  'bulk.defaultPolicyDone': 'Үндсэн бодлогыг {count} бүртгэлд хэрэглэлээ',
   'reminder.default': 'Үндсэн тохиргоо',
   'reminder.none': 'Сануулахгүй',
   'reminder.days': '{count} хоногийн өмнө',

@@ -52,6 +52,10 @@ export class EntryPage {
   readonly notice: Locator;
   /** "Will be disabled on …", "Will be deleted on …", under the name (#427) */
   readonly scheduled: Locator;
+  /** "Password expires on …" or "Password expired", under the name (#426) */
+  readonly passwordExpiry: Locator;
+  /** "Password policy: …", to whoever manages the policies (#426) */
+  readonly passwordPolicy: Locator;
 
   constructor(page: Page, scope: Locator) {
     this.page = page;
@@ -72,6 +76,8 @@ export class EntryPage {
     this.copyButton = this.dn.locator('xpath=following-sibling::button[1]');
     this.notice = scope.locator('p.dc-empty');
     this.scheduled = this.article.locator('[data-scheduled]');
+    this.passwordExpiry = this.article.locator('[data-password-expiry]');
+    this.passwordPolicy = this.article.locator('[data-password-policy]');
   }
 
   /**

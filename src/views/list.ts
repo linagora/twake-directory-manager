@@ -188,9 +188,10 @@ export class ListsView {
 
   /**
    * What a list of accounts may give its selection at once: Add to a
-   * group…, Change state… and Move to…, one action where it took a visit to
-   * each card — forty after an import of forty. A list of groups gets
-   * Move to… (#417): a team moving under another department takes its
+   * group…, Change state…, for whoever manages the password policies Apply
+   * a password policy… (#426), and Move to…, one action where it took a
+   * visit to each card — forty after an import of forty. A list of groups
+   * gets Move to… (#417): a team moving under another department takes its
    * groups along.
    *
    * @param entity the entity listed
@@ -231,6 +232,15 @@ export class ListsView {
       actions.push({
         label: t('bulk.changeState'),
         run: selected => ctx.changeSelectionState(entity, selected),
+      });
+    if (
+      entity.password &&
+      ctx.api.passwordPolicy.assigns &&
+      ctx.rights().managesPolicies()
+    )
+      actions.push({
+        label: t('bulk.applyPolicy'),
+        run: selected => ctx.applySelectionPolicy(entity, selected),
       });
     return [...actions, ...move];
   }

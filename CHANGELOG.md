@@ -38,6 +38,26 @@ Built on ldap-rest 2.10.0.
   ([linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)),
   hence two requests. The import's Status column comes with #411 (#418)
 
+- _Password policies applied, locked accounts and expiring passwords_: the
+  administrators who manage the password policies apply one to an account
+  (_Password policy_ on its form, _Default policy (<name>)_ first) or to a selection
+  (_Apply a password policy…_, the accounts refused listed by identifier);
+  the card names the policy applied to them, and says to every reader when
+  the password expires. The Overview lists the _Locked accounts_ and the
+  _Passwords expiring soon_ of the caller's branches to their
+  administrators and their helpdesk, not to their readers, with each
+  account's mail, the first 50 of each, each name leading to the card, which
+  offers _Unlock_ and _Reset password_ to whoever may use them. Until ldap-rest
+  says more, the form cannot tell an account naming the default policy from
+  one naming none and writes only a changed choice
+  ([linagora/ldap-rest#913](https://github.com/linagora/ldap-rest/issues/913)),
+  a lock that has run out stays listed
+  ([#910](https://github.com/linagora/ldap-rest/issues/910)), the rows
+  offer no action as no organization is named per account
+  ([#911](https://github.com/linagora/ldap-rest/issues/911)), and the lists
+  are not paged ([#912](https://github.com/linagora/ldap-rest/issues/912))
+  ([README](README.md#password-policies), #426)
+
 - _Scheduled disables and deletions_: where the server's task runs
   (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the
   Overview's _Upcoming_ lists the accounts of your branches to be disabled

@@ -9,6 +9,7 @@
 import { isDomainBranch, roleAttribute } from '../api/ConsoleApiClient';
 import { EntityForm } from '../components/EntityForm';
 import type { FormDraft } from '../components/formDraft';
+import { PolicyField } from '../components/policyField';
 import type { ConsoleContext } from '../console/context';
 import {
   comparableDn,
@@ -26,7 +27,7 @@ import { stateName, withoutState } from '../components/stateField';
 import { forgetDraft, takeDraft, type Draft } from '../session';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
-import type { EntityDescriptor, Entry } from '../types';
+import type { EntityDescriptor, Entry, PasswordPolicy } from '../types';
 
 /** What a form a draft was taken from is opened with again. */
 interface Kept {
@@ -87,6 +88,7 @@ export class FormActions {
     const t = ctx.t;
     // Read once for the form, however many addresses it completes.
     const domains = ctx.api.mailDomains(ctx.entities());
+    const policy = entry ? this.policyField(entity, entry) : undefined;
     const form = new EntityForm({
       entities: ctx.entities(),
       report: ctx.report,
@@ -158,9 +160,15 @@ export class FormActions {
           if (entry) {
             // The entry as stored: what a membership change is diffed against.
             await ctx.api.update(entity, id, values, cleared, entry);
+            const unapplied = await this.applyPolicy(entry, policy);
             forgetDraft();
             counted();
-            ctx.toast(t('save.done'));
+            if (unapplied)
+              ctx.toast(
+                t('policyField.saveFailed', { reason: unapplied }),
+                true
+              );
+            else ctx.toast(t('save.done'));
             ctx.panel.close(true);
             await ctx.refresh();
           } else {
@@ -236,9 +244,78 @@ export class FormActions {
       (body: HTMLElement): void => {
         background(() => form.render(body), 'form.render', ctx.report);
         ctx.panel.guardDiscard(body, () => form.isDirty());
+        // Drawn by now: the form is put in the body before its first wait.
+        if (policy)
+          background(() => policy.mount(body), 'policyField', ctx.report);
       },
       !form.wantsPanel
     );
+  }
+
+  /**
+   * Write the policy the form's field chose, after the account's attributes
+   * are saved: a refusal of it is no refusal of the save, which stands, and
+   * is said apart rather than keep the form open as if nothing were saved.
+   *
+   * @param entry the account, as stored
+   * @param policy the form's field, none when it offers none
+   * @returns why the policy was not applied; none when it was, or unchanged
+   */
+  private async applyPolicy(
+    entry: Entry,
+    policy: PolicyField | undefined
+  ): Promise<string | undefined> {
+    const chosen = policy?.chosen();
+    if (chosen === undefined) return undefined;
+    try {
+      await this.ctx.api.passwordPolicy.assign(String(entry.dn), chosen);
+      return undefined;
+    } catch (err) {
+      return readFailure(err, this.ctx.translator()).message;
+    }
+  }
+
+  /**
+   * The _Password policy_ field of an account's form (#426), for whoever
+   * manages the policies and may change the account, where the server
+   * applies a policy and tells which one applies. A new account takes the
+   * default policy: its own is chosen once it exists.
+   *
+   * @param entity the account's entity
+   * @param entry the account, as stored
+   */
+  private policyField(
+    entity: EntityDescriptor,
+    entry: Entry
+  ): PolicyField | undefined {
+    const { ctx } = this;
+    const routes = ctx.api.passwordPolicy;
+    const locks = routes.locks;
+    const rights = ctx.rights();
+    const dn = entry.dn ? String(entry.dn) : '';
+    if (
+      !dn ||
+      !entity.password ||
+      !routes.assigns ||
+      !locks ||
+      !rights.managesPolicies() ||
+      !rights.writes(entity, entry)
+    )
+      return undefined;
+    // Read once, by whichever of the field's two reads asks first.
+    let read: Promise<PasswordPolicy[]> | undefined;
+    const policies = (): Promise<PasswordPolicy[]> =>
+      (read ??= ctx.api.passwordPolicies().then(answer => answer.policies));
+    return new PolicyField(ctx.translator(), policies, async () => {
+      const { policy } = await locks.read(dn);
+      if (!policy) return '';
+      // Its name in the list, else from its DN: one the list lacks.
+      const listed = await policies().catch(() => []);
+      return (
+        listed.find(item => comparableDn(item.dn) === comparableDn(policy))
+          ?.cn ?? rdnValue(policy)
+      );
+    });
   }
 
   /**

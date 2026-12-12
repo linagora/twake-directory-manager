@@ -149,7 +149,8 @@ Editing an account
 ------------------
 
 Open the account’s card, click :guilabel:`Edit`, change the fields, then
-:guilabel:`Save`.
+:guilabel:`Save`. The administrators who manage the password policies also
+find :guilabel:`Password policy` there (see :ref:`apply-policy`).
 
 .. tip::
 
@@ -343,6 +344,39 @@ the lock when it has one, but no :guilabel:`Unlock`: it is lifted where it
 was set. The directory does not record who locked an account; the console
 takes a lock for one after failed sign-ins when the account still holds
 failed sign-ins.
+
+The overview lists the accounts of your organizations locked after failed
+sign-ins, under :guilabel:`Locked accounts (N)`, latest first, with their
+email, the time of the lock and the failed sign-ins; :guilabel:`No account is
+locked` says there is none. The name opens the card, where :guilabel:`Unlock`
+is when you may use it: the list has no button of its own. It is shown to
+the administrators and the helpdesk of the organizations, not to their
+readers. An account whose lock has run out, which signs in again, may stay
+listed until it does. The first 50 accounts are shown, then
+:guilabel:`And N more, not shown here.`
+
+.. _password-expiry:
+
+When a password expires
+-----------------------
+
+When the account's password policy sets how long a password lasts, the
+card says :guilabel:`Password expires on <date>`, or
+:guilabel:`Password expired`. The administrators who manage the policies
+also read :guilabel:`Password policy: <name>`, the policy applied, the
+default one included.
+
+The overview lists, under :guilabel:`Passwords expiring soon (N)`, the
+accounts of your organizations whose password expires within the warning
+period the deployment set (14 days by default), soonest first, with their
+email; :guilabel:`No password expires in the next 14 days` says there is
+none. A password expired already is not listed: its card says it. The name
+opens the card, where :guilabel:`Reset password` is when you may use it. The
+first 50 accounts are shown, as for the locked ones. A caller who also only
+reads an organization may find its accounts in both lists, which the
+overview says in a line under them. Neither the console
+nor the server mails the user: a sign-in service reading the password policy
+(LemonLDAP::NG, for instance) warns them before their password expires.
 
 Deleting an account
 -------------------
