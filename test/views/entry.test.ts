@@ -1065,6 +1065,23 @@ describe('an account’s card, by the caller’s role on its organization (#424)
       ]);
     });
 
+    it('should not promise a disabling to an account already disabled', async () => {
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: {
+          ...alice,
+          twakeAccountStatus:
+            'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
+          twakeDisableDate: inDays(1),
+          twakeDeletionDate: inDays(40),
+        },
+        lifecycle,
+      });
+      expect(scheduled(root)).to.deep.equal([
+        `Will be deleted on ${day(inDays(40))}`,
+      ]);
+    });
+
     it('should say a date of today, and none already past', async () => {
       const { root } = await mountConsole({
         hash: 'users/alice',

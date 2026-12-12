@@ -583,6 +583,35 @@ describe('CSV import', () => {
       });
     });
 
+    it('should refuse a past date on the attribute the server names, role or not', () => {
+      const dated: ImportField[] = [
+        ['uid', { type: 'string', required: true, label: { en: 'Login' } }],
+        ['stopOn', { type: 'date', label: { en: 'Stop on' } }],
+      ];
+      const columns = ['uid', 'stopOn'];
+      const table = {
+        headers: columns,
+        rows: [['a', '2020-01-01']],
+        delimiter: ';',
+      };
+      const [named] = prepareRows(
+        table,
+        columns,
+        dated,
+        {},
+        translator,
+        undefined,
+        {
+          disable: 'stopOn',
+        }
+      );
+      expect(named.errors).to.deep.equal([
+        'Stop on: “2020-01-01” is earlier than today',
+      ]);
+      const [unserved] = prepareRows(table, columns, dated, {}, translator);
+      expect(unserved.errors).to.deep.equal([]);
+    });
+
     it('should refuse a size or a past expiry, as the server would', () => {
       const ruled: ImportField[] = [
         ['uid', { type: 'string', required: true, label: { en: 'Login' } }],

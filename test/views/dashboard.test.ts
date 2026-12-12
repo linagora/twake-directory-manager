@@ -263,6 +263,63 @@ describe('views/dashboard: Upcoming', () => {
     }
   });
 
+  it('should offer an entry in the transit branch to the global administrator only', async () => {
+    // linagora/ldap-rest#909 carries the organization link: here, the
+    // transit branch, which a local administrator does not write.
+    const handed: UpcomingEntry = {
+      dn: `uid=bob,${users}`,
+      id: 'bob',
+      entity: 'user',
+      displayName: 'Bob Stone',
+      deletionDate: inDays(5),
+      twakeDepartmentLink: `ou=Transit,${top}`,
+    };
+    for (const scope of ['sophie.martin', 'eric.dubois', 'admin'] as const) {
+      const { root, unmount } = await overview(
+        { upcoming: [handed] },
+        { scope }
+      );
+      expect(buttons(root), scope).to.deep.equal(
+        scope === 'admin'
+          ? [
+              'Postpone the deletion of Bob Stone',
+              'Cancel the deletion of Bob Stone',
+            ]
+          : []
+      );
+      unmount();
+    }
+  });
+
+  it('should order the dates by day, whichever way the server writes them', async () => {
+    const mixed: UpcomingEntry[] = [
+      {
+        ...upcoming[0],
+        id: 'late',
+        displayName: 'Late',
+        disableOn: '20261231000000Z',
+      },
+      {
+        ...upcoming[0],
+        id: 'soon',
+        displayName: 'Soon',
+        disableOn: '2026-12-20',
+      },
+      {
+        ...upcoming[0],
+        id: 'mid',
+        displayName: 'Mid',
+        disableOn: '20261225000000Z',
+      },
+    ];
+    const { root } = await overview({ upcoming: mixed });
+    expect(lists(root)[0][1].map(([name]) => name)).to.deep.equal([
+      'Soon',
+      'Mid',
+      'Late',
+    ]);
+  });
+
   it('should offer nothing to a helpdesk or a reader, who change no date', async () => {
     /** Erin, in Human Resources, whose helpdesk is henry and a reader iris. */
     const erinDue: UpcomingEntry = {

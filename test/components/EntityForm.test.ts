@@ -2522,6 +2522,41 @@ describe('EntityForm', () => {
       expect(sent[0].values.twakeDisableDate).to.equal('29990115000000Z');
     });
 
+    it('should refuse a past date on the attribute the server names, without the role', async () => {
+      const container = page();
+      const sent: unknown[] = [];
+      await new EntityForm({
+        entity: {
+          ...users,
+          schema: {
+            attributes: {
+              uid: { type: 'string', role: 'identifier', required: true },
+              stopOn: { type: 'date', label: { en: 'Stop on' } },
+            },
+          },
+        },
+        translator: new Translator('en'),
+        scheduled: { disable: 'stopOn' },
+        pointerOptions: () => Promise.resolve([]),
+        onSubmit: values => {
+          sent.push(values);
+          return Promise.resolve();
+        },
+        onCancel: () => undefined,
+      }).render(container);
+      typeInto(container.querySelector('#dc-field-stopOn'), '2020-10-08');
+      typeInto(container.querySelector('#dc-field-uid'), 'va.val');
+      container
+        .querySelector<HTMLElement>('form button[type="submit"]')
+        ?.click();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(sent).to.deep.equal([]);
+      expect(
+        container.querySelector('[data-field="stopOn"] [data-error]')
+          ?.textContent
+      ).to.equal('Expected a date not earlier than today');
+    });
+
     it('should offer the deployment’s default, no reminder, 7, 14 or 30 days', async () => {
       const { select, choose, save, sent } = await drawn({
         uid: 'va.val',

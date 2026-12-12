@@ -416,6 +416,8 @@ function directoryDate(value: string): string | undefined {
  * @param fields attributes a file may fill
  * @param resolvers one per pointer attribute the mapping uses
  * @param translator interface language, for the messages
+ * @param mainAttribute the entity's main attribute
+ * @param scheduled the entity's lifecycle attributes, when the server serves them
  * @returns one prepared row per data row of the file
  */
 export function prepareRows(
@@ -424,7 +426,8 @@ export function prepareRows(
   fields: ImportField[],
   resolvers: Record<string, PointerResolver>,
   translator: Translator,
-  mainAttribute?: string
+  mainAttribute?: string,
+  scheduled?: { disable?: string }
 ): PreparedRow[] {
   const attributes = new Map(fields);
   const label = (name: string): string =>
@@ -491,7 +494,7 @@ export function prepareRows(
         // The server refuses an expiry already past, as the form does, and
         // the form a disable date already past, which the task would act on
         // at once.
-        if (pastSchedule(attr, date)) {
+        if (pastSchedule(name, attr, date, scheduled)) {
           refused.add(name);
           errors.push(
             translator.t('import.pastDate', { value: raw, field: label(name) })

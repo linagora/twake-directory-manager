@@ -13,7 +13,14 @@ import { EntityForm } from '../components/EntityForm';
 import type { ConsoleContext } from '../console/context';
 import { POLICIES_KEY } from '../console/route';
 import { initial } from '../console/shell';
-import { beforeToday, formatDate, rdnValue, readFailure } from '../format';
+import { EntityList } from '../components/EntityList';
+import {
+  beforeToday,
+  formatDate,
+  parseDay,
+  rdnValue,
+  readFailure,
+} from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render, type SafeHtml } from '../shared/html';
@@ -145,7 +152,7 @@ export class DashboardView {
         kind,
         items: scheduled
           .filter(entry => entry.kind === kind)
-          .sort((a, b) => a.date.localeCompare(b.date)),
+          .sort((a, b) => parseDay(a.date) - parseDay(b.date)),
       }))
       .filter(list => list.items.length > 0);
     const count = (n: number): string => `${n}${answer.truncated ? '+' : ''}`;
@@ -266,9 +273,7 @@ export class DashboardView {
         const index = start + i;
         const label = kind === 'disable' ? 'Disable' : 'Deletion';
         return html`<tr data-upcoming-row="${entry.item.id}">
-          <td><a href="#/${entry.entity.key}/${encodeURIComponent(
-            entry.item.id
-          )}">${name}</a></td>
+          <td><a href="${EntityList.entryHref(entry.entity, entry.item.id)}">${name}</a></td>
           <td>${formatDate(entry.date, language)}</td>
           ${
             acts

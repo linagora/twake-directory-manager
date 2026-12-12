@@ -95,6 +95,10 @@ export class FormActions {
       draft: kept?.draft,
       notice: kept?.notice,
       translator: ctx.translator(),
+      // Only where the server acts on the dates (#427), as the card does.
+      scheduled: ctx.api.lifecycle.served
+        ? ctx.api.lifecycle.dates(entity)
+        : undefined,
       typeAhead: (branch: string): boolean =>
         isDomainBranch(ctx.entities(), branch),
       mailDomains: domains
@@ -374,6 +378,10 @@ export class FormActions {
       entity,
       entry,
       translator: ctx.translator(),
+      // Only where the server acts on the dates (#427), as the card does.
+      scheduled: ctx.api.lifecycle.served
+        ? ctx.api.lifecycle.dates(entity)
+        : undefined,
       draft: kept?.draft,
       notice: kept?.notice,
       typeAhead: (branch: string): boolean =>

@@ -550,6 +550,20 @@ export function formatDate(value: string, language: string): string {
 }
 
 /**
+ * The day of a directory date, as a number to order dates by, whichever way
+ * the server wrote it.
+ *
+ * @param value value as stored, `20310115000000Z` or `2031-01-15`
+ * @returns the day in UTC milliseconds; infinity for what is no date, last
+ */
+export function parseDay(value: string): number {
+  const match = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(value.trim());
+  if (!match) return Infinity;
+  const [year, month, day] = match.slice(1).map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+/**
  * Whether a directory date falls before today, as the server judges an
  * expiry: by the day in UTC, the time zone the directory writes its dates in,
  * so that a date set for today passes.
@@ -569,28 +583,34 @@ export function beforeToday(value: string, now: Date = new Date()): boolean {
 }
 
 /**
- * The roles of the dates ldap-rest's lifecycle task acts on: the deletion
- * date, which the server refuses in the past, and the disable date
- * (`twake/lifecycleSchedule`, #427), which it takes but would act on at once.
- */
-const SCHEDULE_ROLES = ['accountExpiry', 'accountDisableDate'];
-
-/**
  * Whether a value is a lifecycle date already past: the form and the import
- * refuse it, a date set for today passing.
+ * refuse it, a date set for today passing. The deletion date is the
+ * `accountExpiry` role, which the server refuses in the past. The disable
+ * date (#427), which the server takes but would act on at once, is the
+ * attribute the server's lifecycle configuration names, as the card and the
+ * Overview read it, since an option may name another than the
+ * `accountDisableDate` role's; the role stands where the server serves no
+ * lifecycle feature.
  *
+ * @param name the attribute's name
  * @param attr the attribute's schema
  * @param value value as stored, `20310115000000Z` or `2031-01-15`
+ * @param scheduled the entity's lifecycle attributes, when the server serves them
  * @param now the present
  */
 export function pastSchedule(
+  name: string,
   attr: SchemaAttribute | undefined,
   value: string,
+  scheduled?: { disable?: string },
   now: Date = new Date()
 ): boolean {
   const roles = [attr?.role ?? []].flat();
+  const disable = scheduled
+    ? name === scheduled.disable
+    : roles.includes('accountDisableDate');
   return (
-    SCHEDULE_ROLES.some(role => roles.includes(role)) && beforeToday(value, now)
+    (roles.includes('accountExpiry') || disable) && beforeToday(value, now)
   );
 }
 

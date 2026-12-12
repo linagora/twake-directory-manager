@@ -154,6 +154,8 @@ export interface FormOptions {
    * offers none: the field stays the text box it was
    */
   mailDomains?: (organization?: string) => Promise<string[]>;
+  /** Where the server disables and deletes, when it does (#427): no past date there */
+  scheduled?: { disable?: string; deletion?: string };
   /** Called with the attributes to write and those to clear */
   onSubmit(
     values: Record<string, string | string[]>,
@@ -1854,7 +1856,7 @@ export class EntityForm {
     attr: SchemaAttribute,
     list: string[]
   ): string | undefined {
-    const { translator, entry } = this.options;
+    const { translator, entry, scheduled } = this.options;
     if (
       attr.normalize === 'byteSize' &&
       list.some(value => parseByteSize(value) === undefined)
@@ -1863,9 +1865,8 @@ export class EntityForm {
       // shown under the field already, it said no more once refused.
       return translator.t('form.notSize');
     const stored = toList(entryValue(entry, name));
-    if (
-      list.some(value => !stored.includes(value) && pastSchedule(attr, value))
-    )
+    const fresh = list.filter(value => !stored.includes(value));
+    if (fresh.some(value => pastSchedule(name, attr, value, scheduled)))
       return translator.t('form.pastDate');
     return undefined;
   }

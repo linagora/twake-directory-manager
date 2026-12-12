@@ -664,11 +664,23 @@ export class EntityDetail {
   /**
    * When the server will disable or delete the account, under its name with
    * its lock: a date already past is no promise, the server acting on it at
-   * its next run or never. Said as the directory stores it, in UTC days.
+   * its next run or never. Said as the directory stores it, in UTC days. The
+   * disable sweep acts only on an account still in the `enabled` state: a
+   * disabled one is promised no disabling, whereas the deletion date holds
+   * whatever the state.
    */
   private scheduleMarkup(): SafeHtml {
-    const { scheduled, entry, translator } = this.options;
+    const { scheduled, entry, entity, translator } = this.options;
+    const status = entity.accountStatus;
+    const enabled =
+      !!status &&
+      accountState(
+        entity,
+        status,
+        values(entryValue(entry, status))[0] ?? ''
+      ) === 'enabled';
     const lines = (['disable', 'deletion'] as const).flatMap(kind => {
+      if (kind === 'disable' && !enabled) return [];
       const attribute = scheduled?.[kind];
       const value = attribute
         ? values(entryValue(entry, attribute))[0]
