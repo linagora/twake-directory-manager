@@ -20,6 +20,8 @@ export interface Column {
   hidden?: boolean;
   /** A class on the heading cell, where the column's width is set */
   className?: string;
+  /** The order the rows are sorted in by this column, said to a screen reader */
+  sort?: 'ascending' | 'descending';
 }
 
 /** What a table shows. */
@@ -62,7 +64,7 @@ export function dataTable(options: TableOptions): SafeHtml {
     column =>
       html`<th scope="col"${
         column.className ? html` class="${column.className}"` : ''
-      }>${
+      }${column.sort ? html` aria-sort="${column.sort}"` : ''}>${
         column.hidden
           ? html`<span class="dc-visually-hidden">${column.heading}</span>`
           : column.heading

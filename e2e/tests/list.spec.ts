@@ -779,4 +779,148 @@ test.describe('LIST lists, search and bulk actions', () => {
       await expect(list.nextButton.or(list.previousButton)).toBeFocused();
     }
   });
+
+  // #409: sorted and filtered in the browser, over the rows read. Only the
+  // seeded accounts and groups are checked: the other tests' come and go.
+
+  test('LIST-25 a column heading sorts the list, ascending then descending, kept from a card', async ({
+    page,
+  }) => {
+    const app = await new LoginPage(page).loginAs(ADMIN, 'users');
+    const list = app.list();
+    await list.listEverything();
+    await list.setPerPage(200);
+    await expect(list.columnHeader('Identifier')).toHaveAttribute(
+      'aria-sort',
+      'ascending'
+    );
+
+    /** The full names of the seeded accounts, in the order shown */
+    const seededNames = async (): Promise<string[]> =>
+      (await list.read())
+        .filter(row => SEEDED_UIDS.includes(row.Identifier ?? ''))
+        .map(row => row['Full name'] ?? '');
+    const byName = (a: string, b: string): number =>
+      a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true });
+
+    await list.sortBy('Full name');
+    await expect(list.columnHeader('Full name')).toHaveAttribute(
+      'aria-sort',
+      'ascending'
+    );
+    await expect(list.columnHeader('Identifier')).not.toHaveAttribute(
+      'aria-sort',
+      /.+/
+    );
+    const ascending = await seededNames();
+    expect(ascending).toEqual([...ascending].sort(byName));
+    expect(ascending.length).toBe(SEEDED_UIDS.length);
+
+    // From the keyboard, a second time: descending.
+    await list.columnHeader('Full name').getByRole('button').focus();
+    await page.keyboard.press('Enter');
+    await expect(list.columnHeader('Full name')).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+    await expect(
+      list.columnHeader('Full name').getByRole('button')
+    ).toBeFocused();
+    expect(await seededNames()).toEqual([...ascending].reverse());
+
+    // Kept from a card and a new search.
+    await list.open('alice');
+    await app.entry().expectName('Alice Moreau');
+    await app.entry().backButton.click();
+    await expect(list.columnHeader('Full name')).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+    await list.search('Engineering', 'Department path');
+    await expect(list.columnHeader('Full name')).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+  });
+
+  test('LIST-26 the state filter lists the disabled accounts without a search', async ({
+    page,
+  }) => {
+    const app = await new LoginPage(page).loginAs(ADMIN, 'users');
+    const list = app.list();
+    await expect(list.searchGuard).toBeVisible();
+    await expect(list.filter('Status').locator('option')).toContainText([
+      'All',
+      'Active',
+      'Disabled',
+    ]);
+
+    // Chosen with nothing typed, it reads as List without searching does.
+    await list.filter('Status').selectOption({ label: 'Disabled' });
+    await expect(list.table).toBeVisible();
+    await list.setPerPage(200);
+    const seeded = async (): Promise<string[]> =>
+      (await list.read())
+        .map(row => row.Identifier ?? '')
+        .filter(uid => SEEDED_UIDS.includes(uid));
+    expect(await seeded()).toEqual(['frank']);
+    for (const row of await list.read()) expect(row.Status).toBe('Disabled');
+    await expect(list.counter).toHaveText(
+      /^1–(\d+) of \1 \(filtered from \d+\)$/
+    );
+
+    await list.filter('Status').selectOption({ label: 'Active' });
+    await expect(list.row('frank')).toHaveCount(0);
+    await expect(list.row('alice')).toBeVisible();
+
+    // Kept from a card; Clear filters lists them all again.
+    await list.open('alice');
+    await app.entry().expectName('Alice Moreau');
+    await app.entry().backButton.click();
+    await expect(list.filter('Status')).toHaveValue(/cn=active,/);
+    await expect(list.row('frank')).toHaveCount(0);
+    await list.clearFiltersButton.click();
+    await expect(list.row('frank')).toBeVisible();
+    await expect(list.counter).not.toContainText('filtered from');
+  });
+
+  test('LIST-27 the organization filter, with or without its sub-organizations', async ({
+    page,
+  }) => {
+    const app = await new LoginPage(page).loginAs(ADMIN, 'users');
+    const list = app.list();
+    await list.listEverything();
+    await list.setPerPage(200);
+    await expect(list.subOrganizations).toBeChecked();
+    await expect(
+      list.main.locator('#dc-list-organizations option[value="Engineering"]')
+    ).toHaveCount(1);
+    const seeded = async (): Promise<string[]> =>
+      (await list.read())
+        .map(row => row.Identifier ?? '')
+        .filter(uid => SEEDED_UIDS.includes(uid))
+        .sort();
+
+    await list.filterByOrganization('Engineering');
+    await expect(list.row('alice')).toHaveCount(0);
+    expect(await seeded()).toEqual(['carol', 'dave', 'eric.dubois', 'frank']);
+
+    await list.subOrganizations.uncheck();
+    await expect(list.row('carol')).toHaveCount(0);
+    expect(await seeded()).toEqual(['eric.dubois']);
+  });
+
+  test('LIST-28 the group type filter lists the shared mailboxes', async ({
+    page,
+  }) => {
+    const app = await new LoginPage(page).loginAs(ADMIN, 'groups');
+    const list = app.list();
+    await list.listEverything();
+    await list.setPerPage(200);
+    await expect(list.filter('List type')).toBeVisible();
+    await list.filter('Group type').selectOption({ label: 'Shared mailbox' });
+    await expect(list.row('sales-team')).toBeVisible();
+    for (const cn of ['all-staff', 'engineering', 'backend-guild'])
+      await expect(list.row(cn), cn).toHaveCount(0);
+  });
 });

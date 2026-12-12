@@ -107,6 +107,16 @@ const en: Catalogue = {
   'list.deleteSelected': 'Delete selection',
   'list.selectAll': 'Select all rows on this page',
   'list.selectNamed': 'Select {name}',
+  'list.filters': 'Filters',
+  'list.filterAll': 'All',
+  'list.subOrganizations': 'Sub-organizations included',
+  'list.clearFilters': 'Clear filters',
+  'list.noFilterMatch': 'No entry matches these filters',
+  'list.filteredFrom': '(filtered from {count})',
+  'list.truncatedApplies.one':
+    'Sorting and filters apply to the first entry read.',
+  'list.truncatedApplies.other':
+    'Sorting and filters apply to the first {count} entries read.',
 
   'detail.attributes': 'Details',
   'detail.relations': 'Related entries',
@@ -836,6 +846,16 @@ const fr: Catalogue = {
   'list.deleteSelected': 'Supprimer la sélection',
   'list.selectAll': 'Sélectionner toutes les lignes de la page',
   'list.selectNamed': 'Sélectionner {name}',
+  'list.filters': 'Filtres',
+  'list.filterAll': 'Tous',
+  'list.subOrganizations': 'Sous-organisations comprises',
+  'list.clearFilters': 'Effacer les filtres',
+  'list.noFilterMatch': 'Aucune entrée ne correspond à ces filtres',
+  'list.filteredFrom': '(filtrées parmi {count})',
+  'list.truncatedApplies.one':
+    'Le tri et les filtres ne portent que sur la première entrée lue.',
+  'list.truncatedApplies.other':
+    'Le tri et les filtres ne portent que sur les {count} premières entrées lues.',
 
   'detail.attributes': 'Fiche',
   'detail.relations': 'Entrées liées',
@@ -1575,6 +1595,14 @@ const mn: Catalogue = {
   'list.deleteSelected': 'Сонгосныг устгах',
   'list.selectAll': 'Энэ хуудасны бүх мөрийг сонгох',
   'list.selectNamed': '{name}-г сонгох',
+  'list.filters': 'Шүүлтүүр',
+  'list.filterAll': 'Бүгд',
+  'list.subOrganizations': 'Дэд байгууллагуудыг оруулах',
+  'list.clearFilters': 'Шүүлтүүрийг арилгах',
+  'list.noFilterMatch': 'Эдгээр шүүлтүүрт тохирох бичлэг алга',
+  'list.filteredFrom': '({count}-с шүүсэн)',
+  'list.truncatedApplies':
+    'Эрэмбэлэлт болон шүүлтүүр зөвхөн уншсан эхний {count} бичлэгт хамаарна.',
 
   'detail.attributes': 'Дэлгэрэнгүй',
   'detail.relations': 'Холбоотой бичлэгүүд',

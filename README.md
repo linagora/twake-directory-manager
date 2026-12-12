@@ -166,10 +166,11 @@ identifier, and the card says so.
 ### Exporting a list
 
 _Export all (N)_, next to the count of every list, downloads the whole result
-(every page, after the search) as `<list>-<yyyy-mm-dd>.csv`: _Columns shown_
-or _All fields_, the readable attributes of the schema in its order, without
-those `DM_CONSOLE_HIDDEN_ATTRIBUTES` hides and without the group memberships
-a list does not carry; the department is one column, under its own label, by
+(every page, after the search and the filters, in the list's order) as
+`<list>-<yyyy-mm-dd>.csv`: _Columns shown_ or _All fields_, the readable
+attributes of the schema in its order, without those
+`DM_CONSOLE_HIDDEN_ATTRIBUTES` hides and without the group memberships a list
+does not carry; the department is one column, under its own label, by
 its path. Headings are the labels the import matches, so in English and in
 French an _All fields_ file is read back by _Import_ without mapping its
 columns (in Mongolian, whose Cyrillic labels the import's matching does not
@@ -180,6 +181,15 @@ guards a value a spreadsheet would run as a formula. _Export selection_ writes t
 same headings and values. It costs no request: the export writes what the list
 read, at most 1000 entries (the list says when the server left some out, and
 so does the menu).
+
+### Sorting and filtering a list
+
+A list's column headings sort it (ascending, then descending), and filters
+under its search keep the rows of a state, a group or list type, or an
+organization with or without its sub-organizations. Both work in the
+browser over the rows the list read, at most 1000 (the list says so when
+the server left some out): no request, no server setting. Exports and the
+selection follow the rows shown, in their order.
 
 ### Deleted items
 
