@@ -318,6 +318,21 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(below.writes(users, alice)).to.equal(true);
     expect(below.helps(users, person('bob', SALES))).to.equal(true);
 
+    // The scope does not raise a child branch's role for an enclosing
+    // helpdesk, yet the server lets that helpdesk act on the child's accounts
+    // it does not write; a helpdesk of the child only does not help above it.
+    const parent = as([
+      { dn: SALES, read: true, write: false, delete: false, role: 'helpdesk' },
+      { dn: FRANCE, read: true, write: false, delete: false, role: 'reader' },
+    ]);
+    expect(parent.helps(users, alice)).to.equal(true);
+    const child = as([
+      { dn: SALES, read: true, write: false, delete: false, role: 'reader' },
+      { dn: FRANCE, read: true, write: false, delete: false, role: 'helpdesk' },
+    ]);
+    expect(child.helps(users, alice)).to.equal(true);
+    expect(child.helps(users, person('bob', SALES))).to.equal(false);
+
     // The administrator of the account's branch, as recorded, needs no
     // help; nor does whoever a server restricts in nothing; and a server
     // before the roles names none.
