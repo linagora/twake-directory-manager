@@ -59,3 +59,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-07.
 - Why: keeping deleted people for 30 days is a personal-data decision for each deployment; and the trash needs deployment-specific branches, without which it would take every delete, organizations and mail domains included.
 - Scope: the image (`Dockerfile`, unchanged), README, `scripts/qa-environment/start.sh`.
+
+## 2026-12-12, [Product] Twake Directory Manager and ldap-rest send no mail themselves
+
+- Decision: neither the console nor ldap-rest sends mail. ldap-rest publishes what happens and what is due as events: the lifecycle events, the `disableDue` and `deletionDue` reminders before a scheduled disable or deletion (`twake/lifecycleSchedule`), a hand-over to an organization naming the entry, the organization and the note. A consumer of those events (Twake Mail, a notification service) decides whether and how to tell people, in which language. Where an issue asked for a mail (a reminder to the local administrators before an account is disabled, a notice to the receiving administrators of a hand-over), the console's part is to show what is due or waiting, and the server's to publish the event.
+- Decided by: Xavier Guimard, 2026-12-12, on [#427](https://github.com/linagora/twake-directory-manager/issues/427#issuecomment-7646778508) and [#421](https://github.com/linagora/twake-directory-manager/issues/421#issuecomment-7646778842).
+- Why: it keeps SMTP configuration, translated templates, retries and recipient resolution out of the directory server, and leaves room for a shared Twake notification service.
+- Scope: the console and ldap-rest; #421 (hand-over to an organization), #427 (scheduled lifecycle and reminders), and any later request for a notification.
