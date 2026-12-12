@@ -272,17 +272,26 @@ export interface ConsoleContext {
     entry: Entry,
     preselect?: string
   ): Promise<void>;
-  /** Reset an account's password, from its card (see `PasswordActions`) */
-  resetPassword(entity: EntityDescriptor, id: string, entry?: Entry): void;
   /**
-   * Lift the lock the directory put on an account, from its card (see
-   * `PasswordActions.unlock`)
+   * Reset an account's password, from its card or a list's row, `done` once
+   * set (see `PasswordActions.reset`)
+   */
+  resetPassword(
+    entity: EntityDescriptor,
+    id: string,
+    entry?: Entry,
+    done?: () => void
+  ): void;
+  /**
+   * Lift the lock the directory put on an account, from its card, or from a
+   * list's row, which `again` draws again (see `PasswordActions.unlock`)
    */
   unlockAccount(
     entity: EntityDescriptor,
     dn: string,
     name: string,
-    entry?: Entry
+    entry?: Entry,
+    again?: () => Promise<void>
   ): Promise<void>;
   /**
    * Claim an entry in transit into one of the caller's organizations, from

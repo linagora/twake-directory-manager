@@ -70,16 +70,10 @@ Built on ldap-rest 2.10.0.
   the password expires. The Overview lists the _Locked accounts_ and the
   _Passwords expiring soon_ of the caller's branches to their
   administrators and their helpdesk, not to their readers, with each
-  account's mail, the first 50 of each, each name leading to the card, which
-  offers _Unlock_ and _Reset password_ to whoever may use them. Until ldap-rest
-  says more, the form cannot tell an account naming the default policy from
-  one naming none and writes only a changed choice
-  ([linagora/ldap-rest#913](https://github.com/linagora/ldap-rest/issues/913)),
-  a lock that has run out stays listed
-  ([#910](https://github.com/linagora/ldap-rest/issues/910)), the rows
-  offer no action as no organization is named per account
-  ([#911](https://github.com/linagora/ldap-rest/issues/911)), and the lists
-  are not paged ([#912](https://github.com/linagora/ldap-rest/issues/912))
+  account's mail and organization, 50 at most (_N+_ when more), each name
+  leading to the card and each row offering _Unlock_ or _Reset password_ to
+  whoever may use them; ldap-rest 2.11.0's listings and `assignedPolicy`
+  ([linagora/ldap-rest#910 to #913](https://github.com/linagora/ldap-rest/pull/914))
   ([README](README.md#password-policies), #426)
 
 - _Scheduled disables and deletions_: where the server's task runs

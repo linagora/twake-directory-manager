@@ -498,30 +498,33 @@ const en: Catalogue = {
   'passwordWatch.locked': 'Locked accounts ({count})',
   'passwordWatch.lockedTitle': 'Locked accounts',
   'passwordWatch.lockedHelp':
-    'Locked after too many failed sign-ins. Unlock an account from its card.',
+    'Locked after too many failed sign-ins. Unlock an account from its row or its card.',
   'passwordWatch.lockedEmpty': 'No account is locked',
   'passwordWatch.lockedFailed': 'The locked accounts could not be read.',
   'passwordWatch.expiring': 'Passwords expiring soon ({count})',
   'passwordWatch.expiringTitle': 'Passwords expiring soon',
   'passwordWatch.expiringHelp.one':
-    'Within the next {count} day. Reset a password from the account’s card.',
+    'Within the next {count} day. Reset a password from the account’s row or its card.',
   'passwordWatch.expiringHelp.other':
-    'Within the next {count} days. Reset a password from the account’s card.',
+    'Within the next {count} days. Reset a password from the account’s row or its card.',
   'passwordWatch.expiringEmpty.one':
     'No password expires in the next {count} day',
   'passwordWatch.expiringEmpty.other':
     'No password expires in the next {count} days',
   'passwordWatch.expiringFailed':
     'The passwords expiring soon could not be read.',
-  'passwordWatch.more': 'And {count} more, not shown here.',
-  'passwordWatch.readOnly':
-    'These lists may also hold accounts you only read: their cards then offer neither Unlock nor Reset password.',
+  'passwordWatch.truncated':
+    'More accounts matched than were read: some may not be shown.',
+  'passwordWatch.unlockNamed': 'Unlock {name}',
+  'passwordWatch.resetNamed': 'Reset the password of {name}',
   'passwordWatch.column.name': 'Name',
   'passwordWatch.column.identifier': 'Identifier',
   'passwordWatch.column.mail': 'Mail',
+  'passwordWatch.column.organization': 'Organization',
   'passwordWatch.column.lockedAt': 'Locked since',
   'passwordWatch.column.failures': 'Failed sign-ins',
   'passwordWatch.column.expiresAt': 'Expires on',
+  'passwordWatch.column.actions': 'Actions',
   'policyField.label': 'Password policy',
   'policyField.default': 'Default policy',
   'policyField.defaultNamed': 'Default policy ({policy})',
@@ -1244,31 +1247,34 @@ const fr: Catalogue = {
   'passwordWatch.locked': 'Comptes verrouillés ({count})',
   'passwordWatch.lockedTitle': 'Comptes verrouillés',
   'passwordWatch.lockedHelp':
-    'Verrouillés après trop d’échecs de connexion. Déverrouillez un compte depuis sa fiche.',
+    'Verrouillés après trop d’échecs de connexion. Déverrouillez un compte depuis sa ligne ou sa fiche.',
   'passwordWatch.lockedEmpty': 'Aucun compte n’est verrouillé',
   'passwordWatch.lockedFailed':
     'Les comptes verrouillés n’ont pas pu être lus.',
   'passwordWatch.expiring': 'Mots de passe expirant bientôt ({count})',
   'passwordWatch.expiringTitle': 'Mots de passe expirant bientôt',
   'passwordWatch.expiringHelp.one':
-    'Dans le prochain jour. Réinitialisez un mot de passe depuis la fiche du compte.',
+    'Dans le prochain jour. Réinitialisez un mot de passe depuis la ligne du compte ou sa fiche.',
   'passwordWatch.expiringHelp.other':
-    'Dans les {count} prochains jours. Réinitialisez un mot de passe depuis la fiche du compte.',
+    'Dans les {count} prochains jours. Réinitialisez un mot de passe depuis la ligne du compte ou sa fiche.',
   'passwordWatch.expiringEmpty.one':
     'Aucun mot de passe n’expire dans le prochain jour',
   'passwordWatch.expiringEmpty.other':
     'Aucun mot de passe n’expire dans les {count} prochains jours',
   'passwordWatch.expiringFailed':
     'Les mots de passe expirant bientôt n’ont pas pu être lus.',
-  'passwordWatch.more': 'Et {count} de plus, non affichés ici.',
-  'passwordWatch.readOnly':
-    'Ces listes peuvent aussi compter des comptes que vous lisez seulement : leurs fiches ne proposent alors ni Déverrouiller ni Réinitialiser le mot de passe.',
+  'passwordWatch.truncated':
+    'Plus de comptes correspondaient que n’en ont été lus : certains peuvent ne pas être affichés.',
+  'passwordWatch.unlockNamed': 'Déverrouiller {name}',
+  'passwordWatch.resetNamed': 'Réinitialiser le mot de passe de {name}',
   'passwordWatch.column.name': 'Nom',
   'passwordWatch.column.identifier': 'Identifiant',
   'passwordWatch.column.mail': 'Courriel',
+  'passwordWatch.column.organization': 'Organisation',
   'passwordWatch.column.lockedAt': 'Verrouillé depuis',
   'passwordWatch.column.failures': 'Échecs de connexion',
   'passwordWatch.column.expiresAt': 'Expire le',
+  'passwordWatch.column.actions': 'Actions',
   'policyField.label': 'Politique de mot de passe',
   'policyField.default': 'Politique par défaut',
   'policyField.defaultNamed': 'Politique par défaut ({policy})',
@@ -1925,24 +1931,27 @@ const mn: Catalogue = {
   'passwordWatch.locked': 'Түгжигдсэн бүртгэлүүд ({count})',
   'passwordWatch.lockedTitle': 'Түгжигдсэн бүртгэлүүд',
   'passwordWatch.lockedHelp':
-    'Олон удаа амжилтгүй нэвтэрсэн тул түгжигдсэн. Бүртгэлийн түгжээг түүний карт дээрээс тайлна.',
+    'Олон удаа амжилтгүй нэвтэрсэн тул түгжигдсэн. Бүртгэлийн түгжээг мөрөөс нь эсвэл карт дээрээс тайлна.',
   'passwordWatch.lockedEmpty': 'Түгжигдсэн бүртгэл алга',
   'passwordWatch.lockedFailed': 'Түгжигдсэн бүртгэлүүдийг уншиж чадсангүй.',
   'passwordWatch.expiring': 'Удахгүй дуусах нууц үгс ({count})',
   'passwordWatch.expiringTitle': 'Удахгүй дуусах нууц үгс',
   'passwordWatch.expiringHelp':
-    'Ойрын {count} хоногт. Нууц үгийг бүртгэлийн карт дээрээс шинэчилнэ.',
+    'Ойрын {count} хоногт. Нууц үгийг бүртгэлийн мөрөөс эсвэл карт дээрээс шинэчилнэ.',
   'passwordWatch.expiringEmpty': 'Ойрын {count} хоногт дуусах нууц үг алга',
   'passwordWatch.expiringFailed': 'Удахгүй дуусах нууц үгсийг уншиж чадсангүй.',
-  'passwordWatch.more': 'Үүнээс гадна {count}, энд харуулаагүй.',
-  'passwordWatch.readOnly':
-    'Эдгээр жагсаалтад таны зөвхөн уншдаг бүртгэлүүд ч орж болно: тэдгээрийн картад Түгжээ тайлах, Нууц үг дахин тохируулах үйлдэл байхгүй.',
+  'passwordWatch.truncated':
+    'Уншсанаас олон бүртгэл тохирсон: заримыг нь харуулаагүй байж магадгүй.',
+  'passwordWatch.unlockNamed': '{name}-ийн түгжээг тайлах',
+  'passwordWatch.resetNamed': '{name}-ийн нууц үгийг дахин тохируулах',
   'passwordWatch.column.name': 'Нэр',
   'passwordWatch.column.identifier': 'Танигч',
   'passwordWatch.column.mail': 'Имэйл',
+  'passwordWatch.column.organization': 'Байгууллага',
   'passwordWatch.column.lockedAt': 'Түгжигдсэн огноо',
   'passwordWatch.column.failures': 'Амжилтгүй нэвтрэлт',
   'passwordWatch.column.expiresAt': 'Дуусах огноо',
+  'passwordWatch.column.actions': 'Үйлдэл',
   'policyField.label': 'Нууц үгийн бодлого',
   'policyField.default': 'Үндсэн бодлого',
   'policyField.defaultNamed': 'Үндсэн бодлого ({policy})',

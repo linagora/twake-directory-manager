@@ -1,6 +1,5 @@
-import { exactly, LoginPage } from '../pages';
-import { ADMIN, HENRY, IRIS, ORG } from '../support/accounts';
-import { roleOn, serverAtLeast } from '../support/api';
+import { LoginPage, ResetPasswordDialog } from '../pages';
+import { ADMIN, HENRY, IRIS } from '../support/accounts';
 import {
   DEFAULT_POLICY,
   LOCKOUT_POLICY,
@@ -30,7 +29,8 @@ async function passwordSetNow(directory: Directory, dn: string): Promise<void> {
  * A password policy, an account's policy and the passwords to watch (#426): the account form's
  * Password policy, Apply a password policy… on a selection, and the Overview's Locked accounts
  * and Passwords expiring soon, each to the administrators and the helpdesk of the accounts'
- * branches. The seed's "lockout" (five failures, an hour) and "short-expiry" (a week) policies are
+ * branches, each account's organization said and Unlock or Reset password on its row
+ * (linagora/ldap-rest#911). The seed's "lockout" (five failures, an hour) and "short-expiry" (a week) policies are
  * given to accounts of the test's own, in Human Resources or the tenant's organization, removed
  * after it.
  */
@@ -105,7 +105,7 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
       ]);
   });
 
-  test('PWLIST-03 an account locked by failed sign-ins is listed, and Unlock takes it off', async ({
+  test('PWLIST-03 an account locked by failed sign-ins is listed with its organization, and Unlock on its row takes it off', async ({
     page,
     directory,
   }) => {
@@ -122,46 +122,39 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     const app = await login.loginAs(ADMIN);
     await expect(
       app.lockedAccounts.getByRole('heading', { level: 2 })
-    ).toHaveText(/^Locked accounts \(\d+\)$/);
+    ).toHaveText(/^Locked accounts \(\d+\+?\)$/);
     const row = app.passwordRow(app.lockedAccounts, user.displayName);
     await expect(row.getByRole('cell')).toHaveText([
       user.displayName,
       user.uid,
       user.mail ?? '',
+      'Human Resources',
       /\d/,
       '5',
+      'Unlock',
     ]);
-    // No action on the row: Unlock is on the card, one click away
-    await expect(row.getByRole('button')).toHaveCount(0);
+    // The name still leads to the card, which says the lock
     await row.getByRole('link', { name: user.displayName }).click();
-    const card = app.entry();
-    // The heading says the lock after the name
-    await expect(card.lockedTag).toHaveText('Locked');
-    await expect(card.heading).toHaveText(
-      exactly(`${user.displayName} Locked`)
-    );
-    // Before ldap-rest 2.6.2, Unlock also deleted pwdFailureTime, which OpenLDAP 2.6 refuses
-    test.skip(
-      !(await serverAtLeast(page, '2.6.2')),
-      'Unlock fails on this server (linagora/ldap-rest 3d32c462)'
-    );
-    await card.action('Unlock').click();
+    await expect(app.entry().lockedTag).toHaveText('Locked');
+    await app.open('');
+
+    await app
+      .passwordRow(app.lockedAccounts, user.displayName)
+      .getByRole('button', { name: `Unlock ${user.displayName}` })
+      .click();
     await app.expectToast(
       `${user.displayName} is unlocked and can sign in again.`
     );
-    // The card, drawn again, no longer says it
-    await card.expectName(user.displayName);
-    await expect(card.lockedTag).toHaveCount(0);
-    await app.open('');
-    await expect(
-      app.lockedAccounts.getByRole('heading', { level: 2 })
-    ).toBeVisible();
+    // The list, read again, no longer holds it
     await expect(
       app.passwordRow(app.lockedAccounts, user.displayName)
     ).toHaveCount(0);
+    await expect
+      .poll(() => directory.values(user.dn, 'pwdAccountLockedTime'))
+      .toEqual([]);
   });
 
-  test('PWLIST-04 a password expiring within the warning period is listed and said on the card', async ({
+  test('PWLIST-04 a password expiring within the warning period is listed, reset from its row and said on the card', async ({
     page,
     directory,
   }) => {
@@ -179,8 +172,23 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
       user.displayName,
       user.uid,
       user.mail ?? '',
+      'Human Resources',
       /\d/,
+      'Reset password',
     ]);
+    // Reset password on the row: the card's panel, for this account
+    await row
+      .getByRole('button', {
+        name: `Reset the password of ${user.displayName}`,
+      })
+      .click();
+    const reset = new ResetPasswordDialog(page);
+    await reset.expectOpen();
+    await reset.confirmButton.click();
+    await expect(reset.generated).toBeVisible();
+    await expect(reset.title).toHaveText(`New password — ${user.uid}`);
+    await reset.closeUncopied();
+
     await row.getByRole('link', { name: user.displayName }).click();
     await expect(app.entry().passwordExpiry).toHaveText(
       /^Password expires on /
@@ -239,25 +247,25 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
       local.passwordRow(local.expiringPasswords, oursSoon.displayName)
     ).toHaveCount(1);
 
-    // A reader of Human Resources: neither list. On the floor of the range iris holds no branch
-    // and the Overview says she administers nothing: neither list there either
+    // A reader of Human Resources: neither list
     const reader = await loginInNewContext(IRIS);
     await expect(reader.main.locator('.dc-dashboard')).toBeVisible();
     await expect(reader.lockedAccounts).toHaveCount(0);
     await expect(reader.expiringPasswords).toHaveCount(0);
 
-    // The helpdesk of Human Resources: its accounts, not the tenant's. The roles from ldap-rest
-    // 2.10.0; on the floor of the range, henry holds nothing
+    // The helpdesk of Human Resources: its accounts, not the tenant's, each with its action
     const helpdesk = await loginInNewContext(HENRY);
-    test.skip(
-      (await roleOn(helpdesk.page, ORG.humanResources)) !== 'helpdesk',
-      'no helpdesk role on this server'
-    );
     await expect(
-      helpdesk.passwordRow(helpdesk.lockedAccounts, theirs.displayName)
+      helpdesk
+        .passwordRow(helpdesk.lockedAccounts, theirs.displayName)
+        .getByRole('button', { name: `Unlock ${theirs.displayName}` })
     ).toHaveCount(1);
     await expect(
-      helpdesk.passwordRow(helpdesk.expiringPasswords, theirsSoon.displayName)
+      helpdesk
+        .passwordRow(helpdesk.expiringPasswords, theirsSoon.displayName)
+        .getByRole('button', {
+          name: `Reset the password of ${theirsSoon.displayName}`,
+        })
     ).toHaveCount(1);
     await expect(
       helpdesk.passwordRow(helpdesk.lockedAccounts, ours.displayName)

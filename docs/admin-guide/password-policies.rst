@@ -72,8 +72,9 @@ may change:
 
 - on an account, :guilabel:`Edit` offers :guilabel:`Password policy`, above
   :guilabel:`Save`: :guilabel:`Default policy (<default policy name>)` first,
-  then the other policies, and a policy the account names that is no longer
-  listed, by its name. Choose one and :guilabel:`Save`; the card then
+  chosen when the account names no policy, then the other policies, the
+  default one by its name when the account names it, and a policy the
+  account names that is no longer listed, by its name. Choose one and :guilabel:`Save`; the card then
   says :guilabel:`Password policy: <name>`.
   :guilabel:`Default policy (<default policy name>)` takes the account back
   to the default one. When the account is saved but the policy is refused,
@@ -85,13 +86,7 @@ may change:
   the server refuses are listed by identifier, with the reason.
 
 A new account takes the default policy; choose another once it exists.
-
-.. note::
-
-   The server does not yet tell an account that names the default policy
-   from one that names none. The form shows both as
-   :guilabel:`Default policy (<default policy name>)`, and changes nothing
-   unless another choice is made.
+The form changes nothing unless another choice is made.
 
 A policy cannot be applied to a whole organization: the directory applies
 it account by account.

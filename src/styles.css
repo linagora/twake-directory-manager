@@ -2578,21 +2578,25 @@ select.dc-input {
 }
 
 /* Both buttons whole: the cells' 340px cap cut Delete for good to "…"; the
-   same for Postpone… and Cancel of Upcoming (#427) */
+   same for Postpone… and Cancel of Upcoming (#427), and for Unlock and
+   Reset password of the Overview's password lists (#426) */
 .dc-table td.dc-trash-actions,
-.dc-table td.dc-upcoming-actions {
+.dc-table td.dc-upcoming-actions,
+.dc-table td.dc-password-actions {
   max-width: none;
   overflow: visible;
 }
 
 .dc-trash-actions,
-.dc-upcoming-actions {
+.dc-upcoming-actions,
+.dc-password-actions {
   white-space: nowrap;
   text-align: end;
 }
 
 .dc-trash-actions .dc-button + .dc-button,
-.dc-upcoming-actions .dc-button + .dc-button {
+.dc-upcoming-actions .dc-button + .dc-button,
+.dc-password-actions .dc-button + .dc-button {
   margin-inline-start: 8px;
 }
 

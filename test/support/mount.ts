@@ -195,12 +195,13 @@ export async function mountConsole(
   // The transit branch and the organizations' top, read by the overview
   server.get(/\/api\/v1\/ldap\/organizations(\/.*)?$/).reply(200, []);
   // The locked accounts and the passwords expiring soon, read by the
-  // overview too (#426): none
-  server.get('/api/v1/password-policy/locked-accounts').reply(200, {
+  // overview too (#426): none, whatever `limit` asks
+  server.get('/api/v1/password-policy/locked-accounts').query(true).reply(200, {
     accounts: [],
   });
   server
     .get('/api/v1/password-policy/expiring-soon')
+    .query(true)
     .reply(200, { warningDays: 14, users: [] });
 
   const calls: string[] = [];

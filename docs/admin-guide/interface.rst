@@ -68,9 +68,9 @@ The administrators and the helpdesk of an organization then find
 :guilabel:`Locked accounts (N)`, the accounts locked after failed sign-ins
 (see :ref:`unlock-account`), and :guilabel:`Passwords expiring soon (N)`,
 those whose password expires within the deployment's warning period (see
-:ref:`password-expiry`). Each name opens the card, where
-:guilabel:`Unlock` and :guilabel:`Reset password` are. A reader sees
-neither.
+:ref:`password-expiry`), each with its organization. Each name opens the
+card; :guilabel:`Unlock` and :guilabel:`Reset password` are on the rows
+they may use. A reader sees neither.
 
 It then shows, under :guilabel:`What you can manage`, a card for each
 collection:

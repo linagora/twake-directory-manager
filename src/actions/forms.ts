@@ -272,7 +272,7 @@ export class FormActions {
   /**
    * The _Password policy_ field of an account's form (#426), for whoever
    * manages the policies and may change the account, where the server
-   * applies a policy and tells which one applies. A new account takes the
+   * applies a policy and tells which one the account names. A new account takes the
    * default policy: its own is chosen once it exists.
    *
    * @param entity the account's entity
@@ -301,13 +301,16 @@ export class FormActions {
     const policies = (): Promise<PasswordPolicy[]> =>
       (read ??= ctx.api.passwordPolicies().then(answer => answer.policies));
     return new PolicyField(ctx.translator(), policies, async () => {
-      const { policy } = await locks.read(dn);
-      if (!policy) return '';
+      // The policy the account names, none for the default one
+      // (linagora/ldap-rest#913): one naming the default policy shows it.
+      const { assignedPolicy } = await locks.read(dn);
+      if (!assignedPolicy) return '';
       // Its name in the list, else from its DN: one the list lacks.
       const listed = await policies().catch(() => []);
       return (
-        listed.find(item => comparableDn(item.dn) === comparableDn(policy))
-          ?.cn ?? rdnValue(policy)
+        listed.find(
+          item => comparableDn(item.dn) === comparableDn(assignedPolicy)
+        )?.cn ?? rdnValue(assignedPolicy)
       );
     });
   }
