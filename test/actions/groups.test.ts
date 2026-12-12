@@ -412,6 +412,14 @@ describe('actions/groups', () => {
               : [200, {}]
           );
           server.get(searchOf('groups')).reply(200, {});
+          // The members table reads the accounts by `ids=`: none found here.
+          server
+            .get(
+              uri =>
+                uri.startsWith('/api/v1/ldap/users?') &&
+                new URLSearchParams(uri.split('?')[1]).has('ids')
+            )
+            .reply(200, {});
         },
       });
 

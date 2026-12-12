@@ -46,7 +46,12 @@ import {
   valueLabel,
   withinDn,
 } from '../format';
-import { GROUP_FILTER_LIMIT, readGroupEntries } from './groupEntries';
+import {
+  orFilter,
+  readGroupEntries,
+  readMemberEntries,
+  type MemberEntries,
+} from './groupEntries';
 import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
 import { LifecycleRoutes } from './lifecycle';
@@ -902,15 +907,11 @@ export class ConsoleApiClient {
       entities.map(async entity => {
         const members = roleAttribute(entity.schema, 'members');
         if (!members || entity.kind !== 'group') return [];
-        const params = new URLSearchParams({
-          match: `(${members}=${dn})`,
-          attributes: this.cardAttributes(entity).join(','),
-        });
         try {
-          const entries = await this.call<Record<string, Entry>>(
-            `${entity.endpoint}?${params.toString()}`
-          );
-          return Object.values(entries).filter(entry => entry.dn);
+          return await this.listed(entity, {
+            match: `(${members}=${dn})`,
+            attributes: this.cardAttributes(entity).join(','),
+          });
         } catch (err) {
           if (strict) throw err;
           return [];
@@ -933,75 +934,55 @@ export class ConsoleApiClient {
     dns: string[],
     entities: EntityDescriptor[]
   ): Promise<Entry[]> {
-    return readGroupEntries(dns, entities, async (entity, names) => {
-      const params = new URLSearchParams({
-        match: `(|${names
-          .map(name => `(${entity.mainAttribute}=${name})`)
-          .join('')})`,
+    return readGroupEntries(dns, entities, (entity, names) =>
+      this.listed(entity, {
+        match: orFilter(entity, names),
         attributes: this.cardAttributes(entity).join(','),
-      });
-      try {
-        const entries = await this.call<Record<string, Entry>>(
-          `${entity.endpoint}?${params.toString()}`
-        );
-        return Object.values(entries).filter(entry => entry.dn);
-      } catch {
-        return [];
-      }
-    });
+      }).catch(() => [])
+    );
+  }
+
+  /** The entries a list answers for the query given, those with a DN. */
+  private async listed(
+    entity: EntityDescriptor,
+    query: Record<string, string>
+  ): Promise<Entry[]> {
+    const entries = await this.call<Record<string, Entry>>(
+      `${entity.endpoint}?${new URLSearchParams(query).toString()}`
+    );
+    return Object.values(entries).filter(entry => entry.dn);
   }
 
   /**
    * The entries a group's members name, accounts and groups alike, asking
    * only what the members table shows (#416). A group is read through the
-   * batched filter its list takes (50 names a call); anything else is read
-   * one entry at a time, five at once, because a flat list takes no raw
-   * `match` filter: without `attribute`, ldap-rest lists the whole branch.
-   * linagora/ldap-rest#917 (`ids=` on flat lists) will allow batches there.
-   * A member whose read fails or is not found is left out; the caller names
-   * it by its DN.
+   * batched filter its list takes (50 names a call), an account through its
+   * list by `ids=` (200 a call, ldap-rest 2.11.0), a flat list taking no raw
+   * `match` filter (see {@link readMemberEntries}); five calls at once, each
+   * kept to a URL a proxy takes. A member not found is left out; the caller
+   * names it by its DN, and says so when a call failed.
    *
    * @param dns the members' DNs
    * @param entities entities the console knows
-   * @returns the entries the reads answered
+   * @returns the entries the reads answered, and whether a call failed
    */
   async memberEntries(
     dns: string[],
     entities: EntityDescriptor[]
-  ): Promise<Entry[]> {
-    return readGroupEntries(
-      dns,
-      entities,
-      async (entity, names) => {
-        try {
-          if (entity.kind !== 'group') {
-            const entry = await this.get(entity, names[0]);
-            return entry.dn ? [entry] : [];
-          }
-          const params = new URLSearchParams({
-            match: `(|${names
-              .map(name => `(${entity.mainAttribute}=${name})`)
-              .join('')})`,
-            attributes: [
-              entity.mainAttribute,
-              roleAttribute(entity.schema, 'displayName'),
-              roleAttribute(entity.schema, 'primaryEmail'),
-              entity.accountStatus,
-            ]
-              .filter((name): name is string => !!name)
-              .join(','),
-          });
-          const entries = await this.call<Record<string, Entry>>(
-            `${entity.endpoint}?${params.toString()}`
-          );
-          return Object.values(entries).filter(entry => entry.dn);
-        } catch {
-          return [];
-        }
-      },
-      entity => entity.kind !== 'organization',
-      entity => (entity.kind === 'group' ? GROUP_FILTER_LIMIT : 1)
-    );
+  ): Promise<MemberEntries> {
+    return readMemberEntries(dns, entities, {
+      attributes: entity =>
+        [
+          entity.mainAttribute,
+          roleAttribute(entity.schema, 'displayName'),
+          roleAttribute(entity.schema, 'primaryEmail'),
+          entity.accountStatus,
+        ]
+          .filter((name): name is string => !!name)
+          .join(','),
+      list: (entity, query) => this.listed(entity, query),
+      get: (entity, name) => this.get(entity, name),
+    });
   }
 
   /**

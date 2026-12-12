@@ -195,7 +195,7 @@ test.describe('USER user accounts', () => {
     await expect(app.list().row(uid)).toBeVisible();
   });
 
-  test('USER-18 an account is created, then put in the state chosen on the form', async ({
+  test('USER-18 an account is created in the state chosen on the form', async ({
     page,
     directory,
   }) => {
@@ -204,9 +204,13 @@ test.describe('USER user accounts', () => {
     const dn = directory.trackUser(uid);
     const app = await new LoginPage(page).loginAs(ADMIN, 'users');
     const writes: string[] = [];
+    const created: Record<string, unknown>[] = [];
     page.on('request', request => {
-      if (request.method() === 'POST')
-        writes.push(new URL(request.url()).pathname);
+      if (request.method() !== 'POST') return;
+      const path = new URL(request.url()).pathname;
+      writes.push(path);
+      if (path === '/api/v1/ldap/users')
+        created.push(request.postDataJSON() as Record<string, unknown>);
     });
 
     await app.list().newButton.click();
@@ -233,18 +237,12 @@ test.describe('USER user accounts', () => {
 
     await app.expectToast(`Feat Fourteen${unique} created`);
     await new ResetPasswordDialog(page).closeUncopied();
-    // the server refuses a status in the creation (linagora/ldap-rest#916):
-    // one creation, then one state call after it, before the card opens
+    // the creation names the state (ldap-rest 2.11.0, linagora/ldap-rest#916):
+    // one request, no state call after it
     await expect(app.entry().detail('Status')).toHaveText('Disabled');
-    expect(writes.filter(path => path === '/api/v1/ldap/users')).toHaveLength(
-      1
-    );
-    expect(writes.filter(path => path.endsWith('/status'))).toEqual([
-      `/api/v1/ldap/users/${uid}/status`,
-    ]);
-    expect(writes.indexOf(`/api/v1/ldap/users/${uid}/status`)).toBeGreaterThan(
-      writes.indexOf('/api/v1/ldap/users')
-    );
+    expect(created).toHaveLength(1);
+    expect(created[0].twakeAccountStatus).toMatch(/^cn=disabled,/);
+    expect(writes.filter(path => path.endsWith('/status'))).toEqual([]);
     await expect
       .poll(() => directory.values(dn, 'twakeAccountStatus'))
       .toEqual([expect.stringMatching(/^cn=disabled,/)]);

@@ -17,13 +17,9 @@ The console then shows the new account’s card.
 
 An account that must not be usable yet (a hire who starts next month, a
 contractor) is created in the state it will have until then: choose
-:guilabel:`Disabled` in :guilabel:`Status` before :guilabel:`Create`. The
-console creates the account, then sets the state as :guilabel:`Change state…`
-does (see below), before the card opens. The server accepts no state in the
-creation itself (linagora/ldap-rest#916), so the account is :guilabel:`Active`
-for an instant between the two steps. Should the second step fail, a message
-says that the account exists and which state it lacks; the card, opened next,
-offers :guilabel:`Change state…`. The field offers the states the
+:guilabel:`Disabled` in :guilabel:`Status` before :guilabel:`Create`: the
+account is created in that state, never :guilabel:`Active` in between. The
+field offers the states the
 deployment's schema declares (:guilabel:`Active`, :guilabel:`Disabled`,
 :guilabel:`No access`, :guilabel:`To delete`) and is absent where the schema
 declares none.

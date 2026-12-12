@@ -297,7 +297,7 @@ describe('ConsoleApiClient', () => {
       expect(found).to.deep.equal([{ dn: staff.dn, cn: 'staff' }]);
     });
 
-    it('should batch the groups of a group’s members, and read an account alone (#416)', async () => {
+    it('should batch the groups of a group’s members, and the accounts by ids= (#416)', async () => {
       const urls: string[] = [];
       nock(baseUrl)
         .get(uri => uri.startsWith('/api/v1/ldap/'))
@@ -308,7 +308,7 @@ describe('ConsoleApiClient', () => {
             200,
             uri.startsWith('/api/v1/ldap/groups')
               ? { staff: { dn: staff.dn, cn: 'staff' } }
-              : { dn: john, uid: 'john.doe' },
+              : { 'john.doe': { dn: john, uid: 'john.doe' } },
           ];
         });
       const found = await new ConsoleApiClient(baseUrl).memberEntries(
@@ -320,47 +320,127 @@ describe('ConsoleApiClient', () => {
         ],
         [users, groups]
       );
-      expect(found.map(entry => entry.dn)).to.have.members([
-        john,
+      // Bob, whom the list left out, is left out: the caller names him.
+      expect(found.entries.map(entry => entry.dn)).to.have.members([
         john,
         staff.dn,
       ]);
-      // One batched list for the groups, one read per account, and the
-      // account's list never given a `match` it would take for no filter.
+      // Left out is not a failure: no list failed.
+      expect(found.failed).to.equal(false);
+      // One batched list for the groups, one list by `ids=` for the
+      // accounts (ldap-rest 2.11.0), asking only the table's columns.
       expect(
         urls.filter(url => url.startsWith('/api/v1/ldap/groups'))
       ).to.have.length(1);
-      expect(urls.filter(url => url.includes('/users')).sort()).to.deep.equal([
-        '/api/v1/ldap/users/bob',
-        '/api/v1/ldap/users/john.doe',
+      expect(urls.filter(url => url.includes('/users'))).to.deep.equal([
+        '/api/v1/ldap/users?ids=john.doe,bob&attributes=uid,cn,mail,twakeAccountStatus',
       ]);
-      expect(urls.some(url => url.includes('users?'))).to.equal(false);
     });
 
-    it('should read a page of 25 accounts with 25 reads, five at a time at most (#416)', async () => {
+    it('should read accounts by ids=, 200 a call and five calls at once (#416)', async () => {
       let inFlight = 0;
       let most = 0;
-      let reads = 0;
+      const sizes: number[] = [];
       nock(baseUrl)
-        .get(uri => /^\/api\/v1\/ldap\/users\/[^?]+$/.test(uri))
-        .times(25)
+        .get('/api/v1/ldap/users')
+        .query(query => typeof query.ids === 'string')
+        .times(6)
         .reply(async uri => {
-          reads++;
+          const ids =
+            new URL(uri, baseUrl).searchParams.get('ids')?.split(',') ?? [];
+          sizes.push(ids.length);
           most = Math.max(most, ++inFlight);
           await new Promise(resolve => setTimeout(resolve, 5));
           inFlight--;
-          return [200, { dn: `uid=${uri.split('/').pop()},${users.base}` }];
+          return [
+            200,
+            Object.fromEntries(
+              ids.map(id => [id, { dn: `uid=${id},${users.base}` }])
+            ),
+          ];
         });
       const dns = Array.from(
-        { length: 25 },
+        { length: 1001 },
         (_, index) => `uid=m${index},${users.base}`
       );
       const found = await new ConsoleApiClient(baseUrl).memberEntries(dns, [
         users,
       ]);
-      expect(found).to.have.length(25);
-      expect(reads).to.equal(25);
-      expect(most).to.be.within(2, 5);
+      expect(found.entries).to.have.length(1001);
+      expect([...sizes].sort((a, b) => a - b)).to.deep.equal([
+        1, 200, 200, 200, 200, 200,
+      ]);
+      expect(most).to.equal(5);
+    });
+
+    it('should keep each ids= call to a URL a proxy takes, whatever the names’ length', async () => {
+      // 200 identifiers of 40 characters make an 8 KB request line, which
+      // nginx refuses with a 414: a call carries 4000 characters of names.
+      const sizes: number[] = [];
+      const lengths: number[] = [];
+      nock(baseUrl)
+        .get('/api/v1/ldap/users')
+        .query(query => typeof query.ids === 'string')
+        .times(4)
+        .reply(uri => {
+          lengths.push(uri.length);
+          const ids =
+            new URL(uri, baseUrl).searchParams.get('ids')?.split(',') ?? [];
+          sizes.push(ids.length);
+          return [200, {}];
+        });
+      const name = (index: number): string =>
+        `firstname.lastname-${String(index).padStart(21, '0')}`;
+      const dns = Array.from(
+        { length: 300 },
+        (_, index) => `uid=${name(index)},${users.base}`
+      );
+      const found = await new ConsoleApiClient(baseUrl).memberEntries(dns, [
+        users,
+      ]);
+      expect(found.failed).to.equal(false);
+      // 40 characters and their encoded comma: 93 a call.
+      expect([...sizes].sort((a, b) => a - b)).to.deep.equal([21, 93, 93, 93]);
+      expect(Math.max(...lengths)).to.be.below(4200);
+    });
+
+    it('should say a list failed, and keep what the others read', async () => {
+      nock(baseUrl)
+        .get('/api/v1/ldap/groups')
+        .query(true)
+        .reply(200, { staff: { dn: staff.dn, cn: 'staff' } });
+      nock(baseUrl)
+        .get('/api/v1/ldap/users')
+        .query(true)
+        .reply(414, 'URI Too Long');
+      const found = await new ConsoleApiClient(baseUrl).memberEntries(
+        [john, staff.dn as string],
+        [users, groups]
+      );
+      expect(found.failed).to.equal(true);
+      expect(found.entries.map(entry => entry.dn)).to.deep.equal([staff.dn]);
+    });
+
+    it('should read alone an account whose name holds a comma, which ids= would split', async () => {
+      const comma = `uid=doe\\, john,${users.base}`;
+      const urls: string[] = [];
+      nock(baseUrl)
+        .get(uri => uri.startsWith('/api/v1/ldap/users'))
+        .times(2)
+        .reply(uri => {
+          urls.push(decodeURIComponent(uri));
+          return uri.includes('?')
+            ? [200, { 'john.doe': { dn: john, uid: 'john.doe' } }]
+            : [200, { dn: comma, uid: 'doe, john' }];
+        });
+      const found = await new ConsoleApiClient(baseUrl).memberEntries(
+        [john, comma],
+        [users]
+      );
+      expect(found.entries.map(entry => entry.dn)).to.deep.equal([john, comma]);
+      expect(urls).to.have.length(2);
+      expect(urls[0]).to.match(/^\/api\/v1\/ldap\/users\?ids=john\.doe&/);
+      expect(urls[1]).to.equal('/api/v1/ldap/users/doe, john');
     });
 
     it('should read the groups a memberOf names in one list call', async () => {

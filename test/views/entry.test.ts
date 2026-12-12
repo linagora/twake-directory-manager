@@ -509,9 +509,51 @@ describe('views/entry', () => {
     const nested = `cn=all-staff,${groupsBase}`;
     const listed = (path: string) => (uri: string) =>
       decodeURIComponent(uri).startsWith(`/api/v1/ldap/${path}?match=(|`);
+    /** The identifiers a users list by `ids=` names, none for another call. */
+    const idsOf = (uri: string): string[] | undefined => {
+      const { pathname, searchParams } = new URL(uri, 'http://server');
+      const ids = searchParams.get('ids');
+      return pathname === '/api/v1/ldap/users' && ids !== null
+        ? ids.split(',')
+        : undefined;
+    };
+    /**
+     * Answer the users list by `ids=` (ldap-rest 2.11.0) with the accounts
+     * given it names, and record what each call named and asked for.
+     */
+    const accounts = (
+      server: nock.Scope,
+      held: Entry[],
+      asked: string[][] = [],
+      attributes: string[] = []
+    ): void => {
+      server
+        .get(uri => idsOf(uri) !== undefined)
+        .times(Infinity)
+        .reply(uri => {
+          const ids = idsOf(uri) ?? [];
+          asked.push(ids);
+          attributes.push(
+            new URL(uri, 'http://server').searchParams.get('attributes') ?? ''
+          );
+          return [
+            200,
+            Object.fromEntries(
+              held
+                .filter(entry => ids.includes(String(entry.uid)))
+                .map(entry => [String(entry.uid), entry])
+            ),
+          ];
+        });
+    };
 
     /** The card of staff, its members read by the batch lists. */
-    const shown = (member: string[], hash = 'groups/staff'): Promise<Mounted> =>
+    const shown = (
+      member: string[],
+      hash = 'groups/staff',
+      asked: string[][] = [],
+      attributes: string[] = []
+    ): Promise<Mounted> =>
       mountConsole({
         hash,
         scope: null,
@@ -519,23 +561,30 @@ describe('views/entry', () => {
           server
             .get('/api/v1/ldap/groups/staff')
             .reply(200, { dn: staff, cn: 'staff', member });
-          // A flat list takes no raw filter: each account is read alone.
-          server.get('/api/v1/ldap/users/alice').reply(200, {
-            dn: alice_,
-            uid: 'alice',
-            displayName: 'Alice Moreau',
-            mail: 'alice@example.com',
-            twakeAccountStatus:
-              'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
-          });
-          server.get('/api/v1/ldap/users/bob').reply(200, {
-            dn: bob,
-            uid: 'bob',
-            displayName: 'Bob Schneider',
-            mail: 'bob@example.com',
-            twakeAccountStatus:
-              'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
-          });
+          // A flat list takes no raw filter: the accounts are read by `ids=`.
+          accounts(
+            server,
+            [
+              {
+                dn: alice_,
+                uid: 'alice',
+                displayName: 'Alice Moreau',
+                mail: 'alice@example.com',
+                twakeAccountStatus:
+                  'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
+              },
+              {
+                dn: bob,
+                uid: 'bob',
+                displayName: 'Bob Schneider',
+                mail: 'bob@example.com',
+                twakeAccountStatus:
+                  'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
+              },
+            ],
+            asked,
+            attributes
+          );
           server.get(listed('groups')).reply(200, {
             'all-staff': {
               dn: nested,
@@ -557,7 +606,14 @@ describe('views/entry', () => {
       );
 
     it('should name each member, with its address, its state and its kind', async () => {
-      const { root, calls } = await shown([alice_, bob, nested]);
+      const asked: string[][] = [];
+      const attributes: string[] = [];
+      const { root, calls } = await shown(
+        [alice_, bob, nested],
+        undefined,
+        asked,
+        attributes
+      );
       expect(rows(root)).to.deep.equal([
         ['Alice Moreau', 'alice', 'alice@example.com', 'Active', '×'],
         ['Bob Schneider', 'bob', 'bob@example.com', 'Disabled', '×'],
@@ -575,6 +631,11 @@ describe('views/entry', () => {
       // The card asked for the members once, not one read per member from
       // the console (the client batches the groups and reads the accounts).
       expect(callsOf(calls, 'memberEntries')).to.have.length(1);
+      // Both accounts in one list by `ids=`, asking the table's columns only
+      expect(asked).to.deep.equal([['alice', 'bob']]);
+      expect(attributes).to.deep.equal([
+        'uid,displayName,mail,twakeAccountStatus',
+      ]);
     });
 
     it('should name a member the lists did not answer by its identifier', async () => {
@@ -582,6 +643,28 @@ describe('views/entry', () => {
       const ghost = `uid=ghost,${users}`;
       const { root } = await shown([ghost]);
       expect(rows(root)).to.deep.equal([['ghost', 'ghost', '', '', '×']]);
+      expect(toast(root)).to.equal('');
+    });
+
+    it('should say members could not be read when a list fails', async () => {
+      // A list refused (a URL too long for a proxy, a server error) leaves
+      // its members named by their identifier, and the card says so.
+      const { root } = await mountConsole({
+        hash: 'groups/staff',
+        scope: null,
+        answers: (server: nock.Scope) => {
+          server
+            .get('/api/v1/ldap/groups/staff')
+            .reply(200, { dn: staff, cn: 'staff', member: [bob] });
+          server
+            .get(uri => idsOf(uri) !== undefined)
+            .reply(414, 'URI Too Long');
+        },
+      });
+      expect(rows(root)).to.deep.equal([['bob', 'bob', '', '', '×']]);
+      expect(toast(root)).to.equal(
+        'Some members could not be read: they are shown by their identifier alone.'
+      );
     });
 
     it('should page the members like the lists, from 26', async () => {
@@ -669,9 +752,9 @@ describe('views/entry', () => {
             cn: 'staff',
             member: [bob],
           });
-          server
-            .get('/api/v1/ldap/users/bob')
-            .reply(200, { dn: bob, uid: 'bob', displayName: 'Bob Schneider' });
+          accounts(server, [
+            { dn: bob, uid: 'bob', displayName: 'Bob Schneider' },
+          ]);
         },
       });
       expect(rows(root)).to.deep.equal([['Bob Schneider', 'bob', '', '']]);
@@ -691,22 +774,17 @@ describe('views/entry', () => {
           server
             .get('/api/v1/ldap/groups/staff')
             .reply(200, { dn: staff, cn: 'staff', member: many });
-          server
-            .get(uri => /^\/api\/v1\/ldap\/users\/m\d+$/.test(uri))
-            .times(60)
-            .reply(uri => {
-              asked.push([uri.split('/').pop() as string]);
-              return [404, {}];
-            });
+          // None found: each row keeps its identifier.
+          accounts(server, [], asked);
         },
       });
-      // Five reads in flight: they arrive in no fixed order.
       const names = (from: number, to: number): string[] =>
         many.slice(from, to).map(dn => dn.slice(4, dn.indexOf(',')));
-      expect(asked.flat()).to.have.members(names(0, 25));
+      // A page is one list by `ids=`, not a read per row.
+      expect(asked).to.deep.equal([names(0, 25)]);
       click(root, '[data-members-page="1"]');
       await until(() => asked.flat().length === 50);
-      expect(asked.flat()).to.have.members(names(0, 50));
+      expect(asked).to.deep.equal([names(0, 25), names(25, 50)]);
       // The page is drawn once its members are read: an export clicked
       // before would read those still in flight a second time.
       await until(
@@ -740,7 +818,7 @@ describe('views/entry', () => {
         URL.createObjectURL = originalCreate;
         HTMLAnchorElement.prototype.click = clicked;
       }
-      expect(asked.flat()).to.have.members(names(0, 60));
+      expect(asked).to.deep.equal([names(0, 25), names(25, 50), names(50, 60)]);
     });
 
     it('should keep the × working on the page turned to', async () => {

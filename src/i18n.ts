@@ -186,6 +186,8 @@ const en: Catalogue = {
   'members.kind': 'Kind',
   'members.kindAccount': 'Account',
   'members.kindGroup': 'Group',
+  'members.unread':
+    'Some members could not be read: they are shown by their identifier alone.',
   'groups.title': 'Add {name} to groups',
   'groups.field': 'Groups to add',
   'groups.search.one': 'Type {count} character of the group’s name',
@@ -625,8 +627,6 @@ const en: Catalogue = {
   'save.done': 'Saved',
   'create.done': 'Created',
   'create.doneNamed': '{name} created',
-  'create.stateFailed':
-    '{name} was created, but not set to {state}: {reason} Open Change state… on its card to try again.',
 
   'refusal.unique': '{field} “{value}” is already used by another entry.',
   'refusal.uniqueTrashed':
@@ -916,6 +916,8 @@ const fr: Catalogue = {
   'members.kind': 'Type',
   'members.kindAccount': 'Compte',
   'members.kindGroup': 'Groupe',
+  'members.unread':
+    'Certains membres n’ont pas pu être lus : seul leur identifiant est affiché.',
   'groups.title': 'Ajouter {name} à des groupes',
   'groups.field': 'Groupes à ajouter',
   'groups.search.one': 'Tapez {count} caractère du nom du groupe',
@@ -1378,8 +1380,6 @@ const fr: Catalogue = {
   'save.done': 'Enregistré',
   'create.done': 'Créé',
   'create.doneNamed': '{name} est maintenant dans l’annuaire',
-  'create.stateFailed':
-    '{name} a été créé, mais n’a pas été mis dans l’état {state} : {reason} Utilisez Changer l’état… sur sa fiche pour réessayer.',
 
   'refusal.unique': '{field} « {value} » : déjà utilisé par une autre entrée.',
   'refusal.uniqueTrashed':
@@ -1630,6 +1630,8 @@ const mn: Catalogue = {
   'members.kind': 'Төрөл',
   'members.kindAccount': 'Бүртгэл',
   'members.kindGroup': 'Бүлэг',
+  'members.unread':
+    'Зарим гишүүнийг уншиж чадсангүй: зөвхөн танигчаар нь харуулав.',
   'groups.title': '{name}-г бүлгүүдэд нэмэх',
   'groups.field': 'Нэмэх бүлгүүд',
   'groups.search': 'Бүлгийн нэрний {count} тэмдэгт оруулна уу',
@@ -2033,8 +2035,6 @@ const mn: Catalogue = {
   'save.done': 'Хадгалагдлаа',
   'create.done': 'Үүсгэгдлээ',
   'create.doneNamed': '{name} үүсгэгдлээ',
-  'create.stateFailed':
-    '{name} үүсгэгдсэн ч {state} төлөвт оруулж чадсангүй: {reason} Дахин оролдохын тулд картан дээрх «Төлөв өөрчлөх…» товчийг ашиглана уу.',
 
   'refusal.unique': '{field} «{value}» өөр бичлэгт ашиглагдаж байна.',
   'refusal.uniqueTrashed':
