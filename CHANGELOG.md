@@ -107,8 +107,9 @@ Built on ldap-rest 2.10.0.
   may claim, and _Claim…_ preselects the addressee. It needs ldap-rest 2.10.0
   and a deployment that turns it on
   ([README](README.md#addressed-hand-overs)); a local administrator finds in
-  _To_ only the organizations the server lets them search, until
-  [linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906)
+  _To_ only the organizations they read, unless the deployment names where
+  to search (ldap-rest 2.11.0,
+  [linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906))
   (#421)
 
 - _Helpdesk and readers_: an organization can name a helpdesk and readers.
@@ -117,7 +118,8 @@ Built on ldap-rest 2.10.0.
   a reader reads and exports. The banner groups the organizations by role
   (_You administer_, _You are the helpdesk of_, _Read only_), and the
   organization's form shows the _Helpdesk_ and _Readers_ fields where the
-  schema declares them. It needs ldap-rest 2.10.0 and a deployment that
+  schema declares them; a helpdesk named reader of a sub-organization stays
+  its helpdesk there. It needs ldap-rest 2.10.0 and a deployment that
   turns the roles on ([README](README.md#helpdesk-and-readers), #424)
 
 - _Deleted items_: where the server keeps a trash, a deleted account or

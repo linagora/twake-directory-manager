@@ -54,6 +54,7 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] ROLE-03 (P2) The helpdesk changes nothing of the organization (no action on its card, no New user, no Import), nor their own account — `roles.spec.ts`
 - [x] ROLE-04 (P1) A reader reads the organization's accounts and exports a selection, and is offered no change on an account nor on the organization — `roles.spec.ts`
 - [x] ROLE-05 (P2) An administrator names and removes the helpdesk and the readers on the organization's form — `roles.spec.ts`
+- [x] ROLE-06 (P2) A helpdesk named reader of a sub-organization is its helpdesk there: the banner lists it under You are the helpdesk of, and the card offers and the server takes Reset password — `roles.spec.ts` (an organization of the test's own; linagora/ldap-rest#905)
 
 ## Lists, search and bulk actions
 
@@ -143,8 +144,9 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] TRANSIT-04 (P2) Hand over and claim a group — `transit.spec.ts` (the toast names the organization it leaves, #127)
 - [x] TRANSIT-05 (P3) Account with no rights to claim into — `transit.spec.ts`
 - [x] TRANSIT-06 (P1) The Overview lists what waits in transit with Claim… on each row, first among its sections, and a claim from there takes the entry off the list without a reload — `transit.spec.ts` (the exact count and the absence of the section with Transit empty are unit-tested: other tests put entries in transit in parallel, #127)
-- [x] TRANSIT-08 (P1) Hand an account over to an organization, with a note — `transit.spec.ts` (To offers Any administrator (Transit) by default and a search of the organizations; the toast names the organization, LDAP holds the address and the note, the card says For {organization} and the note, #421; sent by admin: ldap-rest 2.10.0 lets a local administrator search only their own branches; skipped before ldap-rest 2.10.0)
+- [x] TRANSIT-08 (P1) Hand an account over to an organization, with a note — `transit.spec.ts` (To offers Any administrator (Transit) by default and a search of the organizations; the toast names the organization, LDAP holds the address and the note, the card says For {organization} and the note, #421; sent by admin, a local administrator's case being TRANSIT-10; skipped before ldap-rest 2.10.0)
 - [x] TRANSIT-09 (P1) An entry handed over to Engineering: eric.dubois sees it For Engineering with the note, first on the Overview and counted in Transit (N), and Claim… chooses Engineering first; sophie.martin lists it but neither counts nor claims it; claimed, it loses the address and the note — `transit.spec.ts` (claimed by admin into an organization of the test's own: SCOPE-02 reads Engineering whole, #421; skipped before ldap-rest 2.10.0)
+- [x] TRANSIT-10 (P1) A local administrator addresses a hand-over to an organization they do not read: To finds Engineering through the server's addressee search, and LDAP holds the address — `transit.spec.ts` (the stack names the whole tree in `DM_AUTHZ_TRANSIT_TARGET_BASES`, linagora/ldap-rest#906; so the tree search of a deployment naming no base, an empty `targetBases`, is covered by the unit tests only)
 
 ## Deleted items
 

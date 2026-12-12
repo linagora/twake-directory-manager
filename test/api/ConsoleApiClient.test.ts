@@ -569,8 +569,10 @@ describe('ConsoleApiClient', () => {
         'b',
       ]);
       expect(cut.truncated).to.equal(true);
-      // The form's suggestions keep their plain list.
-      expect(await client.organizationSearch('x', orgTop, 3)).to.have.length(3);
+      // As many as asked: whole.
+      expect(
+        (await client.organizationSearchRead('x', orgTop, 3)).truncated
+      ).to.equal(false);
     });
 
     it('should search from the caller’s own top, not the directory’s', async () => {
@@ -597,6 +599,45 @@ describe('ConsoleApiClient', () => {
       // The top is asked once for the field, not at every keystroke.
       await search?.('Fran');
       expect(searched).to.deep.equal([sales, sales]);
+      expect(nock.isDone()).to.be.true;
+    });
+
+    it('should search the addressees of a hand-over where the deployment says, labelled by path (#906)', async () => {
+      const client = await discover('/api/v1/ldap/organizations/:dn/search');
+      // As ldap-rest 2.11.0 answers GET /authz/transit-targets: DN, name and
+      // path only, sorted by path, and whether more matched.
+      nock(baseUrl)
+        .get('/api/v1/authz/transit-targets')
+        .query({ q: 'eng & co' })
+        .reply(200, {
+          organizations: [
+            {
+              dn: `ou=Engineering,${orgTop}`,
+              name: 'Engineering',
+              path: 'Engineering',
+            },
+            { dn: `ou=Backend,ou=Engineering,${orgTop}`, name: 'Backend' },
+            { dn: `ou=Eng\\2C Co,${orgTop}` },
+          ],
+          truncated: true,
+        });
+      expect(await client.transitTargets('eng & co')).to.deep.equal({
+        organizations: [
+          { dn: `ou=Engineering,${orgTop}`, label: 'Engineering' },
+          // No path: the name; no name either: the DN's own value.
+          { dn: `ou=Backend,ou=Engineering,${orgTop}`, label: 'Backend' },
+          { dn: `ou=Eng\\2C Co,${orgTop}`, label: 'Eng, Co' },
+        ],
+        truncated: true,
+      });
+      nock(baseUrl)
+        .get('/api/v1/authz/transit-targets')
+        .query({ q: 'x' })
+        .reply(200, { organizations: [], truncated: false });
+      expect(await client.transitTargets('x')).to.deep.equal({
+        organizations: [],
+        truncated: false,
+      });
       expect(nock.isDone()).to.be.true;
     });
   });

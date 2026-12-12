@@ -51,6 +51,7 @@ import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
 import { LifecycleRoutes } from './lifecycle';
 import { TrashRoutes } from './trash';
+import { readTransitTargets, type TransitTargets } from './transitTargets';
 import { mailDomainLookup, type MailDomains } from './mailDomains';
 
 export type { MailDomains } from './mailDomains';
@@ -433,7 +434,7 @@ export class ConsoleApiClient {
 
   /**
    * Whether the server searches the organization tree in one request, for
-   * {@link organizationSearch}.
+   * {@link organizationSearchRead}.
    */
   get searchesOrganizations(): boolean {
     return this.organizationSearchable;
@@ -1572,7 +1573,9 @@ export class ConsoleApiClient {
           throw err;
         });
         const root = await top;
-        return root ? this.organizationSearch(query, root.dn) : [];
+        return root
+          ? (await this.organizationSearchRead(query, root.dn)).organizations
+          : [];
       };
     }
     const owner = entities.find(
@@ -1884,7 +1887,10 @@ export class ConsoleApiClient {
 
   /**
    * Organizations whose name, description or path contain a text, as pointer
-   * candidates labelled by their readable path.
+   * candidates labelled by their readable path, and whether the answer was
+   * cut, by the server or by `limit`: the matches kept are the first ones
+   * found, not the first in reading order, and a list that looks whole would
+   * hide the others.
    *
    * The server searches the whole subtree in one request, where walking it
    * costs one per organization. It cuts its answer and ends it with an
@@ -1895,26 +1901,6 @@ export class ConsoleApiClient {
    * @param from organization whose subtree is searched; the top by default
    * @param limit most matches kept: few for a list of suggestions, every
    *   one the server answered for the tree's filter
-   * @returns DN and label of each match, in reading order
-   */
-  async organizationSearch(
-    query: string,
-    from = this.topOrganization,
-    limit = POINTER_SEARCH_LIMIT
-  ): Promise<{ dn: string; label: string }[]> {
-    return (await this.organizationSearchRead(query, from, limit))
-      .organizations;
-  }
-
-  /**
-   * {@link organizationSearch}, saying whether the answer was cut, by the
-   * server or by `limit`: the matches kept are the first ones found, not the
-   * first in reading order, and a list that looks whole would hide the
-   * others.
-   *
-   * @param query text to look for
-   * @param from organization whose subtree is searched; the top by default
-   * @param limit most matches kept
    * @returns the matches, in reading order, and whether some were left out
    */
   async organizationSearchRead(
@@ -1945,6 +1931,11 @@ export class ConsoleApiClient {
       organizations: matches.slice(0, limit),
       truncated: found.some(isMoreIndicator) || matches.length > limit,
     };
+  }
+
+  /** The organizations a hand-over may be addressed to (#906). */
+  transitTargets(query: string): Promise<TransitTargets> {
+    return readTransitTargets(path => this.call(path), this.apiPrefix, query);
   }
 
   /** Turn an organization entry into a tree node. */

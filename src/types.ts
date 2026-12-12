@@ -240,6 +240,13 @@ export interface Scope {
     targetAttribute: string;
     noteAttribute: string;
     noteMaxLength: number;
+    /**
+     * Where any sender searches the organization a hand-over is for, through
+     * `GET /v1/authz/transit-targets`: empty when the deployment lets them
+     * find only the organizations they read (`--authz-transit-target-base`
+     * unset)
+     */
+    targetBases: string[];
   } | null;
   /**
    * Groups whose members the caller manages through a delegation, as

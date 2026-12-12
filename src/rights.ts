@@ -250,14 +250,9 @@ function entryGrants(
     if (right !== 'helpdesk') return !!holding?.[right];
     // The server applies the helpdesk rule when the account lies within any
     // branch the caller is helpdesk of, unless the caller writes its own
-    // branch. The scope does not raise a child branch's role for an enclosing
-    // helpdesk, so the narrowest branch's role alone would hide it.
-    return (
-      !holding?.write &&
-      branches.some(
-        branch => branch.role === 'helpdesk' && withinDn(dn, branch.dn)
-      )
-    );
+    // branch; the scope reports that enclosing role on the narrowest branch
+    // itself (linagora/ldap-rest#905, ldap-rest 2.11.0).
+    return !holding?.write && holding?.role === 'helpdesk';
   };
   if (right === 'delete' && !entity.organizationLink)
     return branches.some(branch => branch.delete);
@@ -393,16 +388,25 @@ export class Rights {
   /**
    * Where the server keeps whom an entry in transit is for and the note
    * left with it, when it keeps them (#421): a hand-over may then name
-   * both, the note up to `noteMaxLength` characters.
+   * both, the note up to `noteMaxLength` characters. `targetBases` are
+   * where any sender finds the organization it is for, empty when they find
+   * only the organizations they read.
    */
   get transitAddress():
-    { target: string; note: string; noteMaxLength: number } | undefined {
+    | {
+        target: string;
+        note: string;
+        noteMaxLength: number;
+        targetBases: string[];
+      }
+    | undefined {
     const address = this.transit ? this.scope?.transitAddress : undefined;
     return address?.targetAttribute && address.noteAttribute
       ? {
           target: address.targetAttribute,
           note: address.noteAttribute,
           noteMaxLength: address.noteMaxLength,
+          targetBases: address.targetBases,
         }
       : undefined;
   }
@@ -718,8 +722,8 @@ export class Rights {
   /**
    * Whether the caller is the helpdesk of an account (#424), as the server
    * judges it: the narrowest branch holding it grants no write, and the
-   * caller is helpdesk of a branch holding it, that one or an enclosing one
-   * (the scope does not raise the role of a child branch). The caller then
+   * caller is helpdesk of a branch holding it, that one or an enclosing one,
+   * which the scope reports on the narrowest branch. The caller then
    * has no write there, but the account's password, its lock after
    * failed sign-ins, and its state between Active and Disabled. An
    * administrator of an enclosing organization is reported `admin` there, so

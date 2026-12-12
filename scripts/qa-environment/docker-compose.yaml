@@ -82,6 +82,11 @@ services:
       # no `transitAddress`: the console then hands over to any administrator, as before.
       - DM_AUTHZ_TRANSIT_TARGET_ATTRIBUTE=twakeTransitTarget
       - DM_AUTHZ_TRANSIT_NOTE_ATTRIBUTE=twakeTransitNote
+      # Where any sender finds the organization a hand-over is for (ldap-rest 2.11.0, #906): the
+      # whole tree, as a single company's directory would. Every sender searches every base
+      # named: a shared directory names one per tenant only if hand-overs across tenants are
+      # meant, and none otherwise (README, Addressed hand-overs).
+      - DM_AUTHZ_TRANSIT_TARGET_BASES=ou=organization,dc=example,dc=com
       - DM_OIDC_SERVER=http://sso:${QA_SSO_PORT:?}
       - DM_OIDC_CLIENT_ID=twake-directory-manager
       - DM_OIDC_CLIENT_SECRET=qa-client-secret-qa-client-secret
