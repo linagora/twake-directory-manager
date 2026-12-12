@@ -104,6 +104,9 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] GROUP-07 (P2) Unknown member: refused by name, external address — `groups.spec.ts` (follows `features.externalUsersInGroups` of `/api/v1/config`)
 - [x] GROUP-08 (P3) Shared mailbox's member search — `groups.spec.ts` (follows `features.james`)
 - [x] GROUP-09 (P2) Members added and removed from the group card — `groups.spec.ts`
+- [x] GROUP-14 (P2) Members table and Export members — `groups.spec.ts` (name, identifier, email, state, the Group tag of a nested group, the CSV, #416)
+- [x] GROUP-15 (P3) The members table pages like the lists — `groups.spec.ts` (#416)
+- [x] GROUP-16 (P2) A delegated group's reader exports the members they see — `groups.spec.ts` (sophie.martin, all-staff, #416)
 
 ## Organizations
 

@@ -26,6 +26,19 @@ import type { DialogService } from './dialog';
 import type { PanelService } from './panel';
 import type { Route } from './route';
 
+/** What the members table says of one member of a group. */
+export interface MemberInfo {
+  /** An account, or a group nested in the group */
+  kind: 'account' | 'group';
+  /** The full name, or the group's name; empty when the entry has none */
+  name: string;
+  email: string;
+  /** The account's state, as the lists say it; empty for a group */
+  status: string;
+  /** The state's key (`disabled`...), for the badge */
+  state?: string;
+}
+
 /**
  * The entries related to one: the members of a group, the groups an
  * account belongs to, as its card lists them.
@@ -38,6 +51,8 @@ export interface Relations {
     label: string;
     note?: string;
     removable?: boolean;
+    /** What the members table says of a member, once read (#416) */
+    member?: MemberInfo;
   }[];
   groups?: boolean;
   /** The groups could not be listed: none is not to be told from it */

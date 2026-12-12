@@ -7,6 +7,7 @@
  */
 
 import { roleAttribute } from '../api/ConsoleApiClient';
+import { MembersTable } from '../components/MembersTable';
 import { SEARCH_MINIMUM } from '../components/EntityList';
 import { GroupPicker, type GroupChoice } from '../components/GroupPicker';
 import { bulkPanel, bulkWritable } from '../console/bulk';
@@ -389,6 +390,8 @@ export class GroupActions {
       return;
     }
     ctx.toast(ctx.t('groups.removed', { name: member, group: name }));
+    // The card is drawn again on the page of members it was left on.
+    MembersTable.keepPage();
     await this.refreshCard('[data-add-members]');
   }
 
