@@ -14,6 +14,7 @@ import { ConsoleApiClient, roleAttribute } from './api/ConsoleApiClient';
 import { framed } from './console/apps';
 import { applyContrast, ShellView } from './console/shell';
 import { attachedClass } from './components/AttachedTables';
+import type { SearchSection } from './components/GlobalSearch';
 import {
   comparableDn,
   dnPath,
@@ -45,6 +46,7 @@ import { DialogService } from './console/dialog';
 import { groupEntity, readRelations, relationHref } from './console/relations';
 import { POLICIES_KEY, type Route, routeOf, TRASH_KEY } from './console/route';
 import { PanelService } from './console/panel';
+import { searchSections } from './console/search';
 import {
   highContrast,
   onContrastChange,
@@ -274,6 +276,7 @@ export class DirectoryConsole {
       },
       renderMain: (): Promise<void> => this.renderMain(),
       trash: (): boolean => this.offersTrash(),
+      search: (): SearchSection[] => searchSections(this.context),
       report: this.report,
     });
     this.context = this.contextOf();
@@ -353,9 +356,15 @@ export class DirectoryConsole {
       event.preventDefault();
       this.report(event.error, 'unhandled');
     });
-    document.addEventListener('keydown', event => this.panel.key(event), {
-      signal,
-    });
+    // `/` goes to the header's search, unless the panel holds the keyboard.
+    document.addEventListener(
+      'keydown',
+      event => {
+        this.panel.key(event);
+        if (!this.panel.isOpen()) this.shell.shortcut(event);
+      },
+      { signal }
+    );
     // The system's wish for contrast, followed as it changes, until the
     // reader chooses.
     onContrastChange(

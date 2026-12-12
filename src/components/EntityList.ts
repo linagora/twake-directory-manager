@@ -30,6 +30,7 @@ import {
   attributeLabel,
   displayValue,
   entryValue,
+  everyFieldScope,
   isNamedValue,
   ownValueLabel,
   searchableAttributes,
@@ -385,11 +386,7 @@ export class EntityList {
   private get searchScope(): string {
     if (this.searchAttribute !== SEARCH_ANYWHERE) return this.searchAttribute;
     // A name typed in every field is no department: "Sales" found its staff.
-    const path = this.options.entity.organizationPath;
-    return this.searchableAttributes()
-      .map(([name]) => name)
-      .filter(name => name !== path)
-      .join(',');
+    return everyFieldScope(this.options.entity);
   }
 
   /** The attributes searched together, under "Every field". */

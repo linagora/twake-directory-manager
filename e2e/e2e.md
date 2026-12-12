@@ -86,6 +86,14 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] EXPORT-02 (P1) 27 accounts on 25-row pages: Export all holds the 27, Export selection the same headings and values — `export.spec.ts` (#415)
 - [x] EXPORT-03 (P1) _All fields_ adds Phone, Title and Mailbox size, no technical name, and Import Users matches the file without manual mapping — `export.spec.ts` (#415)
 
+## Search of the header
+
+Not in the plan (#414). The entries found are the test's own, in its tenant's organization or in Human Resources.
+
+- [x] SEARCH-01 (P1) Admin types in **Search the directory**: an account (name and address), a group and an organization (name and path) are listed under People, Groups and Organizations, and each opens its card — `search.spec.ts`
+- [x] SEARCH-02 (P1) A tenant's local administrator does not find an account of Human Resources sharing the name of one of theirs; admin finds both — `search.spec.ts`
+- [x] SEARCH-03 (P2) The keyboard: `/` focuses the box, the arrows walk the matches (`aria-activedescendant`), Escape closes and gives the focus back, ArrowDown opens again, Enter opens the match reached — `search.spec.ts`
+
 ## User accounts
 
 - [x] USER-01 (P1) Account card: the full name as heading, the identifier and address under it, details grouped under headings, empty fields folded, the mailbox size rounded, Hand over and Delete in a More menu worked from the keyboard (#133), its Groups each with its type (#129) — `users.spec.ts`

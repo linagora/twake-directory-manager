@@ -6,6 +6,8 @@ Requires ldap-rest 2.11.0 (was 2.1.0): upgrade the server first.
 
 ### Features
 
+- _Search the directory_ in the header (`/`): accounts, groups and organizations in one box (#414)
+
 - _Export all (N)_: every list offers, next to its count, the whole result
   (all pages, after the search) as `<list>-<yyyy-mm-dd>.csv`, as _Columns
   shown_ or _All fields_. Headings are the labels of the interface's

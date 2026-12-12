@@ -163,6 +163,16 @@ carries at most 4000 characters of names, so its URL stays under the 8 KB a
 reverse proxy commonly accepts. Members a call fails to read keep their
 identifier, and the card says so.
 
+### Searching the directory
+
+_Search the directory_, in the header (`/` from anywhere but a field), looks
+for the text in the accounts, the groups and the organizations at once, from
+three characters: up to five of each kind, the first the directory finds,
+each opening its card, and _See all in Users_ (or _Groups_) opening the list
+on the same search. One request per kind, in parallel, limited by the server
+to what the caller reads; team mailboxes and reference data stay in their
+lists.
+
 ### Exporting a list
 
 _Export all (N)_, next to the count of every list, downloads the whole result
