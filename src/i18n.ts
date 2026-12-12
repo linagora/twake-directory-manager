@@ -235,9 +235,9 @@ const en: Catalogue = {
   'create.noPassword':
     '{name} created, without a password: use Reset password on the card to give one',
   'import.noPassword.one':
-    '{count} account was created without a password: give it one from its card (Reset password)',
+    '{count} account was created without a password: select it under Just imported and choose Reset passwords…',
   'import.noPassword.other':
-    '{count} accounts were created without a password: give each one from its card (Reset password)',
+    '{count} accounts were created without a password: select them under Just imported and choose Reset passwords…',
   'form.sizeHint': 'A size such as 4 GB, 500 MB or 100 KB',
   'form.pastDate': 'Expected a date not earlier than today',
   'form.true': 'Yes',
@@ -537,6 +537,30 @@ const en: Catalogue = {
   'bulk.policyDone.other': 'Policy {policy} applied to {count} accounts',
   'bulk.defaultPolicyDone.one': 'Default policy applied to {count} account',
   'bulk.defaultPolicyDone.other': 'Default policy applied to {count} accounts',
+  'bulk.resetPasswords': 'Reset passwords…',
+  'bulk.passwordsTitle.one': 'Reset the password of {count} account',
+  'bulk.passwordsTitle.other': 'Reset the passwords of {count} accounts',
+  'bulk.passwordsGenerated':
+    'A new password is generated for each account and shown once.',
+  'bulk.passwordsReset.one': 'Reset {count} password',
+  'bulk.passwordsReset.other': 'Reset {count} passwords',
+  'bulk.passwordsDone.one': '{count} password reset',
+  'bulk.passwordsDone.other': '{count} passwords reset',
+  'bulk.passwordsShown': 'New passwords',
+  'bulk.passwordsKeep':
+    'These passwords are shown once: keep them safe, and once handed out delete the file and clear them from the clipboard history.',
+  'bulk.passwordsMustChange':
+    'Each account will have to change its password at its next sign-in.',
+  'bulk.passwordColumn': 'Password',
+  'bulk.passwordsDownload': 'Download as CSV',
+  'bulk.passwordsCopyFailed': 'Select the passwords to copy them',
+  'bulk.passwordsLeave': 'Close? The passwords will not be shown again.',
+  'bulk.notReset.one': '{count} account was not reset:',
+  'bulk.notReset.other': '{count} accounts were not reset:',
+  'bulk.leftOutPasswords.one':
+    '{count} account whose password you may not set is left out.',
+  'bulk.leftOutPasswords.other':
+    '{count} accounts whose password you may not set are left out.',
   'reminder.default': 'Deployment default',
   'reminder.none': 'No reminder',
   'reminder.days.one': '{count} day before',
@@ -942,9 +966,9 @@ const fr: Catalogue = {
   'create.noPassword':
     '{name} est dans l’annuaire, sans mot de passe : utilisez Réinitialiser le mot de passe sur la fiche pour en donner un',
   'import.noPassword.one':
-    '{count} compte a été créé sans mot de passe : donnez-lui-en un depuis sa fiche (Réinitialiser le mot de passe)',
+    '{count} compte a été créé sans mot de passe : sélectionnez-le sous Dernier import et choisissez Réinitialiser les mots de passe…',
   'import.noPassword.other':
-    '{count} comptes ont été créés sans mot de passe : donnez-en un à chacun depuis sa fiche (Réinitialiser le mot de passe)',
+    '{count} comptes ont été créés sans mot de passe : sélectionnez-les sous Dernier import et choisissez Réinitialiser les mots de passe…',
   'form.sizeHint': 'Une taille telle que 4 Go, 500 Mo ou 100 Ko',
   'form.pastDate': 'Attendu : aujourd’hui ou une date ultérieure',
   'form.true': 'Oui',
@@ -1264,6 +1288,31 @@ const fr: Catalogue = {
     'Politique par défaut appliquée à {count} compte',
   'bulk.defaultPolicyDone.other':
     'Politique par défaut appliquée à {count} comptes',
+  'bulk.resetPasswords': 'Réinitialiser les mots de passe…',
+  'bulk.passwordsTitle.one': 'Réinitialiser le mot de passe de {count} compte',
+  'bulk.passwordsTitle.other':
+    'Réinitialiser les mots de passe de {count} comptes',
+  'bulk.passwordsGenerated':
+    'Un nouveau mot de passe est généré pour chaque compte et affiché une seule fois.',
+  'bulk.passwordsReset.one': 'Réinitialiser {count} mot de passe',
+  'bulk.passwordsReset.other': 'Réinitialiser {count} mots de passe',
+  'bulk.passwordsDone.one': '{count} mot de passe réinitialisé',
+  'bulk.passwordsDone.other': '{count} mots de passe réinitialisés',
+  'bulk.passwordsShown': 'Nouveaux mots de passe',
+  'bulk.passwordsKeep':
+    'Ces mots de passe ne sont affichés qu’une fois : gardez-les en lieu sûr et, une fois remis, supprimez le fichier et effacez-les de l’historique du presse-papiers.',
+  'bulk.passwordsMustChange':
+    'Chaque compte devra changer son mot de passe à sa prochaine connexion.',
+  'bulk.passwordColumn': 'Mot de passe',
+  'bulk.passwordsDownload': 'Télécharger en CSV',
+  'bulk.passwordsCopyFailed': 'Sélectionnez les mots de passe pour les copier',
+  'bulk.passwordsLeave': 'Fermer ? Les mots de passe ne seront plus affichés.',
+  'bulk.notReset.one': '{count} compte n’a pas été réinitialisé :',
+  'bulk.notReset.other': '{count} comptes n’ont pas été réinitialisés :',
+  'bulk.leftOutPasswords.one':
+    '{count} compte dont vous ne pouvez pas définir le mot de passe est laissé de côté.',
+  'bulk.leftOutPasswords.other':
+    '{count} comptes dont vous ne pouvez pas définir le mot de passe sont laissés de côté.',
   'reminder.default': 'Réglage du déploiement',
   'reminder.none': 'Aucun rappel',
   'reminder.days.one': '{count} jour avant',
@@ -1627,7 +1676,7 @@ const mn: Catalogue = {
   'create.noPassword':
     '{name} үүссэн, нууц үггүй: картаас «Нууц үг дахин тохируулах»-ыг ашиглана уу',
   'import.noPassword':
-    '{count} бүртгэл нууц үггүй үүссэн: картаас нь нууц үг өгнө үү (Нууц үг дахин тохируулах)',
+    '{count} бүртгэл нууц үггүй үүссэн: Саяхан импортолсон жагсаалтаас сонгоод Нууц үгс дахин тохируулах…-г сонгоно уу',
   'form.sizeHint': '4 GB, 500 MB, 100 KB гэх мэт хэмжээ',
   'form.pastDate': 'Өнөөдөр эсвэл түүнээс хойшх огноо оруулна уу',
   'form.true': 'Тийм',
@@ -1906,6 +1955,24 @@ const mn: Catalogue = {
   'bulk.policyApply': 'Хэрэглэх',
   'bulk.policyDone': '{policy} бодлогыг {count} бүртгэлд хэрэглэлээ',
   'bulk.defaultPolicyDone': 'Үндсэн бодлогыг {count} бүртгэлд хэрэглэлээ',
+  'bulk.resetPasswords': 'Нууц үгс дахин тохируулах…',
+  'bulk.passwordsTitle': '{count} бүртгэлийн нууц үг дахин тохируулах',
+  'bulk.passwordsGenerated':
+    'Бүртгэл бүрт шинэ нууц үг үүсгэж, зөвхөн нэг удаа харуулна.',
+  'bulk.passwordsReset': '{count} нууц үг дахин тохируулах',
+  'bulk.passwordsDone': '{count} нууц үг дахин тохирууллаа',
+  'bulk.passwordsShown': 'Шинэ нууц үгс',
+  'bulk.passwordsKeep':
+    'Эдгээр нууц үг зөвхөн нэг удаа харагдана: аюулгүй хадгалж, хүлээлгэн өгсний дараа файлыг устгаж, санах ойн түүхээс арилгана уу.',
+  'bulk.passwordsMustChange':
+    'Бүртгэл бүр дараагийн нэвтрэлтээрээ нууц үгээ солих шаардлагатай.',
+  'bulk.passwordColumn': 'Нууц үг',
+  'bulk.passwordsDownload': 'CSV-ээр татах',
+  'bulk.passwordsCopyFailed': 'Нууц үгсийг сонгоод хуулна уу',
+  'bulk.passwordsLeave': 'Хаах уу? Нууц үгс дахин харагдахгүй.',
+  'bulk.notReset': '{count} бүртгэлийг дахин тохируулаагүй:',
+  'bulk.leftOutPasswords':
+    'Таны нууц үгийг нь тохируулж болохгүй {count} бүртгэлийг орхилоо.',
   'reminder.default': 'Үндсэн тохиргоо',
   'reminder.none': 'Сануулахгүй',
   'reminder.days': '{count} хоногийн өмнө',

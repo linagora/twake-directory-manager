@@ -120,6 +120,14 @@ appears:
    server refuses are listed by identifier, with the reason (see
    :ref:`apply-policy`).
 
+:guilabel:`Reset passwords…` (accounts list)
+   Offered to the administrators and to the helpdesk, for whom it is the one
+   action besides :guilabel:`Export selection`. A password is generated for
+   each selected account they may give one to, one after the other; the
+   passwords are then shown once, to download as ``passwords.csv`` or copy,
+   and those the server refuses are listed by identifier, with the reason
+   (see :ref:`reset-passwords`). The other accounts are left out, as above.
+
 :guilabel:`Move to…` (accounts and groups lists)
    Moves the selected entries into one of the organizations you administer,
    one after the other, the panel counting them; those the server refuses

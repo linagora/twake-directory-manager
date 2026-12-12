@@ -165,6 +165,76 @@ export class MoveDialog {
 }
 
 /**
+ * Reset passwords…, in the side panel, on a selection of accounts (#412): the option of a change
+ * at next sign-in and the button counting the accounts, then the passwords given, shown once, with
+ * Download as CSV, Copy and Done.
+ */
+export class BulkPasswordsDialog {
+  readonly page: Page;
+  readonly dialog: Locator;
+  readonly title: Locator;
+  /** The paragraphs of the panel: who was left out, what happens, the passwords' warning */
+  readonly paragraphs: Locator;
+  readonly forceChange: Locator;
+  readonly confirmButton: Locator;
+  readonly cancelButton: Locator;
+  /** The rows of the passwords given: identifier, full name, email, password */
+  readonly rows: Locator;
+  /** Those not reset, each with why */
+  readonly refused: Locator;
+  readonly downloadButton: Locator;
+  readonly copyButton: Locator;
+  readonly doneButton: Locator;
+  /** Asked before closing with the passwords neither downloaded nor copied */
+  readonly leavePrompt: Locator;
+  readonly leaveBack: Locator;
+  readonly leaveClose: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.dialog = page.getByRole('dialog');
+    this.title = this.dialog.getByRole('heading', { level: 2 });
+    this.paragraphs = this.dialog.locator('p');
+    this.forceChange = this.dialog.locator('#dc-bulk-force-change');
+    this.confirmButton = this.dialog.locator('button[type=submit]');
+    this.cancelButton = this.dialog.locator('[data-cancel]');
+    this.rows = this.dialog.locator('tbody tr');
+    this.refused = this.dialog.locator('.dc-confirm-items li');
+    this.downloadButton = this.dialog.locator('[data-download-passwords]');
+    this.copyButton = this.dialog.locator('[data-copy-passwords]');
+    this.doneButton = this.dialog.locator('[data-done]');
+    this.leavePrompt = this.dialog.locator('[data-leave]');
+    this.leaveBack = this.dialog.locator('[data-leave-back]');
+    this.leaveClose = this.dialog.locator('[data-leave-close]');
+  }
+
+  async expectOpen(title: string): Promise<void> {
+    await expect(this.title).toHaveText(title);
+    await expect(this.confirmButton).toBeVisible();
+    await scanHere(this.page);
+  }
+
+  /** Reset, and wait for the passwords given */
+  async reset(): Promise<void> {
+    await this.confirmButton.click();
+    await expect(this.title).toHaveText('New passwords');
+    await expect(this.downloadButton).toBeVisible();
+  }
+
+  /** The passwords shown, by account identifier */
+  async passwords(): Promise<Map<string, string>> {
+    const cells = await this.rows.evaluateAll(rows =>
+      rows.map(row =>
+        Array.from(row.querySelectorAll('td')).map(
+          cell => cell.textContent?.trim() ?? ''
+        )
+      )
+    );
+    return new Map(cells.map(row => [row[0], row[3]]));
+  }
+}
+
+/**
  * The confirmation of what cannot be taken back (a deletion, a hand-over), a centred alert
  * dialog: the question as its heading, what goes with it, Cancel and a button naming the action.
  * Located by the console's `data-*` hooks, whose names do not change with the language.

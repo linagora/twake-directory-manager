@@ -388,6 +388,16 @@ export interface ConsoleContext {
     selected: [string, Entry][]
   ): Promise<boolean>;
   /**
+   * Reset passwords…, on a list's selection of accounts (see
+   * `BulkPasswordActions.resetMany`, #412)
+   *
+   * @returns whether any password changed, once its panel is closed
+   */
+  resetSelectionPasswords(
+    entity: EntityDescriptor,
+    selected: [string, Entry][]
+  ): Promise<boolean>;
+  /**
    * What the button and the panel creating an entry of an entity read, as
    * the Overview and the list name them
    */

@@ -226,7 +226,7 @@ test.describe('IMPORT CSV import', () => {
     ).toBeFocused();
     // no Password column: the accounts cannot sign in yet, and it says so (#164)
     await expect(panel.dialog).toContainText(
-      '2 accounts were created without a password: give each one from its card (Reset password)'
+      '2 accounts were created without a password: select them under Just imported and choose Reset passwords…'
     );
 
     // Each created account named, and linked to its card

@@ -115,7 +115,7 @@ describe('Translator', () => {
       ['cn', 'mail', 'twakeDepartmentLink']
     );
     expect(without.innerHTML).to.include(
-      '2 accounts were created without a password: give each one from its card (Reset password)'
+      '2 accounts were created without a password: select them under Just imported and choose Reset passwords…'
     );
     const withPasswords = await importing(
       'Name,Mail,Department,Password\nAlice,alice@example.com,Sales,Typed-1!\nBob,bob@example.com,Sales,Typed-2!\n',
@@ -127,7 +127,7 @@ describe('Translator', () => {
       ['cn', 'mail', 'twakeDepartmentLink', 'userPassword']
     );
     expect(one.innerHTML).to.include(
-      '1 account was created without a password: give it one from its card'
+      '1 account was created without a password: select it under Just imported and choose Reset passwords…'
     );
   });
 

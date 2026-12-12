@@ -65,6 +65,7 @@ import { FormActions } from './actions/forms';
 import { GroupActions } from './actions/groups';
 import { MoveActions } from './actions/move';
 import { PolicyActions } from './actions/policies';
+import { BulkPasswordActions } from './actions/bulkPasswords';
 import { ToastController } from './ui/toast';
 
 // Kept importable from here, where they were first defined.
@@ -145,6 +146,8 @@ export class DirectoryConsole {
   private states!: StateActions;
   /** A policy applied to a selection, made by `init()` with the context */
   private policies!: PolicyActions;
+  /** Reset passwords… on a selection (#412), made by `init()` with the context */
+  private bulkPasswords!: BulkPasswordActions;
   /** Claim… and Hand over, made by `init()` with the context: they hold nothing */
   private transits!: TransitActions;
   /** The deletions, made by `init()` with the context: they hold nothing */
@@ -277,6 +280,7 @@ export class DirectoryConsole {
     this.passwords = new PasswordActions(this.context);
     this.states = new StateActions(this.context);
     this.policies = new PolicyActions(this.context);
+    this.bulkPasswords = new BulkPasswordActions(this.context);
     this.transits = new TransitActions(this.context);
     this.deletions = new DeletionActions(this.context);
     this.forms = new FormActions(this.context);
@@ -448,6 +452,8 @@ export class DirectoryConsole {
         this.moves.moveMany(entity, selected),
       applySelectionPolicy: (entity, selected) =>
         this.policies.applyMany(entity, selected),
+      resetSelectionPasswords: (entity, selected) =>
+        this.bulkPasswords.resetMany(entity, selected),
       createLabel: entity => createLabel(this.translator, entity),
       givePassword: (entity, values, id, next, own) =>
         this.passwords.give(entity, values, id, next, own),

@@ -141,7 +141,8 @@ These fields show only where the deployment turned the roles on.
 
 The helpdesk sets a password, lifts a lock and switches an account between
 :guilabel:`Active` and :guilabel:`Disabled`; it cannot edit, delete or create
-anything. A reader reads and exports, and is offered no action. The helpdesk
+anything. In the users list, it is offered :guilabel:`Reset passwords…` on a
+selection, and no other action (see :ref:`reset-passwords`). A reader reads and exports, and is offered no action. The helpdesk
 cannot act on its own account, nor on an account holding a role on an
 organization it does not administer: the console then says *This account
 holds a role on an organization you do not administer: only its
