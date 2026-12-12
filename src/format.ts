@@ -700,6 +700,28 @@ export function passwordRefusal(
 }
 
 /**
+ * Say why the server refused a helpdesk a password, a lock or a state (#424).
+ * It refuses with a `403` an account that itself holds a role on an
+ * organization the helpdesk does not write, which the scope cannot tell
+ * beforehand: the sentence says so rather than that the account is not
+ * theirs, as it is. Only a helpdesk of the account is told so; any other
+ * refusal keeps the console's usual words.
+ *
+ * @param err what the request threw
+ * @param helps whether the caller is the helpdesk of the account
+ * @param translator the interface's
+ * @returns the sentence, or nothing for any other failure
+ */
+export function helpdeskRefusal(
+  err: unknown,
+  helps: boolean,
+  translator: Translator
+): string | undefined {
+  const { status } = (err ?? {}) as { status?: number };
+  return helps && status === 403 ? translator.t('refusal.helpdesk') : undefined;
+}
+
+/**
  * A server refusal in the interface's language, and the attribute at fault.
  *
  * ldap-rest describes its common refusals besides wording them (see

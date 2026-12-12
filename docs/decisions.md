@@ -66,3 +66,24 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12, on [#427](https://github.com/linagora/twake-directory-manager/issues/427#issuecomment-7646778508) and [#421](https://github.com/linagora/twake-directory-manager/issues/421#issuecomment-7646778842).
 - Why: it keeps SMTP configuration, translated templates, retries and recipient resolution out of the directory server, and leaves room for a shared Twake notification service.
 - Scope: the console and ldap-rest; #421 (hand-over to an organization), #427 (scheduled lifecycle and reminders), and any later request for a notification.
+
+## 2026-12-12, [Infra] The QA stack names a helpdesk and a reader of Human Resources
+
+- Decision: the QA stack turns the helpdesk and reader roles on as a deployment would: the directory's schema declares `twakeHelpdeskLink` and `twakeReaderLink` on `twakeDepartment` (`ldap/twake-schema.ldif`, under the OIDs of ldap-rest's own fixture), `DM_AUTHZ_HELPDESK_ATTRIBUTE` and `DM_AUTHZ_READER_ATTRIBUTE` name them, and an organization schema of its own, ldap-rest's plus the _Helpdesk_ and _Readers_ fields (`helpdesk` and `readers` roles, `referentialIntegrity: remove`), is mounted under ldap-rest's static schemas (`DM_ORGANIZATION_SCHEMA`). The seed names henry the helpdesk and iris a reader of Human Resources, where the accounts the e2e tests create land, so the roles are tried on the tests' own accounts and Sales and Engineering, whose lists the scope cases read whole, stay as they were. The e2e cases of the two roles skip on a server that reports no role (before ldap-rest 2.10.0). The console offers the helpdesk nothing on their own account, which the server refuses them.
+- Decided by: agent (#424), the placement on Human Resources confirmed by Xavier Guimard, 2026-12-12; the fields' labels (_Helpdesk_ and _Readers_, _Assistance_ and _Lecteurs_, _Тусламжийн алба_ and _Уншигчид_) kept by Xavier Guimard, 2026-12-12, to be confirmed by the designer and the translators.
+- Why: the recorded scopes and the e2e suite need the two roles from the real server, and a helpdesk or a reader named on Sales or Engineering would have had nothing of their own to work on.
+- Scope: `scripts/qa-environment/` (schema, seed, compose, organization schema), `e2e/`, the recorded fixtures of `test/fixtures/`; an account's card.
+
+## 2026-12-12, [UI] The scope banner names each branch under the role held there
+
+- Decision: the banner groups the caller's branches by the `role` `/api/v1/authz/scope` reports there, each group under its own title, in this order: the branches administered (`admin`, or no role from a server before ldap-rest 2.10.0), under _You administer_ with their rights as today; those where the caller is the helpdesk, under _Helpdesk of_, with what the helpdesk may do (passwords, unlocking, Active or Disabled); those read only, under _Read only_. A group with no branch is left out.
+- Decided by: Xavier Guimard, 2026-12-12 (#424); to be confirmed by the designer.
+- Why: under the one title _You administer_, a helpdesk or a reader was told they administered a branch where they change nothing or almost nothing.
+- Scope: desktop and mobile, the scope banner.
+
+## 2026-12-12, [UX] A helpdesk refused on an account holding a role is told why
+
+- Decision: when the server refuses the helpdesk of an account (403) a password, an unlock or a change of state, because the account itself holds a role (local administrator, helpdesk or reader) on an organization the helpdesk does not administer, the console says so: _This account holds a role on an organization you do not administer: only its administrators can change it._ The actions stay offered: telling such an account apart before acting would cost a search on every card.
+- Decided by: Xavier Guimard, 2026-12-12 (#424).
+- Why: the generic refusal, _You do not administer X_, named an organization the helpdesk does work for, and read as a fault.
+- Scope: desktop and mobile, an account's card: _Set password_, _Unlock_, _Change state…_.

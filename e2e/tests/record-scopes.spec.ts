@@ -4,7 +4,16 @@ import { dirname, join } from 'node:path';
 import { type APIResponse } from '@playwright/test';
 
 import { LoginPage } from '../pages';
-import { ADMIN, ALICE, ERIC, GRACE, ORG, SOPHIE } from '../support/accounts';
+import {
+  ADMIN,
+  ALICE,
+  ERIC,
+  GRACE,
+  HENRY,
+  IRIS,
+  ORG,
+  SOPHIE,
+} from '../support/accounts';
 import { expect, test } from '../support/fixtures';
 
 /**
@@ -18,7 +27,7 @@ import { expect, test } from '../support/fixtures';
  */
 const ROOT = join(__dirname, '..', '..');
 const FIXTURES = join(ROOT, 'test', 'fixtures');
-const PERSONAS = [ADMIN, SOPHIE, ERIC, ALICE, GRACE];
+const PERSONAS = [ADMIN, SOPHIE, ERIC, ALICE, GRACE, HENRY, IRIS];
 
 function save(file: string, body: unknown): void {
   const path = join(FIXTURES, file);

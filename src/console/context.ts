@@ -248,7 +248,7 @@ export interface ConsoleContext {
     preselect?: string
   ): Promise<void>;
   /** Reset an account's password, from its card (see `PasswordActions`) */
-  resetPassword(entity: EntityDescriptor, id: string): void;
+  resetPassword(entity: EntityDescriptor, id: string, entry?: Entry): void;
   /**
    * Lift the lock the directory put on an account, from its card (see
    * `PasswordActions.unlock`)
@@ -256,7 +256,8 @@ export interface ConsoleContext {
   unlockAccount(
     entity: EntityDescriptor,
     dn: string,
-    name: string
+    name: string,
+    entry?: Entry
   ): Promise<void>;
   /**
    * Claim an entry in transit into one of the caller's organizations, from

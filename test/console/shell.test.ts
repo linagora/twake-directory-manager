@@ -367,6 +367,77 @@ describe('Directory console: the shell and the overview', () => {
       ).to.equal('E9901');
     });
 
+    describe('the scope banner, by role (#424)', () => {
+      /** Each title of the banner, with the branches listed under it. */
+      const groups = (root: HTMLElement): Record<string, string[]> => {
+        const found: Record<string, string[]> = {};
+        for (const label of root.querySelectorAll('.dc-scope-label')) {
+          const list = label.nextElementSibling;
+          if (list?.getAttribute('aria-labelledby') !== label.id) continue;
+          found[label.textContent ?? ''] = Array.from(
+            list.querySelectorAll('li'),
+            li => (li.textContent ?? '').replace(/\s+/g, ' ').trim()
+          );
+        }
+        return found;
+      };
+
+      it('should head a helpdesk’s branch as its helpdesk, with what it may do', async () => {
+        const { root } = await mountConsole({ scope: 'henry' });
+        expect(groups(root)).to.deep.equal({
+          'Helpdesk of': [
+            'Human Resources passwords, unlocking and Active or Disabled',
+          ],
+        });
+      });
+
+      it('should head a reader’s branch Read only, with no right listed', async () => {
+        const { root } = await mountConsole({ scope: 'iris' });
+        expect(groups(root)).to.deep.equal({
+          'Read only': ['Human Resources'],
+        });
+      });
+
+      it('should keep an administrator’s title and rights, and a branch with no role as such', async () => {
+        const { root } = await mountConsole({ scope: 'sophie.martin' });
+        const titles = Object.keys(groups(root));
+        expect(titles).to.deep.equal(['You administer']);
+        expect(Object.values(groups(root))[0][0]).to.match(
+          /read, write, delete$/
+        );
+        const old = await mountConsole({
+          scope: {
+            user: 'sophie.martin',
+            unrestricted: false,
+            described: true,
+            branches: [
+              {
+                dn: 'ou=Sales,ou=organization,dc=example,dc=com',
+                name: 'Sales',
+                read: true,
+                write: true,
+                delete: true,
+              },
+            ],
+            entities: [],
+          },
+        });
+        expect(groups(old.root)).to.deep.equal({
+          'You administer': ['Sales read, write, delete'],
+        });
+      });
+
+      it('should say each title in French, and omit the roles not held', async () => {
+        localStorage.setItem('ldap-rest.console.language', 'fr');
+        try {
+          const { root } = await mountConsole({ scope: 'henry' });
+          expect(Object.keys(groups(root))).to.deep.equal(['Assistance de']);
+        } finally {
+          localStorage.removeItem('ldap-rest.console.language');
+        }
+      });
+    });
+
     it('should name the transit branch in the scope banner, tooltip included', async () => {
       const branch = {
         dn: 'ou=Sales,ou=organization,dc=example,dc=com',

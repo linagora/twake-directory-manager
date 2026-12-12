@@ -47,6 +47,10 @@ export const FRANK = seeded('frank', 'Frank Leroy');
 export const ERIN = seeded('erin', 'Erin Walsh');
 /** In transit */
 export const GRACE = seeded('grace', 'Grace Kim');
+/** Human Resources, its helpdesk (#424) */
+export const HENRY = seeded('henry', 'Henry Baptiste');
+/** Human Resources, a reader of it (#424) */
+export const IRIS = seeded('iris', 'Iris Novak');
 
 /** The identifiers every seeded account has, sorted as the users list sorts them */
 export const SEEDED_UIDS = [
@@ -59,6 +63,8 @@ export const SEEDED_UIDS = [
   'erin',
   'frank',
   'grace',
+  'henry',
+  'iris',
   'sophie.martin',
 ];
 

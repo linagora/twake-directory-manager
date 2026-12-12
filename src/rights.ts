@@ -198,18 +198,21 @@ function entryGrants(
   scope: Scope | null,
   entity: EntityDescriptor,
   entry: Entry,
-  right: 'write' | 'delete'
+  right: 'write' | 'delete' | 'helpdesk'
 ): boolean {
-  if (!scopeRestricts(scope)) return true;
+  if (!scopeRestricts(scope)) return right !== 'helpdesk';
   const transit = transitState(scope, entity, entry);
-  if (transit.rights) return transit.rights[right];
+  // Nobody is the helpdesk of the transit branch: an entry is claimed first.
+  if (transit.rights) return right !== 'helpdesk' && transit.rights[right];
   const branches = scope?.branches ?? [];
   const grants = (dn: string | undefined): boolean => {
     if (!dn) return false;
     const holding = branches
       .filter(branch => withinDn(dn, branch.dn))
       .sort((a, b) => branchDepth(b.dn) - branchDepth(a.dn))[0];
-    return !!holding?.[right];
+    return right === 'helpdesk'
+      ? holding?.role === 'helpdesk'
+      : !!holding?.[right];
   };
   if (right === 'delete' && !entity.organizationLink)
     return branches.some(branch => branch.delete);
@@ -573,6 +576,32 @@ export class Rights {
    */
   deletes(entity: EntityDescriptor, entry: Entry): boolean {
     return this.canDelete() && deletesEntry(this.scope, entity, entry);
+  }
+
+  /**
+   * Whether the caller is the helpdesk of an account (#424): on the narrowest
+   * branch holding it, as the server judges it, the role is `helpdesk`. The
+   * branch then grants no write, but the account's password, its lock after
+   * failed sign-ins, and its state between Active and Disabled. An
+   * administrator of an enclosing organization is reported `admin` there, so
+   * this never narrows what they hold. The helpdesk's own account is not one
+   * of them: the server refuses the helpdesk any write on an account holding
+   * a role on a branch it does not write, its own included.
+   *
+   * @param entity entity the entry belongs to
+   * @param entry the account, as read
+   */
+  helps(entity: EntityDescriptor, entry: Entry): boolean {
+    if (this.scopeSilent || !entity.organizationLink) return false;
+    if (!entity.password && !entity.accountStatus) return false;
+    const user = this.user;
+    if (
+      user &&
+      entry.dn &&
+      comparableDn(String(entry.dn)) === comparableDn(user)
+    )
+      return false;
+    return entryGrants(this.scope, entity, entry, 'helpdesk');
   }
 
   /**

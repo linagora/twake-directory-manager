@@ -63,7 +63,7 @@ test.describe('LIST lists, search and bulk actions', () => {
       'Sales / France',
       'Active',
     ]);
-    // 10 on a stack of its own; the other tests' accounts come and go
+    // 12 on a stack of its own; the other tests' accounts come and go
     await expect(list.counter).toHaveText(/^1–(\d+) of \1$/);
   });
 

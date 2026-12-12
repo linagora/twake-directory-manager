@@ -424,6 +424,39 @@ describe('actions/passwords', () => {
     });
   });
 
+  describe('a helpdesk’s reset (#424)', () => {
+    /** Henry's reset of Alice, moved to Human Resources, the server answering 403. */
+    const refused = async (scope: 'henry' | 'admin') => {
+      const mounted = await mountConsole({
+        hash: 'users/alice',
+        scope,
+        account: {
+          ...alice,
+          twakeDepartmentLink:
+            'ou=Human Resources,ou=organization,dc=example,dc=com',
+          twakeDepartmentPath: 'Human Resources',
+        },
+      });
+      mounted.server
+        .post('/api/v1/ldap/users/alice/password')
+        .reply(403, { error: 'Forbidden' });
+      click(mounted.root, '[data-main] [data-password]');
+      click(panelOf(mounted.root).body, 'button[type="submit"]');
+      await until(() => toast(mounted.root) !== '');
+      return toast(mounted.root);
+    };
+
+    it('should say the account holds a role the helpdesk does not administer', async () => {
+      expect(await refused('henry')).to.equal(
+        'This account holds a role on an organization you do not administer: only its administrators can change it.'
+      );
+    });
+
+    it('should leave the server’s words to anyone else', async () => {
+      expect(await refused('admin')).to.equal('Forbidden');
+    });
+  });
+
   describe('a password for an account just created', () => {
     it('should be generated and shown before the card opens', async () => {
       // An account created empty could not be signed in to (#164).

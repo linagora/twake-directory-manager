@@ -41,6 +41,8 @@ const en: Catalogue = {
   'nav.reference': 'Reference data',
 
   'scope.title': 'You administer',
+  'scope.helpdeskTitle': 'Helpdesk of',
+  'scope.readerTitle': 'Read only',
   'scope.none': 'You administer no branch',
   'scope.nothing':
     'You administer no branch: there is nothing here for you to manage.',
@@ -52,6 +54,7 @@ const en: Catalogue = {
   'scope.read': 'read',
   'scope.write': 'write',
   'scope.delete': 'delete',
+  'scope.helpdesk': 'passwords, unlocking and Active or Disabled',
 
   'dashboard.welcome': 'Signed in as {user}',
   'dashboard.welcomeNamed': 'Signed in as {name} ({email})',
@@ -479,6 +482,8 @@ const en: Catalogue = {
     '{field}: {domain} is not a mail domain of this organization. Allowed: {domains}.',
   'refusal.forbidden':
     'You do not administer {name}: this change is not yours to make.',
+  'refusal.helpdesk':
+    'This account holds a role on an organization you do not administer: only its administrators can change it.',
   'refusal.server': 'The server refused: {message}',
   'refusal.seeField': 'Not saved: see the highlighted field',
   'refusal.password': 'The password does not meet the password policy.',
@@ -595,6 +600,8 @@ const fr: Catalogue = {
   'nav.reference': 'Référentiels',
 
   'scope.title': 'Vous administrez',
+  'scope.helpdeskTitle': 'Assistance de',
+  'scope.readerTitle': 'Lecture seule',
   'scope.none': 'Vous n’administrez aucune branche',
   'scope.nothing':
     'Vous n’administrez aucune branche : il n’y a rien à gérer ici pour vous.',
@@ -606,6 +613,7 @@ const fr: Catalogue = {
   'scope.read': 'lecture',
   'scope.write': 'écriture',
   'scope.delete': 'suppression',
+  'scope.helpdesk': 'mots de passe, déverrouillage et Actif ou Désactivé',
 
   'dashboard.welcome': 'Connecté en tant que {user}',
   'dashboard.welcomeNamed': 'Connecté en tant que {name} ({email})',
@@ -1065,6 +1073,8 @@ const fr: Catalogue = {
     '{field} : {domain} n’est pas un domaine de messagerie de cette organisation. Autorisés : {domains}.',
   'refusal.forbidden':
     'Vous n’administrez pas {name} : cette modification ne vous revient pas.',
+  'refusal.helpdesk':
+    'Ce compte détient un rôle sur une organisation que vous n’administrez pas : seuls ses administrateurs peuvent le modifier.',
   'refusal.server': 'Le serveur a refusé : {message}',
   'refusal.seeField': 'Non enregistré : voir le champ signalé',
   'refusal.password':
@@ -1183,6 +1193,8 @@ const mn: Catalogue = {
   'nav.reference': 'Лавлах өгөгдөл',
 
   'scope.title': 'Таны удирддаг хэсэг',
+  'scope.helpdeskTitle': 'Таны дэмжлэг үзүүлдэг хэсэг',
+  'scope.readerTitle': 'Зөвхөн унших эрхтэй хэсэг',
   'scope.none': 'Та ямар ч салбар удирдахгүй',
   'scope.nothing': 'Та ямар ч салбар удирдахгүй тул энд удирдах зүйл алга.',
   'scope.unrestricted': 'Хязгааргүй эрх',
@@ -1193,6 +1205,7 @@ const mn: Catalogue = {
   'scope.read': 'унших',
   'scope.write': 'бичих',
   'scope.delete': 'устгах',
+  'scope.helpdesk': 'нууц үг, түгжээ тайлах, Идэвхтэй эсвэл Идэвхгүй',
 
   'dashboard.welcome': '{user} нэвтэрсэн',
   'dashboard.welcomeNamed': '{name} ({email}) нэвтэрсэн',
@@ -1588,6 +1601,8 @@ const mn: Catalogue = {
     '{field}: {domain} энэ байгууллагын шуудангийн домэйн биш. Зөвшөөрөгдсөн: {domains}.',
   'refusal.forbidden':
     'Та {name}-г удирддаггүй тул энэ өөрчлөлтийг хийх боломжгүй.',
+  'refusal.helpdesk':
+    'Энэ бүртгэл таны удирддаггүй байгууллагад үүрэгтэй тул зөвхөн тухайн байгууллагын администраторууд үүнийг өөрчилж болно.',
   'refusal.server': 'Сервер татгалзсан: {message}',
   'refusal.seeField': 'Хадгалагдсангүй: тэмдэглэсэн талбарыг харна уу',
   'refusal.password': 'Нууц үг нууц үгийн бодлогод нийцэхгүй байна.',

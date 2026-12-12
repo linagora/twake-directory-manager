@@ -60,6 +60,14 @@ services:
       - DM_PPOLICY_DEFAULT_DN=cn=default,ou=policies,dc=example,dc=com
       - DM_AUTHZ_GLOBAL_BRANCHES=ou=policies,dc=example,dc=com
       - DM_AUTHZ_GLOBAL_WRITE_BRANCHES=ou=domains,ou=nomenclature,dc=example,dc=com
+      # An organization's helpdesk and readers (ldap-rest 2.10.0, #424), as a deployment turns
+      # them on: the directory's schema declares the two links (ldap/twake-schema.ldif), and the
+      # organization schema, ldap-rest's own plus the two fields (schemas/organizations.json),
+      # is mounted under ldap-rest's static schemas, where the console reads it. An older
+      # ldap-rest ignores the two options and shows the fields, which then grant nothing.
+      - DM_AUTHZ_HELPDESK_ATTRIBUTE=twakeHelpdeskLink
+      - DM_AUTHZ_READER_ATTRIBUTE=twakeReaderLink
+      - DM_ORGANIZATION_SCHEMA=/app/node_modules/ldap-rest/static/schemas/qa/organizations.json
       - DM_OIDC_SERVER=http://sso:${QA_SSO_PORT:?}
       - DM_OIDC_CLIENT_ID=twake-directory-manager
       - DM_OIDC_CLIENT_SECRET=qa-client-secret-qa-client-secret
@@ -76,6 +84,8 @@ services:
     env_file:
       - path: .generated/instances.env
         required: false
+    volumes:
+      - ./schemas/organizations.json:/app/node_modules/ldap-rest/static/schemas/qa/organizations.json:ro
     ports:
       - '127.0.0.1:${QA_APP_PORT:?}:8081'
       - '127.0.0.1:${QA_API_PORT:?}:8082'

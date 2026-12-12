@@ -9,10 +9,15 @@
 
 import { roleAttribute } from '../api/ConsoleApiClient';
 import type { ConsoleContext } from '../console/context';
-import { explainRefusal, passwordRefusal, resolveText } from '../format';
+import {
+  explainRefusal,
+  helpdeskRefusal,
+  passwordRefusal,
+  resolveText,
+} from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
-import type { EntityDescriptor } from '../types';
+import type { EntityDescriptor, Entry } from '../types';
 
 /**
  * The panels that set a password and show one generated. A class given the
@@ -25,6 +30,11 @@ export class PasswordActions {
   /** @param ctx the console, as an action sees it */
   constructor(private readonly ctx: ConsoleContext) {}
 
+  /** Whether the caller is the helpdesk of the account, when it is known. */
+  private helps(entity: EntityDescriptor, entry?: Entry): boolean {
+    return !!entry && this.ctx.rights().helps(entity, entry);
+  }
+
   /**
    * Reset a password. A generated one is shown once, in the panel that asked
    * for it: it cannot be read back afterwards. So the panel is sent once and
@@ -35,8 +45,9 @@ export class PasswordActions {
    *
    * @param entity the account's entity
    * @param id the account's identifier, which the panel names it by
+   * @param entry the account as read, to tell a helpdesk's refusal (#424)
    */
-  reset(entity: EntityDescriptor, id: string): void {
+  reset(entity: EntityDescriptor, id: string, entry?: Entry): void {
     const { ctx } = this;
     const t = ctx.t;
     const rules = resolveText(
@@ -134,11 +145,17 @@ export class PasswordActions {
                 if (send) send.disabled = false;
                 if (own()) ctx.panel.setGuard(null);
                 ctx.toast(
-                  passwordRefusal(
+                  helpdeskRefusal(
                     err,
-                    ctx.api.settings.passwordRules,
+                    this.helps(entity, entry),
                     ctx.translator()
-                  ) ?? err.message,
+                  ) ??
+                    passwordRefusal(
+                      err,
+                      ctx.api.settings.passwordRules,
+                      ctx.translator()
+                    ) ??
+                    err.message,
                   true
                 );
               }),
@@ -157,11 +174,13 @@ export class PasswordActions {
    * @param entity the account's entity
    * @param dn the account, by DN (see `AccountLocks`)
    * @param name the account, as its card names it
+   * @param entry the account as read, to tell a helpdesk's refusal (#424)
    */
   async unlock(
     entity: EntityDescriptor,
     dn: string,
-    name: string
+    name: string,
+    entry?: Entry
   ): Promise<void> {
     const { ctx } = this;
     try {
@@ -169,7 +188,8 @@ export class PasswordActions {
       ctx.toast(ctx.t('lock.unlocked', { name }));
     } catch (err) {
       ctx.toast(
-        explainRefusal(err, entity.schema, ctx.translator(), name).message,
+        helpdeskRefusal(err, this.helps(entity, entry), ctx.translator()) ??
+          explainRefusal(err, entity.schema, ctx.translator(), name).message,
         true
       );
     }

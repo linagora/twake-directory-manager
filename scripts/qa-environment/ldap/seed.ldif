@@ -1,7 +1,7 @@
 # Seed data of the QA environment, loaded by start.sh under dc=example,dc=com: the branches the
 # Twake schemas of ldap-rest name, their nomenclatures, the default password policy, an
-# organization tree with a global and two local administrators, accounts in every organization
-# and a few groups.
+# organization tree with a global and two local administrators, a helpdesk and a reader,
+# accounts in every organization and a few groups.
 #
 # Every account signs in with the password "secret".
 
@@ -196,7 +196,10 @@ cn: HR Officer
 
 # ---------------------------------------------------------------------------- organization tree
 # admin administers the whole directory, sophie.martin Sales, eric.dubois Engineering; nobody
-# administers Human Resources but admin. Transit is DM_AUTHZ_TRANSIT_BRANCH.
+# administers Human Resources but admin, where henry is the helpdesk and iris a reader
+# (DM_AUTHZ_HELPDESK_ATTRIBUTE and DM_AUTHZ_READER_ATTRIBUTE, #424): the accounts the tests create
+# land there, so the two roles are tried on them, never on the seed's. Transit is
+# DM_AUTHZ_TRANSIT_BRANCH.
 dn: ou=organization,dc=example,dc=com
 objectClass: top
 objectClass: organizationalUnit
@@ -266,6 +269,8 @@ objectClass: organizationalUnit
 objectClass: twakeDepartment
 ou: Human Resources
 twakeDepartmentPath: Human Resources
+twakeHelpdeskLink: uid=henry,ou=users,dc=example,dc=com
+twakeReaderLink: uid=iris,ou=users,dc=example,dc=com
 
 dn: ou=Transit,ou=organization,dc=example,dc=com
 objectClass: top
@@ -451,6 +456,42 @@ twakeDepartmentLink: ou=Human Resources,ou=organization,dc=example,dc=com
 twakeDepartmentPath: Human Resources
 twakeAccountStatus: cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com
 twakeDeliveryMode: cn=forward,ou=twakeDeliveryMode,ou=nomenclature,dc=example,dc=com
+
+dn: uid=henry,ou=users,dc=example,dc=com
+objectClass: top
+objectClass: twakeAccount
+objectClass: twakeWhitePages
+uid: henry
+employeeNumber: E0031
+cn: Henry Baptiste
+givenName: Henry
+sn: Baptiste
+displayName: Henry Baptiste
+mail: henry@example.com
+userPassword: secret
+title: cn=HR Officer,ou=positions,dc=example,dc=com
+twakeDepartmentLink: ou=Human Resources,ou=organization,dc=example,dc=com
+twakeDepartmentPath: Human Resources
+twakeAccountStatus: cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com
+twakeDeliveryMode: cn=normal,ou=twakeDeliveryMode,ou=nomenclature,dc=example,dc=com
+
+dn: uid=iris,ou=users,dc=example,dc=com
+objectClass: top
+objectClass: twakeAccount
+objectClass: twakeWhitePages
+uid: iris
+employeeNumber: E0032
+cn: Iris Novak
+givenName: Iris
+sn: Novak
+displayName: Iris Novak
+mail: iris@example.com
+userPassword: secret
+title: cn=HR Officer,ou=positions,dc=example,dc=com
+twakeDepartmentLink: ou=Human Resources,ou=organization,dc=example,dc=com
+twakeDepartmentPath: Human Resources
+twakeAccountStatus: cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com
+twakeDeliveryMode: cn=normal,ou=twakeDeliveryMode,ou=nomenclature,dc=example,dc=com
 
 dn: uid=grace,ou=users,dc=example,dc=com
 objectClass: top

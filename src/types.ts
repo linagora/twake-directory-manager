@@ -195,6 +195,13 @@ export interface Scope {
     read?: boolean;
     write?: boolean;
     delete?: boolean;
+    /**
+     * What the caller is on the branch, with `authzLinid1` from the ldap-rest
+     * of linagora/ldap-rest#871: `admin`, `helpdesk` (no write, but an
+     * account's password, lock and Active or Disabled state) or `reader`.
+     * Absent before it, or when the describing plugin names none
+     */
+    role?: string;
   }[];
   entities: { name: string; base: string; create: boolean }[];
   /**
