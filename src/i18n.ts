@@ -186,6 +186,8 @@ const en: Catalogue = {
   'members.kind': 'Kind',
   'members.kindAccount': 'Account',
   'members.kindGroup': 'Group',
+  'members.unread':
+    'Some members could not be read: they are shown by their identifier alone.',
   'groups.title': 'Add {name} to groups',
   'groups.field': 'Groups to add',
   'groups.search.one': 'Type {count} character of the group’s name',
@@ -914,6 +916,8 @@ const fr: Catalogue = {
   'members.kind': 'Type',
   'members.kindAccount': 'Compte',
   'members.kindGroup': 'Groupe',
+  'members.unread':
+    'Certains membres n’ont pas pu être lus : seul leur identifiant est affiché.',
   'groups.title': 'Ajouter {name} à des groupes',
   'groups.field': 'Groupes à ajouter',
   'groups.search.one': 'Tapez {count} caractère du nom du groupe',
@@ -1626,6 +1630,8 @@ const mn: Catalogue = {
   'members.kind': 'Төрөл',
   'members.kindAccount': 'Бүртгэл',
   'members.kindGroup': 'Бүлэг',
+  'members.unread':
+    'Зарим гишүүнийг уншиж чадсангүй: зөвхөн танигчаар нь харуулав.',
   'groups.title': '{name}-г бүлгүүдэд нэмэх',
   'groups.field': 'Нэмэх бүлгүүд',
   'groups.search': 'Бүлгийн нэрний {count} тэмдэгт оруулна уу',

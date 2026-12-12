@@ -46,7 +46,12 @@ import {
   valueLabel,
   withinDn,
 } from '../format';
-import { orFilter, readGroupEntries, readMemberEntries } from './groupEntries';
+import {
+  orFilter,
+  readGroupEntries,
+  readMemberEntries,
+  type MemberEntries,
+} from './groupEntries';
 import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
 import { LifecycleRoutes } from './lifecycle';
@@ -952,18 +957,18 @@ export class ConsoleApiClient {
    * only what the members table shows (#416). A group is read through the
    * batched filter its list takes (50 names a call), an account through its
    * list by `ids=` (200 a call, ldap-rest 2.11.0), a flat list taking no raw
-   * `match` filter (see {@link readMemberEntries}); five calls at once. A
-   * member whose read fails or is not found is left out; the caller names it
-   * by its DN.
+   * `match` filter (see {@link readMemberEntries}); five calls at once, each
+   * kept to a URL a proxy takes. A member not found is left out; the caller
+   * names it by its DN, and says so when a call failed.
    *
    * @param dns the members' DNs
    * @param entities entities the console knows
-   * @returns the entries the reads answered
+   * @returns the entries the reads answered, and whether a call failed
    */
   async memberEntries(
     dns: string[],
     entities: EntityDescriptor[]
-  ): Promise<Entry[]> {
+  ): Promise<MemberEntries> {
     return readMemberEntries(dns, entities, {
       attributes: entity =>
         [

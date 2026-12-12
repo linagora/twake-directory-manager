@@ -154,7 +154,10 @@ the × to take it out. _Export members_ downloads them as
 `<group>-members.csv`; a delegated group's reader gets, in both, the members
 the server lists for them. The card reads the page shown, _Export members_ the
 rest, so no setting is needed: groups through their list, 50 names a call,
-accounts through theirs by `ids=`, 200 a call, five calls at once.
+accounts through theirs by `ids=`, 200 a call, five calls at once; a call
+carries at most 4000 characters of names, so its URL stays under the 8 KB a
+reverse proxy commonly accepts. Members a call fails to read keep their
+identifier, and the card says so.
 
 ### Exporting a list
 

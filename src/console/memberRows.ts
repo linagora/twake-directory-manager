@@ -5,7 +5,8 @@
  *
  * The members are DNs, read by `ConsoleApiClient.memberEntries`: a nested
  * group through the group list, 50 names a call, an account through its list
- * by `ids=`, 200 a call, five calls at once at most. A member the
+ * by `ids=`, 200 a call, five calls at once at most, each call kept to a URL
+ * a proxy takes. A member the
  * server did not answer — one the reader may not read, or whose read
  * failed — keeps its identifier alone.
  *
@@ -49,15 +50,21 @@ export async function readMemberRows(
   const entities = ctx.entities();
   const language = ctx.translator().language;
   const read = new Map<string, Entry>();
+  // A failed read leaves the identifiers, as the card always showed them,
+  // and says so: the export would otherwise hold them as if that were all.
+  let failed: boolean;
   try {
-    for (const entry of await ctx.api.memberEntries(
+    const answered = await ctx.api.memberEntries(
       items.map(item => item.id),
       entities
-    ))
+    );
+    for (const entry of answered.entries)
       read.set(comparableDn(String(entry.dn)), entry);
+    failed = answered.failed;
   } catch {
-    // The table then says what the card always did: the identifiers.
+    failed = true;
   }
+  if (failed) ctx.toast(ctx.t('members.unread'), true);
   for (const item of items) {
     const owner: EntityDescriptor | undefined = entityOfDn(
       entities,

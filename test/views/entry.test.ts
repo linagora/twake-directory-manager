@@ -643,6 +643,28 @@ describe('views/entry', () => {
       const ghost = `uid=ghost,${users}`;
       const { root } = await shown([ghost]);
       expect(rows(root)).to.deep.equal([['ghost', 'ghost', '', '', '×']]);
+      expect(toast(root)).to.equal('');
+    });
+
+    it('should say members could not be read when a list fails', async () => {
+      // A list refused (a URL too long for a proxy, a server error) leaves
+      // its members named by their identifier, and the card says so.
+      const { root } = await mountConsole({
+        hash: 'groups/staff',
+        scope: null,
+        answers: (server: nock.Scope) => {
+          server
+            .get('/api/v1/ldap/groups/staff')
+            .reply(200, { dn: staff, cn: 'staff', member: [bob] });
+          server
+            .get(uri => idsOf(uri) !== undefined)
+            .reply(414, 'URI Too Long');
+        },
+      });
+      expect(rows(root)).to.deep.equal([['bob', 'bob', '', '', '×']]);
+      expect(toast(root)).to.equal(
+        'Some members could not be read: they are shown by their identifier alone.'
+      );
     });
 
     it('should page the members like the lists, from 26', async () => {

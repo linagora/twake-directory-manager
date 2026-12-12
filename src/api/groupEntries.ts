@@ -28,6 +28,13 @@ export const GROUP_FILTER_LIMIT = 50;
 export const IDS_LIMIT = 200;
 
 /**
+ * Characters the names of one call take in its URL, encoded: well under the
+ * 8 KB request line a reverse proxy commonly accepts (nginx's default), which
+ * 200 identifiers of some 37 characters would reach.
+ */
+export const URL_BUDGET = 4000;
+
+/**
  * A group's name a raw OR filter can hold. ldap-rest's `match` takes
  * `[\w*=()&|, .@'-]`, but a parenthesis or an asterisk would change what
  * the filter asks for, so those stay out too. A name outside this set is
@@ -141,7 +148,10 @@ export async function readGroupEntries(
   }
   const found = await mapLimit(
     [...byEntity].flatMap(([entity, names]) =>
-      batches([...names], size(entity)).map(run => ({ entity, run }))
+      batches([...names], size(entity), URL_BUDGET).map(run => ({
+        entity,
+        run,
+      }))
     ),
     LIST_CONCURRENCY,
     ({ entity, run }) => list(entity, run)
@@ -150,17 +160,31 @@ export async function readGroupEntries(
 }
 
 /**
- * `items` in runs the filter can hold: a long URL is refused by a reverse
- * proxy, and a long OR filter may reach the server's size limit.
+ * `names` in runs one call can carry: a long URL is refused by a reverse
+ * proxy, and a long OR filter may reach the server's size limit. A run ends
+ * at `size` names, or before its names, encoded and each with the comma or
+ * the filter around it, pass `budget` characters.
  *
- * @param items what to split
- * @param size the most one run holds
+ * @param names what to split
+ * @param size the most names one run holds
+ * @param budget the most characters one run's names take
  * @returns the runs
  */
-function batches<T>(items: T[], size: number): T[][] {
-  const runs: T[][] = [];
-  for (let index = 0; index < items.length; index += size)
-    runs.push(items.slice(index, index + size));
+function batches(names: string[], size: number, budget: number): string[][] {
+  const runs: string[][] = [];
+  let run: string[] = [];
+  let length = 0;
+  for (const name of names) {
+    const cost = encodeURIComponent(name).length + 3;
+    if (run.length > 0 && (run.length === size || length + cost > budget)) {
+      runs.push(run);
+      run = [];
+      length = 0;
+    }
+    run.push(name);
+    length += cost;
+  }
+  if (run.length > 0) runs.push(run);
   return runs;
 }
 
@@ -177,25 +201,37 @@ export interface MemberReads {
   get(entity: EntityDescriptor, name: string): Promise<Entry>;
 }
 
+/** What {@link readMemberEntries} read. */
+export interface MemberEntries {
+  /** The entries the lists answered */
+  entries: Entry[];
+  /**
+   * Whether a list failed: its names were not read, and the caller says so
+   * rather than show them as if the server had none
+   */
+  failed: boolean;
+}
+
 /**
  * The entries a group's members name, accounts and groups alike (#416). A
  * group is read through the OR filter its list takes,
  * {@link GROUP_FILTER_LIMIT} names a call; an account through
- * {@link flatEntries}, {@link IDS_LIMIT} names a call by `ids=`. A list
- * that fails reads none of its names;
- * five lists or reads are in flight at once.
+ * {@link flatEntries}, {@link IDS_LIMIT} names a call by `ids=`; either
+ * within {@link URL_BUDGET}. Five lists or reads are in flight at once. A
+ * list that fails reads none of its names, and the answer says one failed.
  *
  * @param dns the members' DNs
  * @param entities entities the console knows
  * @param reads how to read
- * @returns the entries read
+ * @returns the entries read, and whether a list failed
  */
-export function readMemberEntries(
+export async function readMemberEntries(
   dns: string[],
   entities: EntityDescriptor[],
   reads: MemberReads
-): Promise<Entry[]> {
-  return readGroupEntries(
+): Promise<MemberEntries> {
+  let failed = false;
+  const entries = await readGroupEntries(
     dns,
     entities,
     (entity, names) => {
@@ -209,9 +245,13 @@ export function readMemberEntries(
               ids => list({ ids: ids.join(',') }),
               name => reads.get(entity, name)
             )
-      ).catch(() => []);
+      ).catch(() => {
+        failed = true;
+        return [];
+      });
     },
     entity => entity.kind !== 'organization',
     entity => (entity.kind === 'group' ? GROUP_FILTER_LIMIT : IDS_LIMIT)
   );
+  return { entries, failed };
 }

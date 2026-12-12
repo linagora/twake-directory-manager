@@ -254,13 +254,24 @@ describe('actions/forms', () => {
     it('should say a state the server refuses as a refusal of the creation', async () => {
       const { root, server, calls } = await newUser();
       chooseState(root, disabled);
-      server.post('/api/v1/ldap/users').reply(400, {
-        error:
-          'Attribute "twakeAccountStatus" takes at creation one of the states the schema declares (enabled, disabled), not "x"',
+      const sent: Record<string, unknown>[] = [];
+      server.post('/api/v1/ldap/users').reply((_uri, body) => {
+        sent.push(body as Record<string, unknown>);
+        return [
+          400,
+          {
+            error:
+              'Attribute "twakeAccountStatus" takes at creation one of the states the schema declares (enabled, disabled), not "x"',
+          },
+        ];
       });
       save(root);
       await until(() => refused(root));
-      // No account exists: the form stays open, and nothing else is asked.
+      // The one request refused carried the state: no account exists, the
+      // form stays open, and no state call follows.
+      expect(sent).to.have.length(1);
+      expect(sent[0].twakeAccountStatus).to.equal(disabled);
+      expect(callsOf(calls, 'create')).to.have.length(1);
       expect(panelOf(root).panel.hidden).to.be.false;
       expect(callsOf(calls, 'setStatus')).to.deep.equal([]);
       expect(window.location.hash).to.not.equal('#/users/helene');
