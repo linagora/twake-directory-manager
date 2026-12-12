@@ -34,9 +34,11 @@ import {
 import { lockedByFailures, type AccountLock } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
+import { MembersTable } from './MembersTable';
 import { reminderLabel } from './choiceFields';
 import type { Translator } from '../i18n';
 import type { EntityDescriptor, Entry, SchemaAttribute } from '../types';
+import type { MemberInfo } from '../console/context';
 import { background, type Reporter } from '../shared/background';
 import { hoverless } from '../shared/dom';
 import { html, render, type SafeHtml } from '../shared/html';
@@ -160,6 +162,8 @@ export interface DetailOptions {
       note?: string;
       /** The caller may take the entry out of it: a group they write */
       removable?: boolean;
+      /** What the members table says of a member of a group (#416) */
+      member?: MemberInfo;
     }[];
     /** The server listed only some of them */
     truncated?: boolean;
@@ -174,6 +178,10 @@ export interface DetailOptions {
    * reference data out, for a pointer stored without a relation role.
    */
   relationHref?(dn: string, primaryOnly?: boolean): string | undefined;
+  /** Say the members of a group the table is about to show (#416) */
+  readMembers?(
+    items: NonNullable<DetailOptions['relations']>['items']
+  ): Promise<void>;
   /** Add the account to groups, when the caller may write it */
   onAddToGroups?: () => void;
   /** Add members to the group, when the caller may write it */
@@ -221,9 +229,27 @@ const RELATION_ROLES = [
 
 export class EntityDetail {
   private readonly options: DetailOptions;
+  /** A group's members, as a table; an account's groups stay a list */
+  private readonly members?: MembersTable;
 
   constructor(options: DetailOptions) {
     this.options = options;
+    const { relations } = options;
+    if (relations && !relations.groups)
+      this.members = new MembersTable({
+        translator: options.translator,
+        items: relations.items,
+        label: relations.title,
+        group: this.naming().title,
+        relationHref: (dn: string): string | undefined =>
+          options.relationHref?.(dn),
+        read: (items): Promise<void> =>
+          options.readMembers?.(items) ?? Promise.resolve(),
+        bindRemove: (container: HTMLElement): void => this.bindLeave(container),
+        onOpen: (href: string): void => {
+          window.location.hash = href;
+        },
+      });
   }
 
   /**
@@ -737,6 +763,13 @@ export class EntityDetail {
         <div class="dc-card-heading">
           <h3>${title}</h3>
           ${
+            this.members && relations.items.length
+              ? html`<button type="button" class="dc-button" data-export-members>${translator.t(
+                  'members.export'
+                )}</button>`
+              : ''
+          }
+          ${
             relations.groups && onAddToGroups
               ? html`<button type="button" class="dc-button" data-add-groups>${translator.t(
                   'groups.add'
@@ -751,9 +784,11 @@ export class EntityDetail {
         ${
           relations.items.length === 0
             ? html`<p class="dc-muted">${translator.t('detail.emptyRelations')}</p>`
-            : html`<ul class="dc-relations">${relations.items.map(item =>
-                this.relationMarkup(item)
-              )}</ul>`
+            : this.members
+              ? this.members.markup()
+              : html`<ul class="dc-relations">${relations.items.map(item =>
+                  this.relationMarkup(item)
+                )}</ul>`
         }
         ${this.moreMarkup()}
       </section>`;
@@ -885,6 +920,28 @@ export class EntityDetail {
     container
       .querySelector('[data-add-members]')
       ?.addEventListener('click', () => this.options.onAddMembers?.());
+    const exporting = container.querySelector<HTMLButtonElement>(
+      '[data-export-members]'
+    );
+    exporting?.addEventListener('click', () => {
+      // Busy while the members not shown yet are read.
+      exporting.disabled = true;
+      background(
+        () =>
+          (this.members?.exportCsv() ?? Promise.resolve()).finally(() => {
+            exporting.disabled = false;
+          }),
+        'exportMembers',
+        this.options.report
+      );
+    });
+    // The members table binds its own ×s, again on each page it draws.
+    if (this.members) this.members.bind(container);
+    else this.bindLeave(container);
+  }
+
+  /** Make the × of each row of a list or table work. */
+  private bindLeave(container: HTMLElement): void {
     for (const button of Array.from(
       container.querySelectorAll<HTMLElement>('[data-leave]')
     )) {

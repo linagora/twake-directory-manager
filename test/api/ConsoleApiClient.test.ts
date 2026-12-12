@@ -297,6 +297,34 @@ describe('ConsoleApiClient', () => {
       expect(found).to.deep.equal([{ dn: staff.dn, cn: 'staff' }]);
     });
 
+    it('should read the members of a group in one list call per entity (#416)', async () => {
+      // Accounts and nested groups alike, asking what the table shows.
+      const users1 = nock(baseUrl)
+        .get('/api/v1/ldap/users')
+        .query(
+          query =>
+            query.match === '(|(uid=john.doe)(uid=bob))' &&
+            // The name, the address and the state, not the whole entry.
+            String(query.attributes).split(',').includes('twakeAccountStatus')
+        )
+        .reply(200, { 'john.doe': { dn: john, uid: 'john.doe' } });
+      const groups1 = nock(baseUrl)
+        .get('/api/v1/ldap/groups')
+        .query(query => query.match === '(|(cn=staff))')
+        .reply(200, { staff: { dn: staff.dn, cn: 'staff' } });
+      const found = await new ConsoleApiClient(baseUrl).memberEntries(
+        [
+          john,
+          'uid=bob,ou=users,dc=example,dc=com',
+          staff.dn as string,
+          'uid=lost,ou=elsewhere,dc=example,dc=com',
+        ],
+        [users, groups]
+      );
+      expect(found.map(entry => entry.dn)).to.deep.equal([john, staff.dn]);
+      expect(users1.isDone() && groups1.isDone()).to.equal(true);
+    });
+
     it('should read the groups a memberOf names in one list call', async () => {
       // One OR filter, one list per group entity, and only what the card
       // shows: the whole group, members included, was one GET each (#388).

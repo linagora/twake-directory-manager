@@ -111,6 +111,16 @@ refuses a team mailbox there. Leave `cn=teamMailbox` out of the mailbox type
 nomenclature: the groups form then does not offer it. See ldap-rest's
 [team mailboxes](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/integrations/james-mailboxes.md#team-mailboxes-in-a-branch-of-their-own).
 
+### Group members
+
+The card of a group lists its members as a table: the full name (a nested
+group says _Group_), the identifier, the address and the state of each, with
+the × to take it out. _Export members_ downloads them as
+`<group>-members.csv`; a delegated group's reader gets, in both, the members
+the server lists for them. The members are read through the lists of
+accounts and groups, 50 names to a call: the card reads the page shown,
+_Export members_ the rest, so no setting is needed.
+
 ### Deleted items
 
 Off by default: a deletion is final. Turned on, a deleted account or group

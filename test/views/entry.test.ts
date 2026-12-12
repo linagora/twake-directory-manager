@@ -504,6 +504,217 @@ describe('views/entry', () => {
     });
   });
 
+  describe('a group’s members table (#416)', () => {
+    const alice_ = `uid=alice,${users}`;
+    const nested = `cn=all-staff,${groupsBase}`;
+    const listed = (path: string) => (uri: string) =>
+      decodeURIComponent(uri).startsWith(`/api/v1/ldap/${path}?match=(|`);
+
+    /** The card of staff, its members read by the batch lists. */
+    const shown = (member: string[], hash = 'groups/staff'): Promise<Mounted> =>
+      mountConsole({
+        hash,
+        scope: null,
+        answers: (server: nock.Scope) => {
+          server
+            .get('/api/v1/ldap/groups/staff')
+            .reply(200, { dn: staff, cn: 'staff', member });
+          server.get(listed('users')).reply(200, {
+            alice: {
+              dn: alice_,
+              uid: 'alice',
+              displayName: 'Alice Moreau',
+              mail: 'alice@example.com',
+              twakeAccountStatus:
+                'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
+            },
+            bob: {
+              dn: bob,
+              uid: 'bob',
+              displayName: 'Bob Schneider',
+              mail: 'bob@example.com',
+              twakeAccountStatus:
+                'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
+            },
+          });
+          server.get(listed('groups')).reply(200, {
+            'all-staff': {
+              dn: nested,
+              cn: 'all-staff',
+              mail: 'all-staff@lists.example.com',
+            },
+          });
+        },
+      });
+
+    /** The cells of each row of the table, as text. */
+    const rows = (root: HTMLElement): string[][] =>
+      Array.from(
+        root.querySelectorAll('[data-detail] [data-members] tbody tr')
+      ).map(row =>
+        Array.from(row.querySelectorAll('td')).map(
+          cell => cell.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+        )
+      );
+
+    it('should name each member, with its address, its state and its kind', async () => {
+      const { root, calls } = await shown([alice_, bob, nested]);
+      expect(rows(root)).to.deep.equal([
+        ['Alice Moreau', 'alice', 'alice@example.com', 'Active', '×'],
+        ['Bob Schneider', 'bob', 'bob@example.com', 'Disabled', '×'],
+        [
+          'all-staff Group',
+          'all-staff',
+          'all-staff@lists.example.com',
+          '',
+          '×',
+        ],
+      ]);
+      expect(card(root)).to.include('dc-state-disabled');
+      expect(card(root)).to.include('<h3>Members (3)</h3>');
+      expect(card(root)).to.include('data-export-members');
+      // One list per entity, never one read per member.
+      expect(callsOf(calls, 'get')).to.deep.equal(['get(groups, staff)']);
+    });
+
+    it('should name a member the lists did not answer by its identifier', async () => {
+      // Out of the reader's reach, or gone: the card said nothing more.
+      const ghost = `uid=ghost,${users}`;
+      const { root } = await shown([ghost]);
+      expect(rows(root)).to.deep.equal([['ghost', 'ghost', '', '', '×']]);
+    });
+
+    it('should page the members like the lists, from 26', async () => {
+      const many = Array.from(
+        { length: 30 },
+        (_, index) => `uid=m${index},${users}`
+      );
+      const { root } = await shown(many);
+      expect(rows(root)).to.have.length(25);
+      expect(
+        root.querySelector('[data-detail] .dc-count')?.textContent
+      ).to.match(/1.*25.*30/);
+      click(root, '[data-members-page="1"]');
+      await until(() => rows(root).length === 5);
+      expect(rows(root).map(row => row[1])).to.deep.equal(
+        many.slice(25).map(dn => dn.slice(4, dn.indexOf(',')))
+      );
+      expect(
+        root
+          .querySelector<HTMLButtonElement>('[data-members-page="1"]')
+          ?.hasAttribute('disabled')
+      ).to.equal(true);
+      // A group of twenty-five has no pager.
+      const { root: small } = await shown(many.slice(0, 25));
+      expect(small.querySelector('[data-members-page]')).to.equal(null);
+    });
+
+    it('should export the rows as <group>-members.csv', async () => {
+      const { root } = await shown([alice_, nested]);
+      const originalCreate = URL.createObjectURL;
+      const originalRevoke = URL.revokeObjectURL;
+      let captured: Blob | undefined;
+      let name = '';
+      URL.createObjectURL = (blob: Blob): string => {
+        captured = blob;
+        return 'blob:stub';
+      };
+      URL.revokeObjectURL = () => undefined;
+      const clicked = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        name = this.download;
+      };
+      try {
+        click(root, '[data-export-members]');
+        await until(() => name !== '');
+      } finally {
+        URL.createObjectURL = originalCreate;
+        URL.revokeObjectURL = originalRevoke;
+        HTMLAnchorElement.prototype.click = clicked;
+      }
+      expect(name).to.equal('staff-members.csv');
+      expect(await captured?.text()).to.equal(
+        '﻿Identifier,Full name,Email,Kind\r\n' +
+          'alice,Alice Moreau,alice@example.com,Account\r\n' +
+          'all-staff,all-staff,all-staff@lists.example.com,Group\r\n'
+      );
+    });
+
+    it('should read only the page shown, and the rest for the export', async () => {
+      // Opening a card of sixty members costs one page's names, not sixty.
+      const many = Array.from(
+        { length: 60 },
+        (_, index) => `uid=m${index},${users}`
+      );
+      const asked: string[][] = [];
+      const { root } = await mountConsole({
+        hash: 'groups/staff',
+        scope: null,
+        answers: (server: nock.Scope) => {
+          server
+            .get('/api/v1/ldap/groups/staff')
+            .reply(200, { dn: staff, cn: 'staff', member: many });
+          server
+            .get(listed('users'))
+            .times(10)
+            .reply(uri => {
+              asked.push(
+                [...decodeURIComponent(uri).matchAll(/\(uid=([^)]+)\)/g)].map(
+                  found => found[1]
+                )
+              );
+              return [200, {}];
+            });
+        },
+      });
+      expect(asked.flat()).to.deep.equal(
+        many.slice(0, 25).map(dn => dn.slice(4, dn.indexOf(',')))
+      );
+      click(root, '[data-members-page="1"]');
+      await until(() => asked.flat().length === 50);
+      expect(asked.flat()).to.include('m49').and.not.include('m50');
+      // Export members reads the members no page has shown yet.
+      const originalCreate = URL.createObjectURL;
+      URL.createObjectURL = (): string => 'blob:stub';
+      const clicked = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        return undefined;
+      };
+      try {
+        click(root, '[data-export-members]');
+        expect(
+          root
+            .querySelector<HTMLButtonElement>('[data-export-members]')
+            ?.hasAttribute('disabled')
+        ).to.equal(true);
+        await until(() => asked.flat().length === 60);
+        await until(
+          () =>
+            !root
+              .querySelector<HTMLButtonElement>('[data-export-members]')
+              ?.hasAttribute('disabled')
+        );
+      } finally {
+        URL.createObjectURL = originalCreate;
+        HTMLAnchorElement.prototype.click = clicked;
+      }
+      expect(asked.flat()).to.include('m59');
+    });
+
+    it('should keep the × working on the page turned to', async () => {
+      const many = Array.from(
+        { length: 30 },
+        (_, index) => `uid=m${index},${users}`
+      );
+      const { root } = await shown(many);
+      click(root, '[data-members-page="1"]');
+      await until(() => rows(root).length === 5);
+      expect(
+        root.querySelector('[data-leave]')?.getAttribute('aria-label')
+      ).to.equal('Remove m25 from staff');
+    });
+  });
+
   describe('an account’s groups', () => {
     /** Alice's card, her groups read as the server answers. */
     const searched = (

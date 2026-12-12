@@ -951,6 +951,50 @@ export class ConsoleApiClient {
   }
 
   /**
+   * The entries a group's members name, accounts and groups alike, read in
+   * as few list calls as `groupEntries` makes, asking only what the members
+   * table shows: the name, the address and the state (#416). A member whose
+   * list fails or is not found is left out; the caller names it by its DN.
+   *
+   * @param dns the members' DNs
+   * @param entities entities the console knows
+   * @returns the entries the lists answered
+   */
+  async memberEntries(
+    dns: string[],
+    entities: EntityDescriptor[]
+  ): Promise<Entry[]> {
+    return readGroupEntries(
+      dns,
+      entities,
+      async (entity, names) => {
+        const params = new URLSearchParams({
+          match: `(|${names
+            .map(name => `(${entity.mainAttribute}=${name})`)
+            .join('')})`,
+          attributes: [
+            entity.mainAttribute,
+            roleAttribute(entity.schema, 'displayName'),
+            roleAttribute(entity.schema, 'primaryEmail'),
+            entity.accountStatus,
+          ]
+            .filter((name): name is string => !!name)
+            .join(','),
+        });
+        try {
+          const entries = await this.call<Record<string, Entry>>(
+            `${entity.endpoint}?${params.toString()}`
+          );
+          return Object.values(entries).filter(entry => entry.dn);
+        } catch {
+          return [];
+        }
+      },
+      entity => entity.kind !== 'organization'
+    );
+  }
+
+  /**
    * What a card reads of a group beyond its name: its type and the
    * organization it hangs from. Its members are not among them: returning
    * a whole group only to show its type is what made a card read every
