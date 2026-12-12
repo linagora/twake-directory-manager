@@ -1,11 +1,14 @@
 /**
  * What the header's search box looks through (#414): the accounts, the
- * groups and the organizations, each kind asked on its own. Team mailboxes
- * and the reference data are left to their lists.
+ * groups and the organizations, each kind asked on its own. A team mailbox
+ * kept as a group, in the groups' branch, is found among the groups; one
+ * kept as an entity of its own, and the reference data, are left to their
+ * lists.
  *
  * @module twake-directory-manager/console/search
  */
 
+import { roleAttribute } from '../api/ConsoleApiClient';
 import { attachedEntity } from '../components/AttachedTables';
 import {
   SEARCH_SHOWN,
@@ -31,7 +34,9 @@ export function searchSections(ctx: ConsoleContext): SearchSection[] {
   if (ctx.rights().administersNothing()) return [];
   const entities = ctx.entities();
   // The accounts are what hangs on the tree without members; the groups,
-  // the entity of groups itself, not the team mailboxes holding members.
+  // the entity of groups itself, with whatever it holds (the team mailboxes
+  // of a deployment keeping them as groups), not a flat entity holding
+  // members.
   const people = attachedEntity(entities, 'people');
   const groups = attachedEntity(entities, 'groups');
   const sections: SearchSection[] = [];
@@ -50,7 +55,10 @@ export function searchSections(ctx: ConsoleContext): SearchSection[] {
 /**
  * A kind searched as its list searches it, in every field but the
  * department path, asked one more match than shown: a sixth says there are
- * others, for "See all", which opens the list on the same search.
+ * others, for "See all", which opens the list on the same search. The
+ * server bounds the accounts; it reads the groups whole (ldap-rest 2.11.0
+ * ignores `limit` there), so they are asked for what the drop-down shows
+ * only, and a broad match brings no member lists.
  */
 function listed(
   ctx: ConsoleContext,
@@ -58,6 +66,19 @@ function listed(
   heading: string
 ): SearchSection {
   const scope = everyFieldScope(entity);
+  const shown =
+    entity.kind === 'group'
+      ? [
+          ...new Set(
+            [
+              entity.mainAttribute,
+              ...['displayName', 'primaryEmail', 'organizationPath'].map(role =>
+                roleAttribute(entity.schema, role)
+              ),
+            ].filter((name): name is string => !!name)
+          ),
+        ]
+      : undefined;
   return {
     heading,
     search: async (query: string): Promise<SearchAnswer> => {
@@ -65,7 +86,8 @@ function listed(
         entity,
         query,
         scope,
-        SEARCH_SHOWN + 1
+        SEARCH_SHOWN + 1,
+        shown
       );
       return {
         hits: Object.entries(entries).map(([id, entry]) => ({
@@ -88,12 +110,15 @@ function listed(
 /**
  * The organizations, searched from the caller's own top as the tree's
  * filter searches them: the server roots a local administrator's tree at
- * their branch. The top is read once, and again after a failure.
+ * their branch. The top is read once, and again after a failure. Shown are
+ * the first five by path among what the server answered (its first 50);
+ * with no list to see the others in, the section says there are more.
  */
 function organizations(ctx: ConsoleContext): SearchSection {
   let top: Promise<OrganizationNode | null> | undefined;
   return {
     heading: ctx.t('tree.title'),
+    moreNote: ctx.t('search.moreOrganizations'),
     search: async (query: string): Promise<SearchAnswer> => {
       top ??= ctx.api.organizationTop().catch((err: unknown) => {
         top = undefined;

@@ -6,7 +6,7 @@
 import { expect } from 'chai';
 import nock from 'nock';
 import type { Entry } from '../../src/types';
-import { press, type, until } from '../support/act';
+import { panelOf, press, type, until } from '../support/act';
 import { mountConsole, settled, type Mounted } from '../support/mount';
 
 const top = 'ou=organization,dc=example,dc=com';
@@ -37,6 +37,10 @@ const mount = (
     scope?: 'admin' | 'sophie.martin' | 'alice';
     from?: string;
     accounts?: Record<string, Entry>;
+    /** The organizations found, Engineering and Engineering / Backend by default */
+    organizations?: Entry[];
+    /** Told the address of each read of the groups */
+    groupReads?: string[];
   } = {}
 ): Promise<Mounted> =>
   mountConsole({
@@ -49,20 +53,24 @@ const mount = (
           'eric.dubois': account('eric.dubois', 'Eric Dubois'),
         }
       );
-      server.get(/\/api\/v1\/ldap\/groups\?/).reply(200, {
+      server.get(/\/api\/v1\/ldap\/groups\?/).reply(uri => {
+        options.groupReads?.push(uri);
+        return [200, groups];
+      });
+      const groups = {
         engineering: {
           dn: `cn=engineering,${groupsBase}`,
           cn: 'engineering',
           mail: 'engineering@example.com',
         },
-      });
+      };
       const from = options.from ?? top;
       server
         .get('/api/v1/ldap/organizations/top')
         .reply(200, { dn: from, ou: 'organization' });
-      server
-        .get(/\/api\/v1\/ldap\/organizations\/[^/]+\/search\?q=/)
-        .reply(200, [
+      server.get(/\/api\/v1\/ldap\/organizations\/[^/]+\/search\?q=/).reply(
+        200,
+        options.organizations ?? [
           {
             dn: `ou=Engineering,${top}`,
             ou: 'Engineering',
@@ -73,7 +81,8 @@ const mount = (
             ou: 'Backend',
             twakeDepartmentPath: 'Engineering / Backend',
           },
-        ]);
+        ]
+      );
     },
   });
 
@@ -102,7 +111,8 @@ describe('Directory console: the search of the header', () => {
   afterEach(() => nock.cleanAll());
 
   it('should search the accounts, the groups and the organizations at once, and open a match', async () => {
-    const { root, calls } = await mount();
+    const groupReads: string[] = [];
+    const { root, calls } = await mount({ groupReads });
     await search(root, 'eng');
     // As the lists search, in every field but the department path, one more
     // than shown; the organizations from the caller's top, five of them.
@@ -110,7 +120,15 @@ describe('Directory console: the search of the header', () => {
     expect(lists).to.have.length(2);
     expect(lists[0]).to.match(/^listBounded\(users, eng, [^)]*uid[^)]*, 6\)$/);
     expect(lists[0]).to.not.include('twakeDepartmentPath');
-    expect(lists[1]).to.match(/^listBounded\(groups, eng, [^)]*cn[^)]*, 6\)$/);
+    expect(lists[1]).to.match(
+      /^listBounded\(groups, eng, [^)]*cn[^)]*, 6, \[cn, mail, twakeDepartmentPath\]\)$/
+    );
+    // The groups are read whole by the server: asked for what is shown
+    // only, not for their members.
+    const searched = groupReads.find(uri => uri.includes('match=eng'));
+    expect(
+      new URL(searched ?? '', 'http://x').searchParams.get('attributes')
+    ).to.equal('cn,mail,twakeDepartmentPath');
     expect(callsOf(calls, 'organizationSearchRead')).to.deep.equal([
       `organizationSearchRead(eng, ${top}, 5)`,
     ]);
@@ -208,5 +226,48 @@ describe('Directory console: the search of the header', () => {
     expect(
       header?.querySelector('[role=combobox]')?.getAttribute('aria-label')
     ).to.equal('Search the directory');
+  });
+
+  it('should say when more organizations match than shown', async () => {
+    const organizations = [
+      'Alpha',
+      'Bravo',
+      'Charlie',
+      'Delta',
+      'Echo',
+      'Foxtrot',
+    ].map(name => ({
+      dn: `ou=${name},${top}`,
+      ou: name,
+      twakeDepartmentPath: name,
+    }));
+    const { root } = await mount({ organizations });
+    await search(root, 'eng');
+    const section = Array.from(
+      root.querySelectorAll('[data-global-search] [role=group]')
+    ).find(
+      group =>
+        group.querySelector('.dc-global-search-heading')?.textContent ===
+        'Organizations'
+    );
+    expect(section?.querySelectorAll('[role=option]')).to.have.length(5);
+    expect(section?.querySelector('[data-search-more]')?.textContent).to.equal(
+      'More organizations match: refine the search.'
+    );
+    // Not on a kind with a list to see the others in.
+    expect(root.querySelectorAll('[data-search-more]')).to.have.length(1);
+  });
+
+  it('should leave / to the panel while it is open', async () => {
+    const { root } = await mount({ hash: 'users' });
+    root.querySelector<HTMLElement>('[data-main] [data-new]')?.click();
+    const { panel } = panelOf(root);
+    await until(() => !panel.hidden);
+    const close = root.querySelector<HTMLElement>('[data-panel-close]');
+    close?.focus();
+    expect(document.activeElement).to.equal(close);
+    expect(press('/')).to.equal(false);
+    expect(document.activeElement).to.equal(close);
+    expect(panel.hidden).to.equal(false);
   });
 });

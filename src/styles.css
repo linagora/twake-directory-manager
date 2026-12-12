@@ -464,8 +464,12 @@
   width: 100%;
 }
 
-.dc-global-search-results {
+/* Anchored to the box's right edge, wider than it, so that it never runs
+   past the window: more specific than the pickers' own, which hold it on
+   both edges. */
+.dc-global-search .dc-global-search-results {
   left: auto;
+  right: 0;
   width: 380px;
   max-width: calc(100vw - 32px);
   max-height: min(480px, 70vh);
@@ -2789,7 +2793,14 @@ textarea.dc-policy-text {
     width: 100%;
   }
 
-  .dc-global-search-results {
+  /* The box takes a row of its own: what follows it starts the next row,
+     and stays at its far end. */
+  .dc-global-search + .dc-apps,
+  .dc-global-search + .dc-logout {
+    margin-left: auto;
+  }
+
+  .dc-global-search .dc-global-search-results {
     width: auto;
     left: 0;
   }

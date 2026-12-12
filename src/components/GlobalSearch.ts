@@ -59,6 +59,11 @@ export interface SearchSection {
    * matches than shown: "See all in Users"
    */
   seeAll?: { label: string; open(query: string): void };
+  /**
+   * Said under the matches when there are more and no list to see them in:
+   * "More organizations match: refine the search."
+   */
+  moreNote?: string;
 }
 
 export interface GlobalSearchOptions {
@@ -272,10 +277,9 @@ export class GlobalSearch {
       } else {
         const { hits, more } = answer.value;
         if (hits.length === 0) return null;
-        const seeAll =
-          section.seeAll && (more || hits.length > SEARCH_SHOWN)
-            ? section.seeAll
-            : undefined;
+        const others = more || hits.length > SEARCH_SHOWN;
+        const seeAll = others ? section.seeAll : undefined;
+        const note = others && !seeAll ? section.moreNote : undefined;
         body = html`${hits.slice(0, SEARCH_SHOWN).map(hit =>
           option(
             html`<span class="dc-global-search-name">${hit.name}</span>${
@@ -294,6 +298,10 @@ export class GlobalSearch {
                 () => seeAll.open(query),
                 'dc-global-search-all'
               )
+            : ''
+        }${
+          note
+            ? html`<div class="dc-picker-note" data-search-more>${note}</div>`
             : ''
         }`;
       }
