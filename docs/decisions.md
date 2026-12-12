@@ -129,4 +129,3 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR, #416), 2026-12-12, on the proposal of the feature suggestions of twake-qa; to be confirmed by Xavier Guimard in review.
 - Why: "who receives all-staff?" took copying identifiers and looking each up by hand.
 - Scope: desktop and mobile, the card of a group, ldap-rest's lists of accounts and groups. Opening a card of a large group costs one page's names, as much as 25 to 200 members make; only the export reads all, one call per 50 of them.
-
