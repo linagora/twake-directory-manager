@@ -157,7 +157,10 @@ export function withoutState(
   if (!name || !states || !(name in values)) return { values };
   const { [name]: chosen, ...rest } = values;
   const state = Object.keys(states).find(key => states[key] === chosen);
-  return { values: rest, state: chosen === states.enabled ? undefined : state };
+  // What the server stores when none is named: the attribute's default,
+  // Active where it declares none.
+  const stored = entity.schema.attributes[name]?.default ?? states.enabled;
+  return { values: rest, state: chosen === stored ? undefined : state };
 }
 
 /**

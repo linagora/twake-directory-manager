@@ -233,12 +233,17 @@ test.describe('USER user accounts', () => {
 
     await app.expectToast(`Feat Fourteen${unique} created`);
     await new ResetPasswordDialog(page).closeUncopied();
-    // the card reads Disabled at once, and the account was never Active:
-    // the creation carried the state, no change followed it
+    // the server refuses a status in the creation (linagora/ldap-rest#916):
+    // one creation, then one state call after it, before the card opens
     await expect(app.entry().detail('Status')).toHaveText('Disabled');
-    expect(writes.filter(path => path.endsWith('/status'))).toEqual([]);
     expect(writes.filter(path => path === '/api/v1/ldap/users')).toHaveLength(
       1
+    );
+    expect(writes.filter(path => path.endsWith('/status'))).toEqual([
+      `/api/v1/ldap/users/${uid}/status`,
+    ]);
+    expect(writes.indexOf(`/api/v1/ldap/users/${uid}/status`)).toBeGreaterThan(
+      writes.indexOf('/api/v1/ldap/users')
     );
     await expect
       .poll(() => directory.values(dn, 'twakeAccountStatus'))

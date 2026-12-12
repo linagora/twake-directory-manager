@@ -816,6 +816,8 @@ export class FormActions {
   ): Promise<string | undefined> {
     const { ctx } = this;
     try {
+      // The server named no account: there is none to put in a state.
+      if (!id) throw new Error('no identifier');
       await ctx.api.setStatus(entity, id, state);
       return undefined;
     } catch (err) {
