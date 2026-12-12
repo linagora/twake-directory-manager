@@ -101,6 +101,8 @@ export class MembersTable {
    */
   static firstPage(items: Member[], key?: string): Member[] {
     const size = storedPageSize(PAGE_SIZES) ?? PAGE_SIZES[0];
+    // A removal's page is for the card that follows it, of that group only.
+    if (kept && kept.key !== key) kept = undefined;
     const from =
       key !== undefined && kept?.key === key
         ? Math.min(kept.page, Math.max(0, Math.ceil(items.length / size) - 1)) *

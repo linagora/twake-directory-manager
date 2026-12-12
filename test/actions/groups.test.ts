@@ -511,6 +511,56 @@ describe('actions/groups', () => {
         `removeMember(groups, staff, ${bob})`,
       ]);
     });
+
+    describe('the page of members, kept by a removal (#416)', () => {
+      /** Thirty members, the group served with those left after removals. */
+      const many = Array.from(
+        { length: 30 },
+        (_, index) => `uid=m${index},${users}`
+      );
+      const served = (left: string[]) =>
+        staffCard(group('staff', top, 'group', left), {
+          answers: server => {
+            server
+              .get('/api/v1/ldap/groups/staff')
+              .times(5)
+              .reply(() => [200, group('staff', top, 'group', left)]);
+            server
+              .delete(/\/api\/v1\/ldap\/groups\/staff\/members\/.*/)
+              .times(5)
+              .reply(uri => {
+                const gone = decodeURIComponent(uri.split('/members/')[1]);
+                left.splice(left.indexOf(gone), 1);
+                return [200, {}];
+              });
+          },
+        });
+      const ids = (root: HTMLElement): string[] =>
+        Array.from(
+          root.querySelectorAll('[data-main] [data-members] [data-member-id]')
+        ).map(cell => cell.textContent?.trim() ?? '');
+
+      it('should draw the card again on the page the member left from', async () => {
+        const left = [...many];
+        const { root } = await served(left);
+        click(root, '[data-members-page="1"]');
+        await until(() => ids(root).length === 5);
+        click(root, '[data-leave="uid=m27,' + users + '"]');
+        await until(() => toast(root) === 'm27 removed from staff');
+        await until(() => ids(root).length === 4);
+        expect(ids(root)).to.deep.equal(['m25', 'm26', 'm28', 'm29']);
+      });
+
+      it('should fall back to the page before when the last member of the last page goes', async () => {
+        const left = many.slice(0, 26);
+        const { root } = await served(left);
+        click(root, '[data-members-page="1"]');
+        await until(() => ids(root).length === 1);
+        click(root, '[data-leave="uid=m25,' + users + '"]');
+        await until(() => ids(root).length === 25);
+        expect(ids(root)[0]).to.equal('m0');
+      });
+    });
   });
 
   describe('Add to a group…, on a selection of accounts', () => {
