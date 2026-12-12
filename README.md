@@ -2,9 +2,10 @@
 
 The administration console of an enterprise directory: organizations, users,
 groups and positions, with what an administrator does in _Active Directory
-Users and Computers_ and the _Exchange Admin Center_ — create and move
-accounts, disable them, reset a password, manage a group's members — on
-OpenLDAP, behind a single sign-on, for the Twake Workplace.
+Users and Computers_ and the _Exchange Admin Center_ — create accounts and
+move them, a selection at once, disable them, reset a password, manage a
+group's members — on OpenLDAP, behind a single sign-on, for the Twake
+Workplace.
 
 It runs on [ldap-rest](https://github.com/linagora/ldap-rest) and is built
 entirely from what that server advertises: the entities, their schemas and

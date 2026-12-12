@@ -3,6 +3,7 @@ export {
   AddToGroupsDialog,
   ClaimDialog,
   ConfirmDialog,
+  MoveDialog,
   PostponeDialog,
   ResetPasswordDialog,
 } from './dialogs';

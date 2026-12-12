@@ -6,7 +6,13 @@
  */
 
 import { stateLabel } from '../components/EntityDetail';
-import { bulkPanel, bulkWritable } from '../console/bulk';
+import {
+  bulkCount,
+  bulkPanel,
+  bulkProgressMarkup,
+  bulkRefusals,
+  bulkWritable,
+} from '../console/bulk';
 import type { ConsoleContext } from '../console/context';
 import {
   comparableDn,
@@ -261,13 +267,7 @@ export class StateActions {
                 </div>`;
               })}
             </fieldset>
-            <div data-bulk-progress hidden>
-              <p class="dc-hint" role="status"></p>
-              <div class="dc-progress" role="progressbar" aria-valuemin="0"
-                aria-valuemax="${total}" aria-valuenow="0">
-                <div class="dc-progress-bar"></div>
-              </div>
-            </div>
+            ${bulkProgressMarkup(total)}
             <div class="dc-form-actions">
               <button type="button" class="dc-button" data-cancel>${t(
                 'app.cancel'
@@ -289,18 +289,8 @@ export class StateActions {
     const cancel = body.querySelector<HTMLButtonElement>('[data-cancel]');
     const fieldset =
       body.querySelector<HTMLFieldSetElement>('[data-bulk-states]');
-    const progress = body.querySelector<HTMLElement>('[data-bulk-progress]');
-    const count = (done: number): void => {
-      if (!progress) return;
-      progress.hidden = false;
-      const line = progress.querySelector<HTMLElement>('[role="status"]');
-      if (line) line.textContent = t('bulk.progress', { done, count: total });
-      progress
-        .querySelector('.dc-progress')
-        ?.setAttribute('aria-valuenow', String(done));
-      const bar = progress.querySelector<HTMLElement>('.dc-progress-bar');
-      if (bar) bar.style.width = `${Math.round((done / total) * 100)}%`;
-    };
+    const count = (done: number): void =>
+      bulkCount(body, t('bulk.progress', { done, count: total }), done, total);
     const chosen = (): string | undefined =>
       body.querySelector<HTMLInputElement>('input[name="dc-state"]:checked')
         ?.value;
@@ -357,25 +347,16 @@ export class StateActions {
             return;
           }
           // Those refused, named with why, in place of the form.
-          render(
+          bulkRefusals(
             body,
-            html`
-              <div class="dc-form">
-                ${leftOut ? html`<p class="dc-hint">${leftOut}</p>` : ''}
-                <p>${t('bulk.refused', { count: refused.length })}</p>
-                <ul class="dc-confirm-items">${refused.map(
-                  line => html`<li>${line}</li>`
-                )}</ul>
-                <div class="dc-form-actions">
-                  <button type="button" class="dc-button dc-button-primary" data-close>${t(
-                    'app.close'
-                  )}</button>
-                </div>
-              </div>`
+            {
+              leftOut,
+              heading: t('bulk.refused', { count: refused.length }),
+              close: t('app.close'),
+            },
+            refused,
+            () => ctx.panel.close(true)
           );
-          body
-            .querySelector('[data-close]')
-            ?.addEventListener('click', () => ctx.panel.close(true));
         },
         'bulkChangeState',
         ctx.report

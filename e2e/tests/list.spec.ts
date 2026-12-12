@@ -659,6 +659,7 @@ test.describe('LIST lists, search and bulk actions', () => {
       'Export selection',
       'Add to a group…',
       'Change state…',
+      'Move to…',
       'Delete selection',
     ]);
 

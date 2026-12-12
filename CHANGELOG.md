@@ -20,6 +20,15 @@ Built on ldap-rest 2.10.0.
   the rest when clicked
   ([README](README.md#group-members), #416)
 
+- _Move to…_: the users and groups lists move a selection into one of the
+  organizations you administer, the transit branch left out, as _Claim…_
+  offers them, through the same server route, one entry after the other
+  with the panel counting them; the toast says how many moved, the list
+  shows their new _Department path_, and those refused are listed by
+  identifier with why. Entries you do not administer, and those waiting in
+  transit, which are claimed, are left out; a helpdesk or a reader is not
+  offered it ([admin guide](docs/admin-guide/lists.rst), #417)
+
 - _Scheduled disables and deletions_: where the server's task runs
   (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the
   Overview's _Upcoming_ lists the accounts of your branches to be disabled

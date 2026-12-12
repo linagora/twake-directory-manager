@@ -436,13 +436,14 @@ describe('views/list', () => {
       bob: account('bob', 'Bob Durand'),
     };
 
-    it('should offer Add to a group… and Change state… on accounts to whoever writes', async () => {
+    it('should offer Add to a group…, Change state… and Move to… on accounts to whoever writes', async () => {
       // Moved from the stub test of test/console/entries.test.ts.
       const writer = await selected(two);
       expect(selecting(writer.root)).to.equal(true);
       expect(offered(writer.root)).to.deep.equal([
         'Add to a group…',
         'Change state…',
+        'Move to…',
       ]);
       writer.unmount();
       // Nor to someone who writes nothing, who still deletes what the
@@ -462,7 +463,7 @@ describe('views/list', () => {
         reader.root.querySelector('[data-main] [data-delete-selected]')
       ).to.not.equal(null);
       reader.unmount();
-      // Nor on another list.
+      // On the groups, Move to… alone (#417).
       const groups = await mountConsole({
         hash: 'groups',
         scope: null,
@@ -476,9 +477,23 @@ describe('views/list', () => {
       await settled(groups.root);
       click(groups.root, '[data-select="staff"]');
       expect(selecting(groups.root)).to.equal(true);
-      expect(offered(groups.root)).to.deep.equal([]);
+      expect(offered(groups.root)).to.deep.equal(['Move to…']);
       groups.unmount();
-      // A directory with no groups to search: Change state… alone.
+      // Nor on reference data, attached to no organization.
+      const reference = await mountConsole({
+        hash: 'positions',
+        scope: null,
+        answers: server => {
+          server
+            .get(/\/api\/v1\/ldap\/positions(\?.*)?$/)
+            .reply(200, { Clerk: position('Clerk') });
+        },
+      });
+      click(reference.root, '[data-select="Clerk"]');
+      expect(selecting(reference.root)).to.equal(true);
+      expect(offered(reference.root)).to.deep.equal([]);
+      reference.unmount();
+      // A directory with no groups to search: no Add to a group….
       const served = config();
       delete served.features.ldapGroups;
       const flat = await selected(two, {
@@ -486,9 +501,9 @@ describe('views/list', () => {
           server.get('/api/v1/config').reply(200, served);
         },
       });
-      expect(offered(flat.root)).to.deep.equal(['Change state…']);
+      expect(offered(flat.root)).to.deep.equal(['Change state…', 'Move to…']);
       flat.unmount();
-      // Accounts whose schema names no states: Add to a group… alone.
+      // Accounts whose schema names no states: no Change state….
       const stateless = config();
       const user = stateless.features.ldapFlatGeneric.flatResources.find(
         resource => resource.name === 'twakeUser'
@@ -499,7 +514,10 @@ describe('views/list', () => {
           server.get('/api/v1/config').reply(200, stateless);
         },
       });
-      expect(offered(plain.root)).to.deep.equal(['Add to a group…']);
+      expect(offered(plain.root)).to.deep.equal([
+        'Add to a group…',
+        'Move to…',
+      ]);
     });
 
     it('should keep the rows ticked when the interface language changes', async () => {
