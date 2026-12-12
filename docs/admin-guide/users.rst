@@ -258,9 +258,9 @@ date from today onwards, set from :guilabel:`Edit`, a CSV import (see
   account, without asking: the server will then neither disable nor delete
   it, and the date can be set again from :guilabel:`Edit`. Both are offered
   to whoever may change the account, not to a helpdesk or a reader, and
-  only on a server whose list says each account's organization (from the
-  release after ldap-rest 2.10.0). Otherwise the rows offer none: open the
-  card from the name and change the dates with :guilabel:`Edit`.
+  only on a server whose list says each account's organization (from
+  ldap-rest 2.11.0). Otherwise the rows offer none: open the card from the
+  name and change the dates with :guilabel:`Edit`.
 
 Where the deployment declares it, a reminder field says how long before
 either date the server announces it: :guilabel:`Deployment default` (the
@@ -396,15 +396,16 @@ was set. The directory does not record who locked an account; the console
 takes a lock for one after failed sign-ins when the account still holds
 failed sign-ins.
 
-The overview lists the accounts of your organizations locked after failed
-sign-ins, under :guilabel:`Locked accounts (N)`, latest first, with their
-email, the time of the lock and the failed sign-ins; :guilabel:`No account is
-locked` says there is none. The name opens the card, where :guilabel:`Unlock`
-is when you may use it: the list has no button of its own. It is shown to
-the administrators and the helpdesk of the organizations, not to their
-readers. An account whose lock has run out, which signs in again, may stay
-listed until it does. The first 50 accounts are shown, then
-:guilabel:`And N more, not shown here.`
+The overview lists the accounts of your organizations locked now after
+failed sign-ins, under :guilabel:`Locked accounts (N)`, latest first, with
+their email, organization, the time of the lock and the failed sign-ins;
+:guilabel:`No account is locked` says there is none. The name opens the
+card; :guilabel:`Unlock`, on the row, lifts the lock as the card's does,
+when you may use it. It is shown to the administrators and the helpdesk of
+the organizations, not to their readers, and lists only the accounts you
+administer or help. An account disabled by an administrator, or whose lock
+has run out, is not listed. At most 50 accounts are listed: when there are
+more, the count ends with ``+`` and a line says so.
 
 .. _password-expiry:
 
@@ -420,12 +421,11 @@ default one included.
 The overview lists, under :guilabel:`Passwords expiring soon (N)`, the
 accounts of your organizations whose password expires within the warning
 period the deployment set (14 days by default), soonest first, with their
-email; :guilabel:`No password expires in the next 14 days` says there is
+email and organization; :guilabel:`No password expires in the next 14 days` says there is
 none. A password expired already is not listed: its card says it. The name
-opens the card, where :guilabel:`Reset password` is when you may use it. The
-first 50 accounts are shown, as for the locked ones. A caller who also only
-reads an organization may find its accounts in both lists, which the
-overview says in a line under them. Neither the console
+opens the card; :guilabel:`Reset password`, on the row, opens the card's
+panel, when you may use it. At most 50 accounts are listed, the soonest, as
+for the locked ones. Neither the console
 nor the server mails the user: a sign-in service reading the password policy
 (LemonLDAP::NG, for instance) warns them before their password expires.
 

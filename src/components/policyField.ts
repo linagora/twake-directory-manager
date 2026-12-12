@@ -4,14 +4,14 @@
  * (`pwdPolicySubentry`), not saved with the account's attributes.
  *
  * _Default policy_ comes first and writes `null`: the account names none,
- * and the directory applies its default one. ldap-rest 2.10.0 does not tell
- * an account naming the default policy from one naming none
- * (linagora/ldap-rest#913), so the default policy is offered once, as
- * _Default policy_, and an account it applies to shows that choice; the
- * field writes only when its choice changes, which leaves an account as it
- * was whatever the server could not say. A policy the account names that
- * the list lacks (removed since, or not readable) is offered by its name,
- * chosen, rather than taken for the default one.
+ * and the directory applies its default one. The default policy is offered
+ * once, as _Default policy_, unless the account names it: `password-status`
+ * says which policy the account names (`assignedPolicy`,
+ * linagora/ldap-rest#913), and an account naming the default policy shows it
+ * by its name, chosen. The field writes only when its choice changes. A
+ * policy the account names that the list lacks (removed since, or not
+ * readable) is offered by its name, chosen, rather than taken for the
+ * default one.
  *
  * @module twake-directory-manager/components/policyField
  */
@@ -43,8 +43,9 @@ export function defaultPolicy(
 
 /**
  * The options of a policy select: _Default policy_, naming the default one
- * when the server says which, then every other policy by its name, and the
- * one chosen if the list lacks it.
+ * when the server says which, then every other policy by its name, the
+ * default one too when it is the one chosen, and the one chosen if the list
+ * lacks it.
  *
  * @param policies the policies, sorted by name
  * @param selected the name of the policy chosen; empty for the default one
@@ -56,7 +57,9 @@ export function policyOptions(
   translator: Translator
 ): SafeHtml {
   const fallback = defaultPolicy(policies);
-  const named = policies.filter(policy => policy !== fallback);
+  const named = policies.filter(
+    policy => policy !== fallback || policy.cn === selected
+  );
   const option = (value: string, label: string): SafeHtml =>
     html`<option value="${value}"${
       value === selected ? ' selected' : ''
@@ -96,8 +99,8 @@ export class PolicyField {
   /**
    * @param translator the interface's words
    * @param policies read the policies
-   * @param applied read the name of the policy the directory applies to the
-   *   account; empty when the server names none
+   * @param applied read the name of the policy the account names, the
+   *   choice shown first; empty for _Default policy_
    */
   constructor(
     private readonly translator: Translator,
@@ -144,7 +147,7 @@ export class PolicyField {
     }
     const select = this.select;
     if (!select) return;
-    this.initial = applied === defaultPolicy(policies)?.cn ? '' : applied;
+    this.initial = applied;
     render(select, policyOptions(policies, this.initial, this.translator));
     // Set too, not only marked: a select filled again may keep its index.
     select.value = this.initial;

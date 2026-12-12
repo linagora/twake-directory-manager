@@ -1,9 +1,11 @@
 /**
  * The Overview's _Locked accounts_ and _Passwords expiring soon_ (#426),
- * mounted: each with its count, a name leading to the card, no row action,
- * an empty state, administrative locks left out, for the administrators and
- * the helpdesk of a branch and not for its readers (src/views/dashboard.ts,
- * src/components/passwordWatch.ts).
+ * mounted, as ldap-rest lists them: bounded by `limit`, each account's
+ * organization named; each list with its count, a name leading to the card,
+ * the organization, Unlock or Reset password on the rows the caller may act
+ * on, the accounts they only read left out, an empty state, for the
+ * administrators and the helpdesk of a branch and not for its readers
+ * (src/views/dashboard.ts, src/components/passwordWatch.ts).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +19,7 @@ import type {
 } from '../../src/api/passwordPolicy';
 import { formatInstant } from '../../src/format';
 import type { Scope } from '../../src/types';
-import { until } from '../support/act';
+import { click, panelOf, until } from '../support/act';
 import {
   mountConsole,
   type Mounted,
@@ -25,17 +27,21 @@ import {
 } from '../support/mount';
 
 const users = 'ou=users,dc=example,dc=com';
+const organization = 'ou=organization,dc=example,dc=com';
+const engineering = `ou=Engineering,${organization}`;
+const resources = `ou=Human Resources,${organization}`;
 
 /**
- * As ldap-rest 2.10.0 lists them: carol locked after failures, dave earlier,
- * frank deactivated (the "locked forever" marker, no date) and grace locked
- * by a date written by hand, which holds no failure.
+ * As the server lists them, unsorted: Dave in Human Resources and Carol in
+ * Engineering locked after failures, Grace in Engineering locked by a date a
+ * tool wrote, which holds no failure.
  */
 const locked: LockedAccount[] = [
   {
     dn: `uid=dave,${users}`,
     uid: 'dave',
     displayName: 'Dave Okafor',
+    twakeDepartmentLink: resources,
     lockedAt: '2026-12-10T08:00:00.000Z',
     failureCount: 5,
   },
@@ -44,75 +50,94 @@ const locked: LockedAccount[] = [
     uid: 'carol',
     displayName: 'Carol Nguyen',
     mail: 'carol@example.com',
+    twakeDepartmentLink: engineering,
     lockedAt: '2026-12-11T09:15:00.000Z',
     failureCount: 5,
   },
-  { dn: `uid=frank,${users}`, uid: 'frank', failureCount: 0 },
   {
     dn: `uid=grace,${users}`,
     uid: 'grace',
+    twakeDepartmentLink: engineering,
     lockedAt: '2026-12-01T00:00:00.000Z',
     failureCount: 0,
   },
 ];
 
+/** As the server sorts them, by the instant: Erin in Engineering, Hugo and Bob in Human Resources. */
 const expiring: ExpiringAccount[] = [
   {
     dn: `uid=erin,${users}`,
     uid: 'erin',
     displayName: 'Erin Walsh',
     mail: 'erin@example.com',
+    twakeDepartmentLink: engineering,
     expiresAt: '2026-12-14T10:00:00.000Z',
     daysUntilExpiration: 2,
   },
   {
-    dn: `uid=bob,${users}`,
-    uid: 'bob',
-    expiresAt: '2026-12-20T10:00:00.000Z',
-    daysUntilExpiration: 8,
-  },
-  // Listed after bob by the server, which sorts by whole days left.
-  {
     dn: `uid=hugo,${users}`,
     uid: 'hugo',
+    twakeDepartmentLink: resources,
     expiresAt: '2026-12-20T08:00:00.000Z',
+    daysUntilExpiration: 8,
+  },
+  {
+    dn: `uid=bob,${users}`,
+    uid: 'bob',
+    twakeDepartmentLink: resources,
+    expiresAt: '2026-12-20T10:00:00.000Z',
     daysUntilExpiration: 8,
   },
 ];
 
 /**
  * The Overview mounted, the server listing these, each list counting how
- * often it was asked.
+ * often it was asked, and the queries it was asked with.
  */
 const overview = async (
   options: MountOptions & {
     accounts?: LockedAccount[] | number;
     users?: ExpiringAccount[] | number;
+    truncated?: boolean;
   } = {}
-): Promise<Mounted & { asked: string[] }> => {
-  const { accounts = locked, users: soon = expiring, ...rest } = options;
+): Promise<Mounted & { asked: string[]; queries: string[] }> => {
+  const {
+    accounts = locked,
+    users: soon = expiring,
+    truncated = false,
+    ...rest
+  } = options;
   const asked: string[] = [];
+  const queries: string[] = [];
   const mounted = await mountConsole({
     scope: 'admin',
     ...rest,
     answers: (server: nock.Scope) => {
       rest.answers?.(server);
-      server.get('/api/v1/password-policy/locked-accounts').reply(() => {
-        asked.push('locked');
-        return typeof accounts === 'number'
-          ? [accounts, { error: 'down' }]
-          : [200, { accounts }];
-      });
-      server.get('/api/v1/password-policy/expiring-soon').reply(() => {
-        asked.push('expiring');
-        return typeof soon === 'number'
-          ? [soon, { error: 'down' }]
-          : [200, { warningDays: 14, users: soon }];
-      });
+      server
+        .get('/api/v1/password-policy/locked-accounts')
+        .query(true)
+        .reply(uri => {
+          asked.push('locked');
+          queries.push(uri.split('?')[1] ?? '');
+          return typeof accounts === 'number'
+            ? [accounts, { error: 'down' }]
+            : [200, { accounts, truncated }];
+        });
+      server
+        .get('/api/v1/password-policy/expiring-soon')
+        .query(true)
+        .reply(uri => {
+          asked.push('expiring');
+          queries.push(uri.split('?')[1] ?? '');
+          return typeof soon === 'number'
+            ? [soon, { error: 'down' }]
+            : [200, { warningDays: 14, users: soon, truncated }];
+        });
     },
   });
   await mounted.idle();
-  return { ...mounted, asked };
+  return { ...mounted, asked, queries };
 };
 
 /** A section, none when it is not drawn. */
@@ -130,27 +155,74 @@ const rows = (root: HTMLElement, kind: 'locked' | 'expiring'): string[][] =>
     )
   );
 
+/** A table's headings. */
+const headings = (root: HTMLElement, kind: 'locked' | 'expiring'): string[] =>
+  Array.from(section(root, kind)?.querySelectorAll('thead th') ?? []).map(
+    heading => heading.textContent?.trim() ?? ''
+  );
+
 const at = (iso: string): string => formatInstant(iso, 'en') ?? '';
 
+/** A scope read from the fixtures. */
+const scopeOf = (name: string): Scope =>
+  JSON.parse(
+    readFileSync(
+      join(__dirname, '..', 'fixtures', 'scopes', `${name}.json`),
+      'utf8'
+    )
+  ) as Scope;
+
 describe('views/dashboard: locked accounts and passwords expiring soon (#426)', () => {
-  it('should list the accounts locked after failures, latest first, administrative locks left out', async () => {
-    const { root } = await overview();
+  it('should ask for 50 accounts at most, and list the locked ones latest first, each with its organization and Unlock', async () => {
+    const { root, queries } = await overview();
+    expect(queries).to.deep.equal(['limit=50', 'limit=50']);
     const shown = section(root, 'locked');
     expect(shown?.querySelector('h2')?.textContent).to.equal(
-      'Locked accounts (2)'
+      'Locked accounts (3)'
     );
+    expect(shown?.textContent).to.include(
+      'Unlock an account from its row or its card.'
+    );
+    expect(headings(root, 'locked')).to.deep.equal([
+      'Name',
+      'Identifier',
+      'Mail',
+      'Organization',
+      'Locked since',
+      'Failed sign-ins',
+      'Actions',
+    ]);
     expect(rows(root, 'locked')).to.deep.equal([
       [
         'Carol Nguyen',
         'carol',
         'carol@example.com',
+        'Engineering',
         at('2026-12-11T09:15:00.000Z'),
         '5',
+        'Unlock',
       ],
-      ['Dave Okafor', 'dave', '', at('2026-12-10T08:00:00.000Z'), '5'],
+      [
+        'Dave Okafor',
+        'dave',
+        '',
+        'Human Resources',
+        at('2026-12-10T08:00:00.000Z'),
+        '5',
+        'Unlock',
+      ],
+      // Locked by a tool, which the card offers no Unlock on either
+      [
+        'grace',
+        'grace',
+        '',
+        'Engineering',
+        at('2026-12-01T00:00:00.000Z'),
+        '0',
+        '',
+      ],
     ]);
-    // Named by its heading, each name leading to the card, nothing else to
-    // press: Unlock is on the card.
+    // Named by its heading, each name leading to the card
     expect(
       shown?.querySelector('table')?.getAttribute('aria-labelledby')
     ).to.equal(shown?.querySelector('h2')?.id);
@@ -158,71 +230,87 @@ describe('views/dashboard: locked accounts and passwords expiring soon (#426)', 
       Array.from(shown?.querySelectorAll('tbody a') ?? []).map(link =>
         link.getAttribute('href')
       )
-    ).to.deep.equal(['#/users/carol', '#/users/dave']);
-    expect(shown?.querySelectorAll('button').length).to.equal(0);
+    ).to.deep.equal(['#/users/carol', '#/users/dave', '#/users/grace']);
+    expect(
+      shown?.querySelector('[data-row-unlock]')?.getAttribute('aria-label')
+    ).to.equal('Unlock Carol Nguyen');
+    expect(shown?.querySelector('[data-locked-truncated]')).to.equal(null);
   });
 
-  it('should list the passwords expiring within the server’s period, soonest first', async () => {
+  it('should list the passwords expiring within the server’s period, as it sorts them, each with Reset password', async () => {
     const { root } = await overview();
     const shown = section(root, 'expiring');
     expect(shown?.querySelector('h2')?.textContent).to.equal(
       'Passwords expiring soon (3)'
     );
-    expect(shown?.textContent).to.include('Within the next 14 days.');
+    expect(shown?.textContent).to.include(
+      'Within the next 14 days. Reset a password from the account’s row or its card.'
+    );
     expect(rows(root, 'expiring')).to.deep.equal([
       [
         'Erin Walsh',
         'erin',
         'erin@example.com',
+        'Engineering',
         at('2026-12-14T10:00:00.000Z'),
+        'Reset password',
       ],
-      // By the instant, two the same day; no display name: the identifier.
-      ['hugo', 'hugo', '', at('2026-12-20T08:00:00.000Z')],
-      ['bob', 'bob', '', at('2026-12-20T10:00:00.000Z')],
+      // No display name: the identifier.
+      [
+        'hugo',
+        'hugo',
+        '',
+        'Human Resources',
+        at('2026-12-20T08:00:00.000Z'),
+        'Reset password',
+      ],
+      [
+        'bob',
+        'bob',
+        '',
+        'Human Resources',
+        at('2026-12-20T10:00:00.000Z'),
+        'Reset password',
+      ],
     ]);
-    expect(shown?.querySelectorAll('button').length).to.equal(0);
+    expect(
+      shown?.querySelector('[data-row-reset]')?.getAttribute('aria-label')
+    ).to.equal('Reset the password of Erin Walsh');
     // After Upcoming's place, before what the caller manages.
-    const headings = Array.from(root.querySelectorAll('[data-main] h2')).map(
+    const titles = Array.from(root.querySelectorAll('[data-main] h2')).map(
       heading => heading.textContent
     );
-    expect(headings.indexOf('Locked accounts (2)')).to.be.lessThan(
-      headings.indexOf('Passwords expiring soon (3)')
+    expect(titles.indexOf('Locked accounts (3)')).to.be.lessThan(
+      titles.indexOf('Passwords expiring soon (3)')
     );
-    expect(headings.indexOf('Passwords expiring soon (3)')).to.be.lessThan(
-      headings.indexOf('What you can manage')
+    expect(titles.indexOf('Passwords expiring soon (3)')).to.be.lessThan(
+      titles.indexOf('What you can manage')
     );
   });
 
-  it('should show the first 50 rows, and count the others', async () => {
+  it('should show the whole list the server bounds, and count it as a floor when it says more matched', async () => {
     const many = Array.from({ length: 53 }, (_, index) => ({
-      ...locked[0],
+      ...locked[1],
       dn: `uid=user${index},${users}`,
       uid: `user${index}`,
     }));
-    const { root } = await overview({
-      accounts: many,
-      users: many.slice(0, 50).map(account => ({
-        ...account,
-        expiresAt: '2026-12-20T10:00:00.000Z',
-        daysUntilExpiration: 8,
-      })),
-    });
+    const { root } = await overview({ accounts: many, truncated: true });
     expect(section(root, 'locked')?.querySelector('h2')?.textContent).to.equal(
-      'Locked accounts (53)'
+      'Locked accounts (53+)'
     );
-    expect(rows(root, 'locked').length).to.equal(50);
+    // No cut of its own: the server's bound is the one
+    expect(rows(root, 'locked').length).to.equal(53);
     expect(
-      section(root, 'locked')?.querySelector('[data-locked-more]')?.textContent
-    ).to.equal('And 3 more, not shown here.');
-    // Fifty exactly: none left to count.
-    expect(rows(root, 'expiring').length).to.equal(50);
+      section(root, 'locked')?.querySelector('[data-locked-truncated]')
+        ?.textContent
+    ).to.equal('The server lists 50 accounts at most: others are not shown.');
     expect(
-      section(root, 'expiring')?.querySelector('[data-expiring-more]')
-    ).to.equal(null);
+      section(root, 'expiring')?.querySelector('h2')?.textContent
+    ).to.equal('Passwords expiring soon (3+)');
   });
 
   it('should say when no account is locked and no password expires soon', async () => {
-    const { root } = await overview({ accounts: [locked[2]], users: [] });
+    const { root } = await overview({ accounts: [], users: [] });
     expect(section(root, 'locked')?.querySelector('h2')?.textContent).to.equal(
       'Locked accounts (0)'
     );
@@ -263,18 +351,8 @@ describe('views/dashboard: locked accounts and passwords expiring soon (#426)', 
     }
   });
 
-  it('should warn whoever also only reads a branch that its accounts are listed too', async () => {
-    const eric = JSON.parse(
-      readFileSync(
-        join(__dirname, '..', 'fixtures', 'scopes', 'eric.dubois.json'),
-        'utf8'
-      )
-    ) as Scope;
-    const note = (root: HTMLElement): string | undefined =>
-      root.querySelector('[data-password-read-only]')?.textContent ?? undefined;
-    const alone = await overview({ scope: eric, policies: false });
-    expect(note(alone.root)).to.equal(undefined);
-    alone.unmount();
+  it('should leave out the accounts a local administrator only reads', async () => {
+    const eric = scopeOf('eric.dubois');
     const { root } = await overview({
       scope: {
         ...eric,
@@ -282,17 +360,80 @@ describe('views/dashboard: locked accounts and passwords expiring soon (#426)', 
           ...eric.branches,
           {
             ...eric.branches[0],
-            dn: 'ou=Human Resources,ou=organization,dc=example,dc=com',
+            dn: resources,
             write: false,
+            delete: false,
             role: 'reader',
           },
         ],
       },
       policies: false,
     });
-    expect(note(root)).to.equal(
-      'These lists may also hold accounts you only read: their cards then offer neither Unlock nor Reset password.'
+    expect(section(root, 'locked')?.querySelector('h2')?.textContent).to.equal(
+      'Locked accounts (2)'
     );
+    expect(rows(root, 'locked').map(row => [row[0], row[6]])).to.deep.equal([
+      ['Carol Nguyen', 'Unlock'],
+      ['grace', ''],
+    ]);
+    expect(rows(root, 'expiring').map(row => row[0])).to.deep.equal([
+      'Erin Walsh',
+    ]);
+  });
+
+  it('should give the helpdesk of a branch its own accounts, each with its action', async () => {
+    const { root } = await overview({ scope: 'henry', policies: false });
+    expect(rows(root, 'locked').map(row => [row[0], row[6]])).to.deep.equal([
+      ['Dave Okafor', 'Unlock'],
+    ]);
+    expect(rows(root, 'expiring').map(row => [row[0], row[5]])).to.deep.equal([
+      ['hugo', 'Reset password'],
+      ['bob', 'Reset password'],
+    ]);
+  });
+
+  it('should leave out an account in no organization outside the caller’s branches', async () => {
+    // Without the link, judged by its parent, which no branch holds
+    const { root } = await overview({
+      accounts: [{ ...locked[1], twakeDepartmentLink: undefined }],
+      users: [],
+    });
+    expect(section(root, 'locked')?.querySelector('h2')?.textContent).to.equal(
+      'Locked accounts (0)'
+    );
+  });
+
+  it('should unlock from the row as the card does, and read the list again', async () => {
+    const unlocked: string[] = [];
+    const { root, asked, idle } = await overview({
+      answers: server => {
+        server.post(/\/unlock$/).reply(uri => {
+          unlocked.push(decodeURIComponent(uri));
+          return [200, { success: true }];
+        });
+      },
+    });
+    click(section(root, 'locked') as HTMLElement, '[data-row-unlock="0"]');
+    await until(() => unlocked.length > 0);
+    await idle();
+    expect(unlocked).to.deep.equal([`/api/v1/users/uid=carol,${users}/unlock`]);
+    expect(root.querySelector('[data-toast]')?.textContent).to.equal(
+      'Carol Nguyen is unlocked and can sign in again.'
+    );
+    expect(asked.filter(list => list === 'locked').length).to.equal(2);
+  });
+
+  it('should open Reset password from the row, for the account named', async () => {
+    const { root, calls } = await overview();
+    click(section(root, 'expiring') as HTMLElement, '[data-row-reset="2"]');
+    const { panel, title } = panelOf(root);
+    expect(panel.hidden).to.equal(false);
+    expect(title.textContent).to.equal('Reset password');
+    click(panelOf(root).body, 'button[type="submit"]');
+    await until(() => calls.some(call => call.startsWith('resetPassword')));
+    expect(
+      calls.filter(call => call.startsWith('resetPassword'))
+    ).to.deep.equal(['resetPassword(users, bob, true)']);
   });
 
   it('should show neither to a reader, and ask for neither', async () => {

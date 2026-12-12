@@ -696,8 +696,8 @@ export class EntityDetail {
    * When the account's password expires, or that it has, and the policy
    * applied to it (#426), under its lock: told by `password-status`, which
    * the card reads for the lock already. The policy is the one the directory
-   * applies, the default one included, which ldap-rest 2.10.0 does not tell
-   * from one named on the account (linagora/ldap-rest#913).
+   * applies, the default one included, whether the account names it or not
+   * (its form tells which, linagora/ldap-rest#913).
    */
   private passwordMarkup(): SafeHtml {
     const { lock, policyName, translator } = this.options;

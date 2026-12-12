@@ -52,8 +52,9 @@ const toast = (root: HTMLElement): string => {
 };
 
 /**
- * The server's answers: the policies, Alice's password status naming
- * `policy`, and every policy written, kept in `written`.
+ * The server's answers: the policies, Alice's password status, the default
+ * policy applied and none named on her unless `status` says otherwise, and
+ * every policy written, kept in `written`.
  */
 const serving =
   (written: unknown[], status: Record<string, unknown> = {}, refused = false) =>
@@ -64,6 +65,7 @@ const serving =
       isLocked: false,
       failureCount: 0,
       policy: `cn=default,${policyBase}`,
+      assignedPolicy: null,
       ...status,
     });
     server.put(/\/password-policy$/).reply((uri, body) => {
@@ -128,6 +130,7 @@ describe('actions/policies: an account’s password policy (#426)', () => {
         {},
         {
           policy: `cn=staff,${policyBase}`,
+          assignedPolicy: `cn=staff,${policyBase}`,
         }
       );
       const field = select(mounted.root);
@@ -150,12 +153,43 @@ describe('actions/policies: an account’s password policy (#426)', () => {
       ).to.equal('dc-form-actions');
     });
 
-    it('should show Default policy for an account the default one applies to, and write nothing unchanged', async () => {
+    it('should show Default policy for an account naming none, and write nothing unchanged', async () => {
       const written: unknown[] = [];
       const mounted = await editAlice(written);
+      expect(
+        Array.from(select(mounted.root)?.options ?? []).map(
+          option => option.value
+        )
+      ).to.deep.equal(['', 'staff']);
       expect(select(mounted.root)?.value).to.equal('');
       await save(mounted);
       expect(written).to.deep.equal([]);
+    });
+
+    it('should show the default policy by its name for an account naming it, and take it back to none (linagora/ldap-rest#913)', async () => {
+      const written: unknown[] = [];
+      const mounted = await editAlice(
+        written,
+        {},
+        { assignedPolicy: `cn=default,${policyBase}` }
+      );
+      const field = select(mounted.root);
+      expect(
+        Array.from(field?.options ?? []).map(option => [
+          option.value,
+          option.textContent,
+        ])
+      ).to.deep.equal([
+        ['', 'Default policy (default)'],
+        ['default', 'default'],
+        ['staff', 'staff'],
+      ]);
+      expect(field?.value).to.equal('default');
+      choose(field, '');
+      await save(mounted);
+      expect(written).to.deep.equal([
+        { path: assigned(aliceDn), body: { policy: null } },
+      ]);
     });
 
     it('should apply the policy chosen once the account is saved', async () => {
@@ -175,6 +209,7 @@ describe('actions/policies: an account’s password policy (#426)', () => {
         {},
         {
           policy: `cn=staff,${policyBase}`,
+          assignedPolicy: `cn=staff,${policyBase}`,
         }
       );
       choose(select(mounted.root), '');
@@ -205,7 +240,10 @@ describe('actions/policies: an account’s password policy (#426)', () => {
       const mounted = await editAlice(
         written,
         {},
-        { policy: `cn=legacy,${policyBase}` }
+        {
+          policy: `cn=legacy,${policyBase}`,
+          assignedPolicy: `cn=legacy,${policyBase}`,
+        }
       );
       const field = select(mounted.root);
       expect(

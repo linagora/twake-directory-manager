@@ -9,15 +9,28 @@
  */
 
 import type { UpcomingEntry } from '../api/lifecycle';
+import {
+  lockedByFailures,
+  type ListedAccount,
+  type Listing,
+} from '../api/passwordPolicy';
 import { AttachedTables } from '../components/AttachedTables';
 import { EntityForm } from '../components/EntityForm';
 import type { ConsoleContext } from '../console/context';
 import { POLICIES_KEY } from '../console/route';
 import { initial } from '../console/shell';
 import { EntityList } from '../components/EntityList';
-import { expiringSection, lockedSection } from '../components/passwordWatch';
+import {
+  expiringSection,
+  lockedSection,
+  LISTED_ROWS,
+  type WatchedRow,
+  type WatchList,
+} from '../components/passwordWatch';
 import {
   beforeToday,
+  comparableDn,
+  dnPath,
   formatDate,
   parseDay,
   rdnValue,
@@ -26,11 +39,20 @@ import {
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render, type SafeHtml } from '../shared/html';
-import type { EntityDescriptor } from '../types';
+import type { EntityDescriptor, Entry } from '../types';
 import { dataTable } from '../ui/table';
 
 /** How far ahead _Upcoming_ looks, in days: a month, as the product decided (#427). */
 const UPCOMING_DAYS = 30;
+
+/**
+ * A row of _Locked accounts_ or _Passwords expiring soon_, with the account
+ * as its actions take it: its entity, and the entry its rights are judged on.
+ */
+interface Watched<T extends ListedAccount> extends WatchedRow<T> {
+  entity?: EntityDescriptor;
+  entry?: Entry;
+}
 
 /** A disable or a deletion the server will make, as _Upcoming_ lists it. */
 interface Scheduled {
@@ -85,11 +107,6 @@ export class DashboardView {
           watched && listsLocked ? html`<div data-locked-accounts></div>` : '',
           watched && listsExpiring
             ? html`<div data-expiring-passwords></div>`
-            : '',
-          watched && (listsLocked || listsExpiring) && rights.watchesReadOnly()
-            ? html`<p class="dc-muted" data-password-read-only>${t(
-                'passwordWatch.readOnly'
-              )}</p>`
             : '',
           this.manageMarkup(),
           this.referenceMarkup(),
@@ -155,12 +172,14 @@ export class DashboardView {
    */
   async showLocked(main: HTMLElement, generation: number): Promise<void> {
     const { ctx } = this;
-    const accounts = await ctx.api.passwordPolicy
-      .lockedAccounts()
+    const listing = await ctx.api.passwordPolicy
+      .lockedAccounts(LISTED_ROWS)
       .catch(() => undefined);
     const holder = main.querySelector<HTMLElement>('[data-locked-accounts]');
     if (!ctx.current(generation) || !holder) return;
-    render(holder, lockedSection(ctx.translator(), accounts, this.cardHref));
+    const list = listing && this.watchList(listing, 'unlock');
+    render(holder, lockedSection(ctx.translator(), list, this.cardHref));
+    this.bindRows(holder, list);
   }
 
   /**
@@ -172,12 +191,122 @@ export class DashboardView {
    */
   async showExpiring(main: HTMLElement, generation: number): Promise<void> {
     const { ctx } = this;
-    const expiring = await ctx.api.passwordPolicy
-      .expiringSoon()
+    const listing = await ctx.api.passwordPolicy
+      .expiringSoon(LISTED_ROWS)
       .catch(() => undefined);
     const holder = main.querySelector<HTMLElement>('[data-expiring-passwords]');
     if (!ctx.current(generation) || !holder) return;
-    render(holder, expiringSection(ctx.translator(), expiring, this.cardHref));
+    const list = listing && {
+      ...this.watchList(listing, 'reset'),
+      days: listing.days,
+    };
+    render(holder, expiringSection(ctx.translator(), list, this.cardHref));
+    this.bindRows(holder, list);
+  }
+
+  /**
+   * A list's rows, judged one by one by the organization the server names
+   * for each account (linagora/ldap-rest#911), which an account without one
+   * is in none of. The accounts the caller neither administers nor helps
+   * are left out, as they could do nothing with them; the others offer
+   * Unlock, or Reset password, as their card would, to whoever may use it:
+   * Unlock only on a lock the directory set after failed sign-ins (see
+   * `lockedByFailures`). An account of no entity the console knows is listed
+   * as it comes, with no action.
+   *
+   * @param listing what the server answered
+   * @param offer the action the list's rows offer
+   */
+  private watchList<T extends ListedAccount>(
+    listing: Listing<T>,
+    offer: 'unlock' | 'reset'
+  ): WatchList<T> & { rows: Watched<T>[] } {
+    const { ctx } = this;
+    const rights = ctx.rights();
+    const unlocks = !!ctx.api.passwordPolicy.locks?.unlocks;
+    const rows = listing.accounts.flatMap((account): Watched<T>[] => {
+      const dn = comparableDn(account.dn);
+      const entity = ctx
+        .entities()
+        .find(
+          candidate =>
+            !!candidate.password &&
+            !!candidate.base &&
+            dn.endsWith(`,${comparableDn(candidate.base)}`)
+        );
+      if (!entity) return [{ account }];
+      const name = entity.organizationLink;
+      const link = name ? account[name] : undefined;
+      const entry: Entry = {
+        dn: account.dn,
+        ...(name && link !== undefined ? { [name]: link } : {}),
+      };
+      if (!rights.writes(entity, entry) && !rights.helps(entity, entry))
+        return [];
+      return [
+        {
+          account,
+          entity,
+          entry,
+          organization:
+            typeof link === 'string' && link
+              ? dnPath(
+                  link,
+                  ctx.api.organizationRoot,
+                  ctx.api.organizationPathSeparator
+                )
+              : undefined,
+          unlock:
+            offer === 'unlock' &&
+            unlocks &&
+            lockedByFailures({
+              locked: true,
+              lockedAt:
+                typeof account.lockedAt === 'string' ? account.lockedAt : null,
+              failures: Number(account.failureCount ?? 0),
+            }),
+          reset: offer === 'reset' && rights.setsPassword(entity, entry),
+        },
+      ];
+    });
+    return { rows, truncated: listing.truncated };
+  }
+
+  /**
+   * Unlock and Reset password on the rows of a list: the card's own
+   * actions, given the account as the list names it.
+   *
+   * @param holder the list's section
+   * @param list its rows, which the buttons name by place
+   */
+  private bindRows<T extends ListedAccount>(
+    holder: HTMLElement,
+    list: { rows: Watched<T>[] } | undefined
+  ): void {
+    const { ctx } = this;
+    const row = (index: string | undefined): Watched<T> | undefined =>
+      list?.rows[Number(index)];
+    for (const button of Array.from(
+      holder.querySelectorAll<HTMLElement>('[data-row-unlock]')
+    ))
+      button.addEventListener('click', () => {
+        const { account, entity, entry } = row(button.dataset.rowUnlock) ?? {};
+        if (!account || !entity) return;
+        const name = account.displayName || account.uid || rdnValue(account.dn);
+        background(
+          () => ctx.unlockAccount(entity, account.dn, name, entry),
+          'unlock',
+          ctx.report
+        );
+      });
+    for (const button of Array.from(
+      holder.querySelectorAll<HTMLElement>('[data-row-reset]')
+    ))
+      button.addEventListener('click', () => {
+        const { account, entity, entry } = row(button.dataset.rowReset) ?? {};
+        if (account && entity)
+          ctx.resetPassword(entity, rdnValue(account.dn), entry);
+      });
   }
 
   /** The address of an account's card, from the DN a list names it by. */

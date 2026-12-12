@@ -91,31 +91,30 @@ administrator reads them and nobody changes them
 Whoever manages them also applies one to an account (#426): _Password
 policy_ on the account's form, _Default policy (<default policy name>)_
 first, and _Apply a password policy…_ on a selection of accounts; the card
-names the policy applied. A new account takes the default policy. ldap-rest
-2.10.0 does not tell an account naming the default policy from one naming
-none ([linagora/ldap-rest#913](https://github.com/linagora/ldap-rest/issues/913)):
-the form shows both as _Default policy (<default policy name>)_, and writes
-only when its choice changes. A policy refused once the account is saved is
-said apart: the account stays saved. Every reader of a card sees when the password expires, from
+names the policy applied. A new account takes the default policy. The form
+shows _Default policy (<default policy name>)_ for an account naming no
+policy, and the default policy by its name for one naming it
+(`assignedPolicy` of `password-status`,
+[linagora/ldap-rest#913](https://github.com/linagora/ldap-rest/issues/913));
+it writes only when its choice changes. A policy refused once the account
+is saved is said apart: the account stays saved. Every reader of a card sees when the password expires, from
 `password-status`.
 
 The Overview lists the _Locked accounts_ and the _Passwords expiring soon_
 (within `DM_PPOLICY_WARN_DAYS`, 14 by default) of the caller's branches,
 to their administrators and their helpdesk, not to their readers, with
-each account's mail; a name leads to the card, which offers _Unlock_ and
-_Reset password_ to whoever may use them. A password expired already is not
-listed (the server leaves it out): its card says it. ldap-rest
-2.10.0 lists every account holding a lock: the console leaves out the
-administrative ones (no date, or no failure held), but a lock whose duration
-has run out stays listed until the next sign-in clears it
+each account's mail and organization; a name leads to the card. A row
+offers _Unlock_ (on a lock set after failed sign-ins) and _Reset password_
+to whoever may use them, judged by the organization the server names for
+each account
+([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911));
+the accounts the caller only reads are left out. A password expired already
+is not listed (the server leaves it out): its card says it. Neither is an
+administrative lock nor one whose duration has run out
 ([linagora/ldap-rest#910](https://github.com/linagora/ldap-rest/issues/910)).
-The lists name no organization per account
-([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911)),
-so their rows offer no action and a caller who also only reads a branch
-may find its accounts listed, which a line under them says. They are not paged
-([linagora/ldap-rest#912](https://github.com/linagora/ldap-rest/issues/912)):
-each shows its first 50 accounts and counts the others, and a list longer
-than the directory's size limit may fail or come back cut.
+Each list asks for 50 accounts at most; when the server says more matched
+([linagora/ldap-rest#912](https://github.com/linagora/ldap-rest/issues/912)),
+its count reads _N+_ and a line says so.
 
 ### Mail domains
 

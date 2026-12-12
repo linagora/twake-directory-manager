@@ -535,34 +535,16 @@ export class Rights {
    * Whether the Overview lists the locked accounts and the passwords expiring
    * soon (#426): for whoever administers a branch or is its helpdesk, who
    * lift a lock and set a password there; not for a reader, who could do
-   * neither. The server narrows the lists to the branches the caller reads:
-   * a caller who also reads a branch they neither administer nor help finds
-   * its accounts listed too, as no organization is named per account
-   * (linagora/ldap-rest#911). A scope that restricts nothing shows them.
+   * neither. The server narrows the lists to the branches the caller reads,
+   * and names each account's organization (linagora/ldap-rest#911): the
+   * Overview leaves out the accounts the caller only reads. A scope that
+   * restricts nothing shows them.
    */
   watchesPasswords(): boolean {
     if (this.scopeSilent) return false;
     if (!scopeRestricts(this.scope)) return true;
     return this.scope.branches.some(
       branch => branch.write || branch.role === 'helpdesk'
-    );
-  }
-
-  /**
-   * Whether the Overview's password lists may hold accounts the caller can
-   * neither unlock nor give a password to: the scope holds a branch the
-   * caller only reads, beside one they administer or help. Only "may": the
-   * server judges an account by its nearest branch, and the branch read may
-   * hold none of the accounts listed; the lists cannot say until they name
-   * each account's organization (linagora/ldap-rest#911).
-   */
-  watchesReadOnly(): boolean {
-    return (
-      this.watchesPasswords() &&
-      scopeRestricts(this.scope) &&
-      this.scope.branches.some(
-        branch => !branch.write && branch.role !== 'helpdesk'
-      )
     );
   }
 

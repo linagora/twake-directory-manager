@@ -31,18 +31,32 @@ export interface PasswordStatus extends AccountLock {
   expired?: boolean;
   /**
    * The DN of the policy the directory applies: the one the account names,
-   * else the default one, which ldap-rest 2.10.0 does not tell apart
-   * (linagora/ldap-rest#913); null when the server cannot say which
+   * else the default one; null when the server cannot say which
    */
   policy?: string | null;
+  /**
+   * The DN of the policy the account names (`pwdPolicySubentry`), null when
+   * it names none and follows the default one (linagora/ldap-rest#913)
+   */
+  assignedPolicy?: string | null;
 }
 
-/** An account `locked-accounts` lists. */
-export interface LockedAccount {
+/**
+ * An account either list names, with its organization link when it has one,
+ * under the attribute the server's `--ldap-organization-link-attribute`
+ * names (linagora/ldap-rest#911), which the users' schema gives the
+ * `organizationLink` role.
+ */
+export interface ListedAccount {
   dn: string;
   uid?: string;
   displayName?: string;
   mail?: string;
+  [attribute: string]: unknown;
+}
+
+/** An account `locked-accounts` lists. */
+export interface LockedAccount extends ListedAccount {
   /** ISO-8601; none for the "locked forever" marker `000001010000Z` */
   lockedAt?: string;
   /** Failed sign-ins the directory still holds */
@@ -50,14 +64,17 @@ export interface LockedAccount {
 }
 
 /** An account `expiring-soon` lists. */
-export interface ExpiringAccount {
-  dn: string;
-  uid?: string;
-  displayName?: string;
-  mail?: string;
+export interface ExpiringAccount extends ListedAccount {
   /** ISO-8601 */
   expiresAt: string;
   daysUntilExpiration: number;
+}
+
+/** What a list answered, bounded by `limit` (linagora/ldap-rest#912). */
+export interface Listing<T extends ListedAccount> {
+  accounts: T[];
+  /** Whether more matched than the server gave */
+  truncated: boolean;
 }
 
 /**
@@ -103,6 +120,7 @@ export class AccountLocks {
       expiresAt?: string | null;
       isExpired?: boolean;
       policy?: string | null;
+      assignedPolicy?: string | null;
     }>(this.path(this.paths.status, dn));
     return {
       locked: !!status.isLocked,
@@ -111,6 +129,7 @@ export class AccountLocks {
       expiresAt: status.expiresAt ?? null,
       expired: !!status.isExpired,
       policy: status.policy ?? null,
+      assignedPolicy: status.assignedPolicy ?? null,
     };
   }
 
@@ -137,6 +156,11 @@ export class AccountLocks {
  */
 function accountPath(route: string, dn: string): string {
   return route.replace(':id', encodeURIComponent(dn));
+}
+
+/** A list's route asking for `limit` accounts at most. */
+function bounded(route: string, limit: number): string {
+  return `${route}${route.includes('?') ? '&' : '?'}limit=${limit}`;
 }
 
 /** The routes the feature serves; none until the configuration is read. */
@@ -210,51 +234,48 @@ export class PasswordPolicyRoutes {
   }
 
   /**
-   * The accounts the directory locked after failed sign-ins, in the
-   * caller's branches, the latest first. ldap-rest 2.10.0 lists every
-   * account holding `pwdAccountLockedTime`: an administrative lock (no date,
-   * or no failure held, see {@link lockedByFailures}) is left out, as the
-   * card offers no Unlock on it; a lock whose duration has run out stays
-   * listed until the next sign-in clears it (linagora/ldap-rest#910).
+   * The accounts of the caller's branches the directory locks now after
+   * failed sign-ins, the latest first, at most `limit`. The server leaves out
+   * the "locked forever" marker an administrator sets and the locks whose
+   * duration has run out (linagora/ldap-rest#910).
+   *
+   * @param limit the most accounts the server is asked for
    */
-  async lockedAccounts(): Promise<LockedAccount[]> {
+  async lockedAccounts(limit: number): Promise<Listing<LockedAccount>> {
     if (!this.lockedRoute) throw new Error('The server lists no lock');
-    const answer = await this.call<{ accounts?: LockedAccount[] }>(
-      this.lockedRoute
-    );
-    return (answer.accounts ?? [])
-      .filter(account =>
-        lockedByFailures({
-          locked: true,
-          lockedAt: account.lockedAt ?? null,
-          failures: account.failureCount ?? 0,
-        })
-      )
-      .sort((a, b) => String(b.lockedAt).localeCompare(String(a.lockedAt)));
+    const answer = await this.call<{
+      accounts?: LockedAccount[];
+      truncated?: boolean;
+    }>(bounded(this.lockedRoute, limit));
+    return {
+      accounts: (answer.accounts ?? []).sort((a, b) =>
+        String(b.lockedAt).localeCompare(String(a.lockedAt))
+      ),
+      truncated: !!answer.truncated,
+    };
   }
 
   /**
    * The accounts of the caller's branches whose password expires within the
-   * server's warning period (`--ppolicy-warn-days`), soonest first, and that
-   * period: asked without `days`, so that the server's is the one said. The
-   * server sorts them by whole days left; they are sorted again by the
-   * instant, for two expiring the same day. One expired already is not
-   * listed.
+   * server's warning period (`--ppolicy-warn-days`), the `limit` soonest, as
+   * the server sorts them, and that period: asked without `days`, so that
+   * the server's is the one said. One expired already is not listed.
+   *
+   * @param limit the most accounts the server is asked for
    */
-  async expiringSoon(): Promise<{
-    days: number;
-    accounts: ExpiringAccount[];
-  }> {
+  async expiringSoon(
+    limit: number
+  ): Promise<Listing<ExpiringAccount> & { days: number }> {
     if (!this.expiringRoute) throw new Error('The server lists no expiry');
     const answer = await this.call<{
       warningDays?: number;
       users?: ExpiringAccount[];
-    }>(this.expiringRoute);
+      truncated?: boolean;
+    }>(bounded(this.expiringRoute, limit));
     return {
       days: answer.warningDays ?? 0,
-      accounts: (answer.users ?? []).sort((a, b) =>
-        a.expiresAt.localeCompare(b.expiresAt)
-      ),
+      accounts: answer.users ?? [],
+      truncated: !!answer.truncated,
     };
   }
 
