@@ -42,8 +42,8 @@ Built on ldap-rest 2.10.0.
   _Export members_ downloads `<group>-members.csv` (_Identifier_, _Full
   name_, _Email_, _Kind_) of the members the reader sees: a delegated
   group's reader gets theirs. The card reads the names of the page shown
-  only (an account one read at a time, five at once); the export reads
-  the rest when clicked
+  only (accounts by `ids=`, 200 a call); the export reads the rest when
+  clicked
   ([README](README.md#group-members), #416)
 
 - _Move to…_: the users and groups lists move a selection into one of the
@@ -57,12 +57,10 @@ Built on ldap-rest 2.10.0.
 
 - _State at creation_: the New user form has a _Status_ field, Active by
   default, with the one-line help of _Change state…_ under the state chosen,
-  where the schema's status attribute declares states. The account is
-  created, then put in that state as _Change state…_ does, before its card
-  opens; if that second step fails the message says the account exists and
-  which state it lacks. The server accepts no state in the creation yet
-  ([linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)),
-  hence two requests. The import's Status column comes with #411 (#418)
+  where the schema's status attribute declares states. The creation names
+  that state, in one request
+  ([linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)).
+  The import's Status column comes with #411 (#418)
 
 - _Password policies applied, locked accounts and expiring passwords_: the
   administrators who manage the password policies apply one to an account

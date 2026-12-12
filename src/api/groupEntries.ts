@@ -8,6 +8,9 @@
  * limit. A group whose name no raw filter can hold, or whose list fails, is
  * left out: the caller reads it one by one.
  *
+ * A group's members, accounts and groups alike, are read the same way: the
+ * groups by an OR filter, the accounts by `ids=` (ldap-rest 2.11.0, #416).
+ *
  * @module twake-directory-manager/api/groupEntries
  */
 
@@ -17,6 +20,12 @@ import type { EntityDescriptor, Entry } from '../types';
 
 /** Groups asked for in one OR filter. */
 export const GROUP_FILTER_LIMIT = 50;
+
+/**
+ * Identifiers a flat list reads in one `ids=`, the most ldap-rest takes
+ * (2.11.0, linagora/ldap-rest#917).
+ */
+export const IDS_LIMIT = 200;
 
 /**
  * A group's name a raw OR filter can hold. ldap-rest's `match` takes
@@ -37,6 +46,42 @@ const LIST_CONCURRENCY = 5;
 
 /** The entities a DN may belong to: the groups, for a `memberOf`. */
 const isGroup = (entity: EntityDescriptor): boolean => entity.kind === 'group';
+
+/**
+ * The OR filter a group list takes for the groups named, by their main
+ * attribute: the names are those {@link readGroupEntries} lets through.
+ *
+ * @param entity the groups' entity
+ * @param names the groups' names
+ */
+export function orFilter(entity: EntityDescriptor, names: string[]): string {
+  return `(|${names.map(name => `(${entity.mainAttribute}=${name})`).join('')})`;
+}
+
+/**
+ * A flat entity's entries for the names given, those with a DN, in one
+ * `ids=` list (ldap-rest 2.11.0, linagora/ldap-rest#917), the server
+ * escaping each name. A name holding a comma, which `ids` would split in
+ * two, is read alone; one whose read fails is left out.
+ *
+ * @param names the entries' names, at most {@link IDS_LIMIT}
+ * @param list reads the entries an `ids=` names
+ * @param get reads one entry
+ * @returns the entries read
+ */
+async function flatEntries(
+  names: string[],
+  list: (ids: string[]) => Promise<Entry[]>,
+  get: (name: string) => Promise<Entry>
+): Promise<Entry[]> {
+  const ids = names.filter(name => !name.includes(','));
+  const found = ids.length ? await list(ids) : [];
+  for (const name of names.filter(name => name.includes(','))) {
+    const entry = await get(name).catch(() => undefined);
+    if (entry?.dn) found.push(entry);
+  }
+  return found;
+}
 
 /**
  * The entity whose branch holds a DN directly.
@@ -72,7 +117,7 @@ export function entityOfDn(
  * @param size how many names an entity's list takes at once: the groups take
  *   an OR filter of {@link GROUP_FILTER_LIMIT}; a flat entity's list takes no
  *   raw filter (ldap-rest filters it only with `attribute`), so a member of
- *   one is read alone, until ldap-rest#917 lets a flat list take `ids=`
+ *   one is read {@link IDS_LIMIT} at once by `ids=` (see {@link flatEntries})
  * @returns the entries the lists answered
  */
 export async function readGroupEntries(
@@ -86,8 +131,10 @@ export async function readGroupEntries(
   for (const dn of dns) {
     const entity = entityOfDn(entities, dn, accepts);
     const name = rdnValue(dn);
-    // A name is held back from a filter only where it goes into one.
-    if (!entity || (size(entity) > 1 && !FILTER_SAFE_NAME.test(name))) continue;
+    // A name is held back from a filter only where it goes into one: a
+    // group list's; an `ids=` is escaped by the server.
+    if (!entity || (entity.kind === 'group' && !FILTER_SAFE_NAME.test(name)))
+      continue;
     const names = byEntity.get(entity) ?? new Set<string>();
     names.add(name);
     byEntity.set(entity, names);
@@ -115,4 +162,56 @@ function batches<T>(items: T[], size: number): T[][] {
   for (let index = 0; index < items.length; index += size)
     runs.push(items.slice(index, index + size));
   return runs;
+}
+
+/** How {@link readMemberEntries} reads, through the client. */
+export interface MemberReads {
+  /** What the members table shows of an entity's entries, to ask for */
+  attributes(entity: EntityDescriptor): string;
+  /** An entity's list for a query, the entries with a DN */
+  list(
+    entity: EntityDescriptor,
+    query: Record<string, string>
+  ): Promise<Entry[]>;
+  /** One entry */
+  get(entity: EntityDescriptor, name: string): Promise<Entry>;
+}
+
+/**
+ * The entries a group's members name, accounts and groups alike (#416). A
+ * group is read through the OR filter its list takes,
+ * {@link GROUP_FILTER_LIMIT} names a call; an account through
+ * {@link flatEntries}, {@link IDS_LIMIT} names a call by `ids=`. A list
+ * that fails reads none of its names;
+ * five lists or reads are in flight at once.
+ *
+ * @param dns the members' DNs
+ * @param entities entities the console knows
+ * @param reads how to read
+ * @returns the entries read
+ */
+export function readMemberEntries(
+  dns: string[],
+  entities: EntityDescriptor[],
+  reads: MemberReads
+): Promise<Entry[]> {
+  return readGroupEntries(
+    dns,
+    entities,
+    (entity, names) => {
+      const list = (query: Record<string, string>): Promise<Entry[]> =>
+        reads.list(entity, { ...query, attributes: reads.attributes(entity) });
+      return (
+        entity.kind === 'group'
+          ? list({ match: orFilter(entity, names) })
+          : flatEntries(
+              names,
+              ids => list({ ids: ids.join(',') }),
+              name => reads.get(entity, name)
+            )
+      ).catch(() => []);
+    },
+    entity => entity.kind !== 'organization',
+    entity => (entity.kind === 'group' ? GROUP_FILTER_LIMIT : IDS_LIMIT)
+  );
 }

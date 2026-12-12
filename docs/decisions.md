@@ -129,6 +129,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR, #416), 2026-12-12, on the proposal of the feature suggestions of twake-qa; to be confirmed by Xavier Guimard in review.
 - Why: "who receives all-staff?" took copying identifiers and looking each up by hand.
 - Scope: desktop and mobile, the card of a group, ldap-rest's lists of accounts and groups. Opening a card of a large group costs one page's names, as much as 25 to 200 members make; only the export reads all of them.
+- From ldap-rest 2.11.0: the accounts are read through their list by `ids=` (linagora/ldap-rest#917), 200 names a call, the most the server takes, asking only the table's columns: a page is one call per entity, the export one per 200 members not read yet, five calls in flight at once as before. The one GET per account is gone; only a name holding a comma, which `ids=` would split, is still read alone. Decided by: the agent (this PR), 2026-12-12, to be confirmed by Xavier Guimard in review.
 
 ## 2026-12-12, [UX] A selection of accounts or groups moves to another organization in one action
 
@@ -143,6 +144,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR, #418, the form part), 2026-12-12; to be confirmed by Xavier Guimard in review. Two requests rather than one: Xavier Guimard, 2026-12-12, after the server's refusal.
 - Why: the issue proposed two steps, and the server allows no other today; a state set after the creation is what _Change state…_ already does, so its refusals (rights, unknown state) are already worded. Naming the account that exists, rather than a bare failure, stops a retry from creating a second one.
 - Scope: the account creation form, the message after a failed second step, the card opened after it.
+- From ldap-rest 2.11.0: the creation names the state chosen (linagora/ldap-rest#916), the state's DN as the select holds it, Active included, and nothing follows it: one request, no instant when the account is Active, no second step and no message for its failure (the `create.stateFailed` sentence is gone). A state the server refuses is said as any refusal of the creation, and no account exists. The import is unchanged: its Status column stays #411's, on hold. Decided by: the agent (this PR), 2026-12-12, to be confirmed by Xavier Guimard in review.
 
 ## 2026-12-12, [UX] The locked accounts and the passwords expiring soon show on the Overview
 

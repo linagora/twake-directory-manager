@@ -4,8 +4,8 @@
  * nested in the group (#416).
  *
  * The members are DNs, read by `ConsoleApiClient.memberEntries`: a nested
- * group through the group list, 50 names a call, an account with one GET
- * (a flat list takes no raw filter), five reads at once at most. A member the
+ * group through the group list, 50 names a call, an account through its list
+ * by `ids=`, 200 a call, five calls at once at most. A member the
  * server did not answer — one the reader may not read, or whose read
  * failed — keeps its identifier alone.
  *

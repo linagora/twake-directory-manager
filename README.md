@@ -154,9 +154,7 @@ the × to take it out. _Export members_ downloads them as
 `<group>-members.csv`; a delegated group's reader gets, in both, the members
 the server lists for them. The card reads the page shown, _Export members_ the
 rest, so no setting is needed: groups through their list, 50 names a call,
-accounts one read at a time, five at once, until
-[ldap-rest#917](https://github.com/linagora/ldap-rest/issues/917) lets their
-list take a batch.
+accounts through theirs by `ids=`, 200 a call, five calls at once.
 
 ### Exporting a list
 
@@ -419,11 +417,9 @@ replacing `DM_LDAP_FLAT_SCHEMA` keeps them in its list. The delivery modes
 
 The New user form offers the account's state (_Status_, Active by default)
 where the user schema's status attribute (role `accountStatus`) declares
-`states`. ldap-rest does not accept a state in the creation (the attribute
-is computed; [linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)
-asks for it), so the console creates the account, then sets the state as
-_Change state…_ does when it is not Active: for an instant between the two
-requests the account is Active. Without `states` the field is absent.
+`states`; the creation names the state chosen, in one request
+([linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)).
+Without `states` the field is absent.
 
 An account's card lists its groups from `memberOf` when the directory
 maintains it — OpenLDAP's `memberof` overlay, set for `groupOfNames` and

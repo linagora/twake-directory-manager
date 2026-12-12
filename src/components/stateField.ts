@@ -1,9 +1,9 @@
 /**
  * The state an account is created in (#418), offered by the creation form
- * where its entity declares a status attribute with states. The form writes
- * the status in the creation itself, as Change state writes it later (the
- * state's DN, replacing the attribute's value): one request, and no moment
- * when the account is Active before it is disabled.
+ * where its entity declares a status attribute with states. The creation
+ * names it, as Change state writes it later (the state's DN; ldap-rest
+ * 2.11.0, linagora/ldap-rest#916): one request, and no moment when the
+ * account is Active before it is disabled.
  *
  * @module twake-directory-manager/components/stateField
  */
@@ -135,47 +135,4 @@ export function bindHelp(
   select.addEventListener('change', () => {
     line.textContent = helpOf(states, select.value, shown.translator) ?? '';
   });
-}
-
-/**
- * Take the state chosen out of the values of a creation. ldap-rest refuses a
- * status in the creation (the attribute is computed: it answers 400, linagora/
- * ldap-rest#916 asks that a declared state be accepted), so the account is
- * created without it and put in the state afterwards, as Change state does.
- * Active is the server's default: nothing is to be done for it.
- *
- * @param entity the entity created
- * @param values what the form holds
- * @returns the values to create with, and the state to set once created
- */
-export function withoutState(
-  entity: EntityDescriptor,
-  values: Record<string, string | string[]>
-): { values: Record<string, string | string[]>; state?: string } {
-  const name = entity.accountStatus;
-  const states = name ? entity.schema.attributes[name]?.states : undefined;
-  if (!name || !states || !(name in values)) return { values };
-  const { [name]: chosen, ...rest } = values;
-  const state = Object.keys(states).find(key => states[key] === chosen);
-  // What the server stores when none is named: the attribute's default,
-  // Active where it declares none.
-  const stored = entity.schema.attributes[name]?.default ?? states.enabled;
-  return { values: rest, state: chosen === stored ? undefined : state };
-}
-
-/**
- * A state's name as Change state says it, for a message.
- *
- * @param entity the entity created
- * @param state the state's key
- * @param shown the translator and the entities
- */
-export function stateName(
-  entity: EntityDescriptor,
-  state: string,
-  shown: Shown
-): string {
-  const name = entity.accountStatus;
-  const dn = name ? entity.schema.attributes[name]?.states?.[state] : undefined;
-  return nameOf(shown, state, dn ?? '');
 }

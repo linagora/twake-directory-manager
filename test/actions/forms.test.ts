@@ -38,6 +38,8 @@ const top = 'ou=organization,dc=example,dc=com';
 const sales = `ou=Sales,${top}`;
 const disabled =
   'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com';
+const active =
+  'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com';
 const france = `ou=France,${sales}`;
 const engineering = `ou=Engineering,${top}`;
 const backend = `ou=Backend,${engineering}`;
@@ -206,6 +208,8 @@ describe('actions/forms', () => {
             displayName: 'Hélène Lefèvre',
             mail: 'helene@example.com',
             userPassword: 'Typed-1!',
+            // Active, held from the start, named as any state chosen
+            twakeAccountStatus: active,
           }) +
           ')',
       ]);
@@ -230,41 +234,36 @@ describe('actions/forms', () => {
       select.dispatchEvent(new Event('change', { bubbles: true }));
     };
 
-    it('should create the account, then put it in the state chosen, as Change state does (#418)', async () => {
+    it('should create the account in the state chosen, in one request (#418)', async () => {
       const { root, server, calls } = await newUser();
       chooseState(root, disabled);
-      server.post('/api/v1/ldap/users').reply(200, { uid: 'helene' });
-      server
-        .post('/api/v1/ldap/users/helene/status', { state: 'disabled' })
-        .reply(200, { success: true, state: 'disabled' });
+      let sent: Record<string, unknown> | undefined;
+      server.post('/api/v1/ldap/users').reply((_uri, body) => {
+        sent = body as Record<string, unknown>;
+        return [200, { uid: 'helene' }];
+      });
       save(root);
       await until(() => window.location.hash === '#/users/helene');
-      // The server refuses a status in the creation: it is not in the body.
-      expect(callsOf(calls, 'create')[0]).to.not.include('twakeAccountStatus');
-      expect(calls).to.include('setStatus(users, helene, disabled)');
+      // ldap-rest 2.11.0 takes a declared state in the creation
+      // (linagora/ldap-rest#916): no state call follows it.
+      expect(sent?.twakeAccountStatus).to.equal(disabled);
+      expect(callsOf(calls, 'setStatus')).to.deep.equal([]);
       expect(toast(root)).to.equal('Hélène Lefèvre created');
     });
 
-    it('should set no state for Active, the server’s own', async () => {
+    it('should say a state the server refuses as a refusal of the creation', async () => {
       const { root, server, calls } = await newUser();
-      server.post('/api/v1/ldap/users').reply(200, { uid: 'helene' });
-      save(root);
-      await until(() => window.location.hash === '#/users/helene');
-      expect(callsOf(calls, 'setStatus')).to.deep.equal([]);
-    });
-
-    it('should say the account exists when its state could not be set, and open its card', async () => {
-      const { root, server } = await newUser();
       chooseState(root, disabled);
-      server.post('/api/v1/ldap/users').reply(200, { uid: 'helene' });
-      server.post('/api/v1/ldap/users/helene/status').reply(500, {});
+      server.post('/api/v1/ldap/users').reply(400, {
+        error:
+          'Attribute "twakeAccountStatus" takes at creation one of the states the schema declares (enabled, disabled), not "x"',
+      });
       save(root);
-      await until(() => window.location.hash === '#/users/helene');
-      expect(refused(root)).to.be.true;
-      expect(toast(root)).to.include(
-        'Hélène Lefèvre was created, but not set to Disabled'
-      );
-      expect(toast(root)).to.include('Open Change state');
+      await until(() => refused(root));
+      // No account exists: the form stays open, and nothing else is asked.
+      expect(panelOf(root).panel.hidden).to.be.false;
+      expect(callsOf(calls, 'setStatus')).to.deep.equal([]);
+      expect(window.location.hash).to.not.equal('#/users/helene');
     });
 
     it('should name a group created by its identifier, the server answering none', async () => {

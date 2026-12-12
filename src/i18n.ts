@@ -625,8 +625,6 @@ const en: Catalogue = {
   'save.done': 'Saved',
   'create.done': 'Created',
   'create.doneNamed': '{name} created',
-  'create.stateFailed':
-    '{name} was created, but not set to {state}: {reason} Open Change state… on its card to try again.',
 
   'refusal.unique': '{field} “{value}” is already used by another entry.',
   'refusal.uniqueTrashed':
@@ -1378,8 +1376,6 @@ const fr: Catalogue = {
   'save.done': 'Enregistré',
   'create.done': 'Créé',
   'create.doneNamed': '{name} est maintenant dans l’annuaire',
-  'create.stateFailed':
-    '{name} a été créé, mais n’a pas été mis dans l’état {state} : {reason} Utilisez Changer l’état… sur sa fiche pour réessayer.',
 
   'refusal.unique': '{field} « {value} » : déjà utilisé par une autre entrée.',
   'refusal.uniqueTrashed':
@@ -2033,8 +2029,6 @@ const mn: Catalogue = {
   'save.done': 'Хадгалагдлаа',
   'create.done': 'Үүсгэгдлээ',
   'create.doneNamed': '{name} үүсгэгдлээ',
-  'create.stateFailed':
-    '{name} үүсгэгдсэн ч {state} төлөвт оруулж чадсангүй: {reason} Дахин оролдохын тулд картан дээрх «Төлөв өөрчлөх…» товчийг ашиглана уу.',
 
   'refusal.unique': '{field} «{value}» өөр бичлэгт ашиглагдаж байна.',
   'refusal.uniqueTrashed':
