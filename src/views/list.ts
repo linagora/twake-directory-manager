@@ -188,8 +188,10 @@ export class ListsView {
 
   /**
    * What a list of accounts may give its selection at once: Add to a
-   * group… and Change state…, one action where it took a visit to each
-   * card — forty after an import of forty.
+   * group…, Change state… and Move to…, one action where it took a visit to
+   * each card — forty after an import of forty. A list of groups gets
+   * Move to… (#417): a team moving under another department takes its
+   * groups along.
    *
    * @param entity the entity listed
    * @returns the actions, none for another entity or a caller who writes
@@ -200,16 +202,25 @@ export class ListsView {
     run(selected: [string, Entry][]): Promise<boolean>;
   }[] {
     const { ctx } = this;
-    if (
-      !ctx.rights().canWrite() ||
-      attachedEntity(ctx.entities(), 'people')?.key !== entity.key
-    )
-      return [];
+    const people = attachedEntity(ctx.entities(), 'people')?.key === entity.key;
+    const groups = attachedEntity(ctx.entities(), 'groups')?.key === entity.key;
+    if (!ctx.rights().canWrite() || (!people && !groups)) return [];
     const t = ctx.t;
     const actions: {
       label: string;
       run(selected: [string, Entry][]): Promise<boolean>;
     }[] = [];
+    // Added last, after the accounts' own: their places stay as they were.
+    const move = ctx.rights().movesSelection(entity)
+      ? [
+          {
+            label: t('bulk.moveTo'),
+            run: (selected: [string, Entry][]): Promise<boolean> =>
+              ctx.moveSelection(entity, selected),
+          },
+        ]
+      : [];
+    if (!people) return move;
     if (ctx.api.groupSearch(ctx.entities()))
       actions.push({
         label: t('bulk.addToGroups'),
@@ -221,7 +232,7 @@ export class ListsView {
         label: t('bulk.changeState'),
         run: selected => ctx.changeSelectionState(entity, selected),
       });
-    return actions;
+    return [...actions, ...move];
   }
 
   /**

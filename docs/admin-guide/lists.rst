@@ -89,6 +89,14 @@ appears:
    and the selection cleared, unless every account or group was refused: the
    selection then stays, to try again.
 
+:guilabel:`Move to…` (accounts and groups lists)
+   Moves the selected entries into one of the organizations you administer,
+   one after the other, the panel counting them; those the server refuses
+   are then listed by identifier with the reason (see
+   :ref:`moving-accounts`). Selected entries you do not administer are left
+   out, as above, and so are those waiting in transit, which are claimed,
+   even by a global administrator.
+
 :guilabel:`Delete selection`
    Offered only with the delete right. The confirmation lists the first five
    entries and how many more; once confirmed, the entries are deleted one by

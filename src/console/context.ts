@@ -353,6 +353,16 @@ export interface ConsoleContext {
     selected: [string, Entry][]
   ): Promise<boolean>;
   /**
+   * Move to…, on a list's selection of accounts or groups (see
+   * `MoveActions.moveMany`, #417)
+   *
+   * @returns whether any entry moved, once its panel is closed
+   */
+  moveSelection(
+    entity: EntityDescriptor,
+    selected: [string, Entry][]
+  ): Promise<boolean>;
+  /**
    * What the button and the panel creating an entry of an entity read, as
    * the Overview and the list name them
    */

@@ -137,9 +137,39 @@ Open the account’s card, click :guilabel:`Edit`, change the fields, then
 .. tip::
 
    **Moving an account to another department.** Between two organizations of
-   one’s scope, change its :guilabel:`Department` field. Towards an
+   one’s scope, change its :guilabel:`Department` field, or see
+   :ref:`moving-accounts` for several accounts at once. Towards an
    organization one does not manage, go through the transit organization (see
    :doc:`transit`).
+
+.. _moving-accounts:
+
+Moving several accounts to another organization
+-----------------------------------------------
+
+When a team moves under another department, its accounts move together:
+
+#. In the users list, select the accounts (see :doc:`lists`).
+#. Click :guilabel:`Move to…` in the action bar.
+#. Under :guilabel:`Into the organization`, choose where they go: the
+   organizations you administer are offered, as for :guilabel:`Claim…`
+   (over a very large tree, type a few characters of the organization’s
+   name or path and choose it).
+#. Click :guilabel:`Move N entries`.
+
+The accounts move one after the other, the panel counting them. A message
+says how many moved, :guilabel:`2 entries moved to Human Resources`, and the
+list is read again, each account with its new :guilabel:`Department path`.
+The accounts the server refused are listed by identifier, with the reason.
+
+Selected accounts you do not administer are left out, and so are those
+waiting in transit, even for a global administrator: they are claimed (see
+:doc:`transit`), which offers the organization they are handed over to and
+shows the note left with them. The panel says how many were left out. The move changes the account's
+:guilabel:`Department` as the form does: its groups, its position and its
+roles stay as they are. Towards an organization you do not manage, hand the
+accounts over instead (see :doc:`transit`). A helpdesk or a reader is not
+offered :guilabel:`Move to…`.
 
 Changing an account’s status
 ----------------------------

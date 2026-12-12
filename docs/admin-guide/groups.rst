@@ -109,6 +109,25 @@ Members can also be changed in the whole form:
 
 A deleted account is removed from the groups it belonged to.
 
+Moving groups to another organization
+--------------------------------------
+
+A group's :guilabel:`Department` is changed in its form, one group at a
+time. To move several groups together, with the team they belong to:
+
+#. In the groups list, select the groups (see :doc:`lists`).
+#. Click :guilabel:`Move to…` in the action bar.
+#. Under :guilabel:`Into the organization`, choose one of the organizations
+   you administer.
+#. Click :guilabel:`Move N entries`.
+
+The groups move one after the other; a message says how many moved, the list
+is read again with their new :guilabel:`Department path`, and those the
+server refused are listed by name, with the reason. Their members are not
+affected. Selected groups you do not administer, or waiting in transit (they
+are claimed), are left out, and the panel says how many. Towards an organization you do not manage, hand the group
+over instead (see :doc:`transit`).
+
 Deleting a group
 ----------------
 

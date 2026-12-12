@@ -13,6 +13,7 @@ import {
   type GroupChoice,
 } from '../components/GroupPicker';
 import type { ConsoleContext } from '../console/context';
+import { moveTargets, type MoveTargets } from '../console/targets';
 import {
   comparableDn,
   dnPath,
@@ -22,19 +23,7 @@ import {
 } from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
-import type {
-  Confirmation,
-  EntityDescriptor,
-  Entry,
-  OrganizationNode,
-} from '../types';
-
-/**
- * Organizations a claim lists into a select when the server can search the
- * tree: past them a select is too long to read, and the walk, one request
- * an organization, kept the panel waiting before it opened.
- */
-const LISTED_WHEN_SEARCHABLE = 50;
+import type { Confirmation, EntityDescriptor, Entry } from '../types';
 
 /**
  * The last segment of an organization path: the organization's own name,
@@ -67,14 +56,8 @@ export class TransitActions {
   /**
    * Claim an entry in transit into one of the caller's organizations. Only
    * those are offered: the server asks for write on the destination and
-   * nothing else, so any other choice would be refused.
-   *
-   * A tree small enough to walk is offered whole, in a select. A wider one
-   * is searched as the operator types, when the server can: the walk stops
-   * after a few hundred organizations, and a parent of a thousand left most
-   * of its children out of the select, the one the entry was meant for
-   * among them. A server that cannot search keeps the select of those
-   * walked.
+   * nothing else, so any other choice would be refused. A small tree is
+   * offered in a select, a wide one searched (see {@link moveTargets}).
    *
    * An entry handed over to an organization the caller writes is offered
    * there first (#421): the server lets only its administrators claim it,
@@ -93,35 +76,19 @@ export class TransitActions {
   ): Promise<void> {
     const { ctx } = this;
     const t = ctx.t;
-    const rights = ctx.rights();
-    if (!rights.transit) return;
-    const transit = comparableDn(rights.transit);
-    const roots = rights.claimRoots();
-    const searches = ctx.api.searchesOrganizations;
-    let targets: { dn: string; label: string }[];
-    let partial: boolean;
+    if (!ctx.rights().transit) return;
+    let found: MoveTargets;
     try {
-      // Walked only to know whether the tree is small, when it can be
-      // searched: the walk asks once per organization.
-      // Stopped as soon as the tree is known to be wider than the bound: a
-      // parent of a thousand, read first, needs no 49 more reads to say so.
-      const walk = await ctx.api.organizationWalk(
-        roots,
-        searches ? LISTED_WHEN_SEARCHABLE : undefined,
-        searches
-      );
-      targets = walk.organizations.filter(
-        target => comparableDn(target.dn) !== transit
-      );
-      partial = walk.partial;
+      found = await moveTargets(ctx);
     } catch (err) {
       ctx.toast((err as Error).message, true);
       return;
     }
-    if (partial && searches) {
-      this.claimSearched(entity, id, name, roots, transit, addressee);
+    if ('search' in found) {
+      this.claimSearched(entity, id, name, found.search, addressee);
       return;
     }
+    const targets = found.listed;
 
     const separator = ctx.api.organizationPathSeparator;
     const first =
@@ -209,8 +176,8 @@ export class TransitActions {
    * @param entity the entry's entity
    * @param id the entry's identifier
    * @param name the entry as a colleague names it
-   * @param roots the branches the caller writes
-   * @param transit the transit branch, as DNs are compared
+   * @param search the organizations the caller writes, searched (see
+   *   {@link moveTargets})
    * @param addressee the organization the entry is handed over to, chosen
    *   first when the caller writes it
    */
@@ -218,8 +185,7 @@ export class TransitActions {
     entity: EntityDescriptor,
     id: string,
     name: string,
-    roots: OrganizationNode[],
-    transit: string,
+    search: (query: string) => Promise<GroupAnswer>,
     addressee?: string
   ): void {
     const { ctx } = this;
@@ -231,21 +197,6 @@ export class TransitActions {
       addressee && path && ctx.rights().writesWithin(addressee)
         ? [{ dn: addressee, name: path, label: path }]
         : [];
-    const language = ctx.translator().language;
-    // The transit branch is no choice: searched, its matches were dropped.
-    // Left out first, so that a branch the caller writes under it is not
-    // taken as held by its answer.
-    const writable = roots.filter(root => comparableDn(root.dn) !== transit);
-    // A branch under another the caller writes is in that one's answer, a
-    // subtree search holding its base: it is not searched a second time.
-    const searched = writable.filter(
-      (root, index) =>
-        !writable.some(
-          (other, before) =>
-            withinDn(root.dn, other.dn) &&
-            (comparableDn(other.dn) !== comparableDn(root.dn) || before < index)
-        )
-    );
     const picker = new GroupPicker({
       report: ctx.report,
       announce: ctx.announce,
@@ -256,54 +207,7 @@ export class TransitActions {
         field: t('transit.target'),
         hint: t('transit.search', { count: SEARCH_MINIMUM }),
       },
-      search: async (query: string): Promise<GroupAnswer> => {
-        // A branch whose search failed hides nothing the others found: they
-        // are offered, and the note says some are missing. Only when every
-        // branch failed is the search a failure.
-        const settled = await Promise.allSettled(
-          searched.map(root => ctx.api.organizationSearchRead(query, root.dn))
-        );
-        const answers = settled.flatMap(result =>
-          result.status === 'fulfilled' ? [result.value] : []
-        );
-        const failed = settled.find(
-          (result): result is PromiseRejectedResult =>
-            result.status === 'rejected'
-        );
-        if (failed && answers.length === 0) throw failed.reason;
-        // An organization two answers hold is offered once; the transit
-        // branch, which the server finds among the others, is no choice.
-        const seen = new Set<string>([transit]);
-        const choices = answers
-          .flatMap(answer => answer.organizations)
-          .filter(found => {
-            const key = comparableDn(found.dn);
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          })
-          .sort((a, b) =>
-            a.label.localeCompare(b.label, language, {
-              sensitivity: 'base',
-              numeric: true,
-            })
-          )
-          .map(found => ({
-            dn: found.dn,
-            name: found.label,
-            label: found.label,
-          }));
-        // The server answers the first matches it found: the one looked for
-        // may be among those it left out, which a longer text reaches. It
-        // may as well be in a branch that could not be searched.
-        const notes = [
-          failed ? t('transit.searchFailedBranches') : '',
-          answers.some(answer => answer.truncated)
-            ? t('transit.searchTruncated')
-            : '',
-        ].filter(Boolean);
-        return notes.length ? { choices, note: notes.join('. ') } : { choices };
-      },
+      search,
       // Where the entry goes, by the organization's own name, as the select
       // says it; the token above shows the whole path.
       confirm: (chosen: GroupChoice[]): string =>

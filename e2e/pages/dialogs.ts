@@ -106,6 +106,64 @@ export class ClaimDialog {
 }
 
 /**
+ * Move to…, in the side panel, on a list's selection (#417): the organization to move the
+ * entries into, as Claim… offers it — a select over a small tree, a search over a wider one —
+ * and the progress while they move.
+ */
+export class MoveDialog {
+  readonly page: Page;
+  readonly dialog: Locator;
+  readonly title: Locator;
+  /** The select of the organizations, over a small tree */
+  readonly target: Locator;
+  /** The search over the organizations, over a tree too wide to walk */
+  readonly search: Locator;
+  /** Who was left out of the selection, when some were */
+  readonly leftOut: Locator;
+  /** Those refused, each with why, once the moves are done */
+  readonly refused: Locator;
+  readonly confirmButton: Locator;
+  readonly cancelButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.dialog = page.getByRole('dialog');
+    this.title = this.dialog.getByRole('heading', { level: 2 });
+    this.target = this.dialog.locator('#dc-move-target');
+    this.search = this.dialog.getByRole('combobox');
+    this.leftOut = this.dialog.locator('p.dc-hint').first();
+    this.refused = this.dialog.locator('.dc-confirm-items li');
+    this.confirmButton = this.dialog.locator('button[type=submit]');
+    this.cancelButton = this.dialog.locator('[data-cancel]');
+  }
+
+  async expectOpen(title: string): Promise<void> {
+    await expect(this.title).toHaveText(title);
+    await expect(this.target.or(this.search)).toBeVisible();
+    await scanHere(this.page);
+  }
+
+  /** The organizations offered, by their path */
+  targets(): Locator {
+    return this.target.locator('option');
+  }
+
+  /** Choose the organization by its path, then move */
+  async moveInto(path: string): Promise<void> {
+    await expect(this.target.or(this.search)).toBeVisible();
+    if (await this.target.isVisible()) {
+      await this.target.selectOption({ label: path });
+    } else {
+      await this.search.fill(path);
+      await this.dialog
+        .getByRole('option', { name: path, exact: true })
+        .click();
+    }
+    await this.confirmButton.click();
+  }
+}
+
+/**
  * The confirmation of what cannot be taken back (a deletion, a hand-over), a centred alert
  * dialog: the question as its heading, what goes with it, Cancel and a button naming the action.
  * Located by the console's `data-*` hooks, whose names do not change with the language.

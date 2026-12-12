@@ -639,6 +639,46 @@ export class Rights {
   }
 
   /**
+   * Whether a list of this entity offers Move to… (#417): its entries are
+   * attached to an organization, which a move changes, and the caller writes
+   * somewhere to move them into. A helpdesk or a reader writes nowhere, and
+   * gets none.
+   *
+   * @param entity the entity listed
+   */
+  movesSelection(entity: EntityDescriptor): boolean {
+    return (
+      entity.kind !== 'organization' &&
+      !!entity.organizationLink &&
+      this.canWrite()
+    );
+  }
+
+  /**
+   * Whether the caller may move this entry to another organization (#417).
+   * ldap-rest judges a move as the change of the entry's organization link
+   * that editing its Department field makes: write on the organization it
+   * leaves, here, and on the one it goes to, which Move to… only offers
+   * among those the caller writes.
+   *
+   * An entry waiting in transit is nobody's to move, the global
+   * administrator's included: it arrives through Claim…, which offers first
+   * the organization it is handed over to and shows the note left with it
+   * (#421), and a move would take it past both.
+   *
+   * @param entity entity the entry belongs to
+   * @param entry the entry, as listed
+   */
+  moves(entity: EntityDescriptor, entry: Entry): boolean {
+    return (
+      this.movesSelection(entity) &&
+      !!entry.dn &&
+      !this.transitOf(entity, entry).inTransit &&
+      this.writes(entity, entry)
+    );
+  }
+
+  /**
    * Whether the caller is the helpdesk of an account (#424), as the server
    * judges it: the narrowest branch holding it grants no write, and the
    * caller is helpdesk of a branch holding it, that one or an enclosing one
