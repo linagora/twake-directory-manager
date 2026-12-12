@@ -1047,6 +1047,71 @@
   box-shadow: var(--dc-focus);
 }
 
+/* The filters of a list (#409), under its search. */
+.dc-list-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: -4px 0 16px;
+}
+
+.dc-filter,
+.dc-filter-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dc-muted);
+}
+
+.dc-filter .dc-input {
+  width: auto;
+  max-width: 260px;
+}
+
+/* A heading that sorts its column, looking like the heading it was. */
+.dc-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dc-sort:hover,
+th[aria-sort] .dc-sort {
+  color: var(--dc-ink);
+}
+
+.dc-sort:focus-visible {
+  outline: none;
+  box-shadow: var(--dc-focus);
+  border-radius: 4px;
+}
+
+/* The arrow is no text of the heading, nor of its name (the empty
+   alternative): aria-sort says the order. */
+th[aria-sort] .dc-sort::after {
+  font-size: 10px;
+}
+
+th[aria-sort='ascending'] .dc-sort::after {
+  content: '▲';
+  content: '▲' / '';
+}
+
+th[aria-sort='descending'] .dc-sort::after {
+  content: '▼';
+  content: '▼' / '';
+}
+
 .dc-list-notice {
   margin: 0 0 12px;
   padding: 10px 14px;

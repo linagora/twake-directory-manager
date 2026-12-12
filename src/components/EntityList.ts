@@ -50,6 +50,14 @@ import type { Announce } from '../ui/announce';
 import { bindMenu } from '../ui/menu';
 import { searchBox } from '../ui/search';
 import { dataTable } from '../ui/table';
+import {
+  filterAttributes,
+  filterBarMarkup,
+  filterChoices,
+  kept,
+  organizationChoices,
+} from './listFilters';
+import { nextSort, sortKey, sortRows, type ListSort } from './listSort';
 
 // Kept importable from here, where it was first defined.
 export { csvCell };
@@ -148,8 +156,8 @@ export interface ImportedView {
 
 /**
  * Where the reader left a list: what they searched, in which field, whether
- * they asked for the whole branch, the page they were on, and the entries
- * they ticked.
+ * they asked for the whole branch, the page they were on, the entries they
+ * ticked, and how they sorted and filtered the rows (#409).
  */
 export interface ListView {
   search?: string;
@@ -162,9 +170,16 @@ export interface ListView {
   imported?: ImportedView;
   /**
    * The department path the list is cut to, itself and what lies under it:
-   * a search of the path matches a substring, and "Sales" found Presales
+   * a search of the path matches a substring, and "Sales" found Presales.
+   * The organization filter
    */
   under?: string;
+  /** Whether the cut keeps what lies under the department; it does unless false */
+  subOrganizations?: boolean;
+  /** The column the rows are sorted by, kept from one search to the next */
+  sort?: ListSort;
+  /** The value chosen in each filter, by attribute */
+  filters?: Record<string, string>;
 }
 
 export interface ListOptions {
@@ -252,6 +267,9 @@ const KEPT_FOCUS = [
   '[data-delete-selected]',
   '[data-list-all]',
   '[data-leave-imported]',
+  '[data-filter-organization]',
+  '[data-filter-subtree]',
+  '[data-clear-filters]',
   '.dc-empty',
   '.dc-count',
 ];
@@ -272,6 +290,9 @@ export class EntityList {
   private readonly options: ListOptions;
   private readonly columns: string[];
   private root: HTMLElement | null = null;
+  /** The entries read, before the filters */
+  private received: [string, Entry][] = [];
+  /** The entries shown, filtered and sorted, all pages */
   private entries: [string, Entry][] = [];
   private selected = new Set<string>();
   /** A bulk action open: another is not started over it */
@@ -291,6 +312,12 @@ export class EntityList {
   private imported: ImportedView | undefined;
   /** See {@link ListView.under} */
   private under: string | undefined;
+  /** See {@link ListView.subOrganizations} */
+  private subOrganizations: boolean;
+  /** See {@link ListView.sort}; by identifier when none */
+  private sort: ListSort | undefined;
+  /** See {@link ListView.filters} */
+  private filters: Record<string, string>;
   /** The page the search was on, while the import's entries are shown */
   private searchPage = 0;
   /** The entries of the import read since this list was drawn */
@@ -321,6 +348,9 @@ export class EntityList {
     this.listEverything = options.view?.listEverything ?? false;
     this.page = options.view?.page ?? 0;
     this.under = options.view?.under;
+    this.subOrganizations = options.view?.subOrganizations ?? true;
+    this.sort = options.view?.sort;
+    this.filters = { ...options.view?.filters };
     this.imported = options.view?.imported;
     if (this.imported) {
       this.searchPage = this.page;
@@ -417,19 +447,70 @@ export class EntityList {
     this.root = container;
     this.draw();
     // A search left typed is run again, and the page it was left on kept.
-    if (
-      (this.imported ||
-        this.listable() ||
-        this.under !== undefined ||
-        this.query.length >= SEARCH_MINIMUM) &&
-      !this.loaded
-    )
+    if ((this.imported || this.reads()) && !this.loaded)
       await this.reload(true, true);
   }
 
   /** Whether the branch may be shown without a search. */
   private listable(): boolean {
     return this.options.listable || this.listEverything;
+  }
+
+  /** Whether there is anything to read: else the list asks for a search. */
+  private reads(): boolean {
+    return (
+      this.listable() ||
+      this.searchesCut() ||
+      this.query.length >= SEARCH_MINIMUM
+    );
+  }
+
+  /**
+   * Whether the search is the path of the department the list is cut to,
+   * as an organization's card opens it: searched whatever its length ("IT").
+   * Any other search shorter than `SEARCH_MINIMUM` is not sent, the
+   * organization filtered by or not.
+   */
+  private searchesCut(): boolean {
+    return (
+      this.under !== undefined &&
+      this.searchAttribute === this.options.entity.organizationPath &&
+      this.query.length > 0
+    );
+  }
+
+  /** Whether a filter leaves rows out: the department's cut is one. */
+  private filtering(): boolean {
+    return (
+      !this.imported &&
+      (this.under !== undefined || Object.keys(this.filters).length > 0)
+    );
+  }
+
+  /** Filter and sort the entries read into those shown. */
+  private arrange(): void {
+    const { entity, translator, pathSeparator } = this.options;
+    const filter = {
+      values: this.filters,
+      under: this.under,
+      subOrganizations: this.subOrganizations,
+      path: entity.organizationPath,
+      separator: pathSeparator ?? ' / ',
+    };
+    this.entries = sortRows(
+      this.received.filter(([, entry]) => kept(entry, filter)),
+      this.sort,
+      this.columns[0],
+      (entry, column) => {
+        const value = entryValue(entry, column);
+        return sortKey(
+          entity.schema.attributes[column],
+          String((Array.isArray(value) ? value[0] : value) ?? ''),
+          this.shownText(entry, column)
+        );
+      },
+      translator.language
+    );
   }
 
   /**
@@ -444,11 +525,8 @@ export class EntityList {
     const generation = ++this.generation;
     if (this.imported)
       return this.reloadImported(generation, keepPage, keepSelection);
-    if (
-      !this.listable() &&
-      this.under === undefined &&
-      this.query.length < SEARCH_MINIMUM
-    ) {
+    if (!this.reads()) {
+      this.received = [];
       this.entries = [];
       this.truncated = false;
       this.loaded = false;
@@ -463,15 +541,12 @@ export class EntityList {
         await this.options.load(
           this.query,
           this.searchScope,
-          this.under !== undefined
+          this.searchesCut()
         )
       );
       if (generation !== this.generation) return;
-      this.entries = Object.entries(list.entries)
-        .filter(([, entry]) => this.holds(entry))
-        .sort(([a], [b]) =>
-          a.localeCompare(b, undefined, { sensitivity: 'base' })
-        );
+      this.received = Object.entries(list.entries);
+      this.arrange();
       this.truncated = list.truncated;
       this.loaded = true;
       const last = Math.max(
@@ -484,6 +559,7 @@ export class EntityList {
     } catch (err) {
       if (generation !== this.generation) return;
       this.error = listFailure(err, this.options.translator);
+      this.received = [];
       this.entries = [];
       this.truncated = false;
     } finally {
@@ -503,33 +579,71 @@ export class EntityList {
    * each keystroke: a load follows the debounce.
    */
   private announceLoaded(): void {
-    const { translator, announce } = this.options;
+    const { announce } = this.options;
     if (!announce) return;
     if (this.error) {
       announce(this.error);
       return;
     }
     if (this.entries.length === 0) {
-      announce(
-        this.under !== undefined && this.truncated
-          ? translator.t('list.cutTruncated', { path: this.under })
-          : translator.t(this.query ? 'list.noMatch' : 'list.empty')
-      );
+      announce(this.emptyMessage());
       return;
     }
     const total = this.entries.length;
     const from = this.page * this.pageSize;
+    const count = this.countText(from, Math.min(from + this.pageSize, total));
+    announce(this.truncated ? `${this.truncatedText()} ${count}` : count);
+  }
+
+  /**
+   * What the count says: the range shown, and what the filters left it
+   * from when they left rows out.
+   *
+   * @param from the index of the first row shown
+   * @param to the index after the last
+   */
+  private countText(from: number, to: number): string {
+    const { translator } = this.options;
     const count = translator.t('list.count', {
       from: from + 1,
-      to: Math.min(from + this.pageSize, total),
-      total,
+      to,
+      total: this.entries.length,
     });
-    // Cut to a department, a search finds no more of it: said as shown.
-    const truncated =
-      this.under !== undefined
-        ? translator.t('list.cutTruncated', { path: this.under })
-        : translator.t('list.truncated', { count: total });
-    announce(this.truncated ? `${truncated} ${count}` : count);
+    return this.entries.length < this.received.length
+      ? `${count} ${translator.t('list.filteredFrom', {
+          count: this.received.length,
+        })}`
+      : count;
+  }
+
+  /**
+   * What is said of an answer the server cut: what was received, not what
+   * was asked (a server may cap lower than the console asked), and that
+   * the sort and the filters apply to it alone. Cut to a department, a
+   * search finds no more of it, and that is said instead.
+   */
+  private truncatedText(): string {
+    const { translator } = this.options;
+    const count = this.received.length;
+    const applies = translator.t('list.truncatedApplies', { count });
+    if (this.under !== undefined)
+      return `${translator.t('list.cutTruncated', { path: this.under })} ${applies}`;
+    // Filtered, fewer than the entries read are shown: that is said alone.
+    return this.entries.length < count
+      ? applies
+      : `${translator.t('list.truncated', { count })} ${applies}`;
+  }
+
+  /** What an empty list says, as shown and to a screen reader. */
+  private emptyMessage(): string {
+    const { translator } = this.options;
+    // Nobody of the department in what the server kept is no proof that
+    // nobody is in it.
+    if (this.under !== undefined && this.truncated)
+      return translator.t('list.cutTruncated', { path: this.under });
+    if (this.filtering() && this.received.length)
+      return translator.t('list.noFilterMatch');
+    return translator.t(this.query ? 'list.noMatch' : 'list.empty');
   }
 
   /** Said to a screen reader when the selection changes. */
@@ -540,22 +654,6 @@ export class EntityList {
         ? translator.t('list.selected', { count: this.selected.size })
         : translator.t('list.selectionCleared')
     );
-  }
-
-  /**
-   * Whether an entry lies in the department the list is cut to, if any,
-   * without regard to case, as the directory compares a path.
-   */
-  private holds(entry: Entry): boolean {
-    const path = this.options.entity.organizationPath;
-    if (this.under === undefined || !path) return true;
-    const value = entryValue(entry, path);
-    const stored = String(
-      (Array.isArray(value) ? value[0] : value) ?? ''
-    ).toLowerCase();
-    const under = this.under.toLowerCase();
-    const separator = this.options.pathSeparator ?? ' / ';
-    return stored === under || stored.startsWith(`${under}${separator}`);
   }
 
   /**
@@ -688,6 +786,7 @@ export class EntityList {
   private async leaveImported(): Promise<void> {
     this.imported = undefined;
     if (this.options.view) delete this.options.view.imported;
+    this.received = [];
     this.entries = [];
     this.loaded = false;
     this.page = this.searchPage;
@@ -754,6 +853,7 @@ export class EntityList {
             }
           </div>
         </div>
+        ${this.imported ? '' : this.filtersMarkup()}
         ${this.bodyMarkup(slice)}
         ${this.footerMarkup(total, from, slice.length)}
       </div>`
@@ -801,6 +901,46 @@ export class EntityList {
     });
   }
 
+  /** The bar of filters, of the attributes the entity has (#409). */
+  private filtersMarkup(): SafeHtml {
+    const { entity, translator, pathSeparator } = this.options;
+    const { attributes } = entity.schema;
+    const link = entity.organizationLink ?? entity.organizationPath;
+    return filterBarMarkup({
+      translator,
+      selects: filterAttributes(entity).map(name => ({
+        name,
+        label: attributeLabel(name, attributes[name], translator.language),
+        chosen: this.filters[name],
+        choices: filterChoices(
+          entity,
+          name,
+          this.received,
+          this.filters[name],
+          value => this.named(name, value)
+        ),
+      })),
+      organization:
+        entity.organizationPath && link
+          ? {
+              label: attributeLabel(
+                link,
+                attributes[link],
+                translator.language
+              ),
+              under: this.under,
+              subOrganizations: this.subOrganizations,
+              choices: organizationChoices(
+                this.received,
+                entity.organizationPath,
+                pathSeparator ?? ' / '
+              ),
+            }
+          : undefined,
+      active: this.filtering(),
+    });
+  }
+
   /** Keep where the reader is, for the list drawn in this one's place. */
   private remember(): void {
     if (!this.options.view) return;
@@ -810,6 +950,9 @@ export class EntityList {
       listEverything: this.listEverything,
       page: this.imported ? this.searchPage : this.page,
       under: this.under,
+      subOrganizations: this.subOrganizations,
+      sort: this.sort,
+      filters: { ...this.filters },
       selected: [...this.selected],
     });
     if (this.imported) this.imported.page = this.page;
@@ -847,11 +990,16 @@ export class EntityList {
     if (root.contains?.(active) === false) return null;
     for (const selector of KEPT_FOCUS)
       if (root.querySelector(selector) === active) return selector;
-    const { select, bulkAction } = (active.dataset ?? {}) as {
+    const { select, bulkAction, sort, filterBy } = (active.dataset ?? {}) as {
       select?: string;
       bulkAction?: string;
+      sort?: string;
+      filterBy?: string;
     };
     if (select !== undefined) return `[data-select="${selectorValue(select)}"]`;
+    if (sort !== undefined) return `[data-sort="${selectorValue(sort)}"]`;
+    if (filterBy !== undefined)
+      return `[data-filter-by="${selectorValue(filterBy)}"]`;
     if (bulkAction !== undefined)
       return `[data-bulk-action="${selectorValue(bulkAction)}"]`;
     const row = active.closest?.<HTMLElement>('tr[data-id]');
@@ -899,6 +1047,9 @@ export class EntityList {
     const find = (query: string): HTMLInputElement | null =>
       root.querySelector<HTMLInputElement>(query);
     const message = (): HTMLInputElement | null => find('.dc-empty');
+    // Clear filters, gone with the filters: the first of them.
+    if (selector === '[data-clear-filters]')
+      return find('[data-filter-by], [data-filter-organization]');
     if (selector.startsWith('[data-page=')) {
       const other = find(
         selector === '[data-page="1"]' ? '[data-page="-1"]' : '[data-page="1"]'
@@ -926,12 +1077,7 @@ export class EntityList {
       return html`<p class="dc-empty" tabindex="-1">${translator.t('app.loading')}</p>`;
     if (this.error)
       return html`<p class="dc-empty dc-error-block" tabindex="-1">${this.error}</p>`;
-    if (
-      !this.imported &&
-      !this.listable() &&
-      this.under === undefined &&
-      this.query.length < SEARCH_MINIMUM
-    )
+    if (!this.imported && !this.reads())
       return html`<p class="dc-empty" tabindex="-1">${translator.t(
         'list.searchGuard',
         {
@@ -941,15 +1087,8 @@ export class EntityList {
         'list.listEverything'
       )}</button></p>`;
     if (this.entries.length === 0)
-      return html`<p class="dc-empty" tabindex="-1">${
-        // Nobody of the department in what the server kept is no proof
-        // that nobody is in it.
-        this.under !== undefined && this.truncated
-          ? translator.t('list.cutTruncated', { path: this.under })
-          : translator.t(this.query ? 'list.noMatch' : 'list.empty')
-      }</p>`;
+      return html`<p class="dc-empty" tabindex="-1">${this.emptyMessage()}</p>`;
 
-    const attributes = this.options.entity.schema.attributes;
     // Checked when the whole page is, so that the next click clears the page
     // rather than selecting it once more.
     const whole =
@@ -957,17 +1096,7 @@ export class EntityList {
     return html`
       ${
         this.truncated
-          ? html`<p class="dc-list-notice">${
-              // What was received, not what was asked: a server may cap
-              // lower than the console asked. Cut to a department, what is
-              // shown is no longer what was received, and a search typed
-              // finds no more of it.
-              this.under !== undefined
-                ? translator.t('list.cutTruncated', { path: this.under })
-                : translator.t('list.truncated', {
-                    count: this.entries.length,
-                  })
-            }</p>`
+          ? html`<p class="dc-list-notice">${this.truncatedText()}</p>`
           : ''
       }
       ${dataTable({
@@ -980,16 +1109,63 @@ export class EntityList {
             }
                   aria-label="${translator.t('list.selectAll')}" />`,
           },
-          ...this.columns.map(name => ({
-            heading: attributeLabel(
-              name,
-              attributes[name],
-              translator.language
-            ),
-          })),
+          ...this.columns.map(name => this.heading(name)),
         ],
         rows: slice.map(([id, entry]) => this.rowMarkup(id, entry)),
       })}`;
+  }
+
+  /**
+   * A column's heading: a button sorting the rows by it, ascending and then
+   * descending, the order said by the heading's `aria-sort` (and its arrow,
+   * drawn by the style sheet, out of the heading's text) (#409). The entries
+   * of an import keep their order, and a plain heading.
+   */
+  private heading(name: string): {
+    heading: SafeHtml | string;
+    sort?: 'ascending' | 'descending';
+  } {
+    const { entity, translator } = this.options;
+    const label = attributeLabel(
+      name,
+      entity.schema.attributes[name],
+      translator.language
+    );
+    if (this.imported) return { heading: label };
+    const { column, descending } = this.sort ?? { column: this.columns[0] };
+    const sort =
+      column !== name ? undefined : descending ? 'descending' : 'ascending';
+    return {
+      sort,
+      heading: html`<button type="button" class="dc-sort" data-sort="${name}">${label}</button>`,
+    };
+  }
+
+  /**
+   * A value as the column shows it: a nomenclature's by its name, a pointer
+   * by the name of what it lands on, a date or a size in the reader's way.
+   */
+  private named(name: string, value: string): string {
+    const { entity, translator, pointerLabel } = this.options;
+    return (
+      ownValueLabel(entity, name, value, translator.language) ||
+      displayValue(
+        entity.schema.attributes[name],
+        value,
+        pointerLabel,
+        translator.language
+      )
+    );
+  }
+
+  /** The values of an entry's attribute as the column shows them. */
+  private shownText(entry: Entry, name: string): string {
+    const value = entryValue(entry, name);
+    return text(
+      (Array.isArray(value) ? value : [value])
+        .filter((v): v is string => v !== undefined)
+        .map(v => this.named(name, String(v)))
+    );
   }
 
   /** What the list is called, for the reader: its title, else the entity's plural name. */
@@ -999,24 +1175,7 @@ export class EntityList {
 
   private rowMarkup(id: string, entry: Entry): SafeHtml {
     const { translator, entity } = this.options;
-    /** A value as the column shows it: a nomenclature's by its name. */
-    const shownText = (name: string): string => {
-      const value = entryValue(entry, name);
-      return text(
-        (Array.isArray(value) ? value : [value])
-          .filter((v): v is string => v !== undefined)
-          .map(
-            v =>
-              ownValueLabel(entity, name, String(v), translator.language) ||
-              displayValue(
-                entity.schema.attributes[name],
-                String(v),
-                this.options.pointerLabel,
-                translator.language
-              )
-          )
-      );
-    };
+    const shownText = (name: string): string => this.shownText(entry, name);
     // The box is named after the row, as its first column shows it: ten
     // boxes all called "Select this row" told nobody which account they
     // ticked.
@@ -1130,7 +1289,9 @@ export class EntityList {
             ? html`<p class="dc-muted dc-menu-note" id="dc-export-note">${
                 this.under !== undefined
                   ? translator.t('list.cutTruncated', { path: this.under })
-                  : translator.t('list.exportTruncated', { count: total })
+                  : translator.t('list.exportTruncated', {
+                      count: this.received.length,
+                    })
               }</p>`
             : ''
         }
@@ -1156,11 +1317,10 @@ export class EntityList {
             )}
           </select>
         </label>
-        <span class="dc-count" tabindex="-1">${translator.t('list.count', {
-          from: from + 1,
-          to: from + shown,
-          total,
-        })}</span>
+        <span class="dc-count" tabindex="-1">${this.countText(
+          from,
+          from + shown
+        )}</span>
         ${this.exportMarkup(total)}
         <div class="dc-pager">
           <button type="button" class="dc-button" data-page="-1" ${
@@ -1178,10 +1338,12 @@ export class EntityList {
     if (!root) return;
 
     const search = root.querySelector<HTMLInputElement>('[data-search]');
+    // A path typed over is a substring again, not the department's cut; a
+    // name searched keeps the organization filtered by.
+    const path = this.options.entity.organizationPath;
     search?.addEventListener('input', () => {
       this.search = search.value;
-      // A search typed is a substring again, not the department's cut.
-      this.under = undefined;
+      if (this.searchAttribute === path) this.under = undefined;
       this.remember();
       if (this.searchTimer) clearTimeout(this.searchTimer);
       this.searchTimer = setTimeout(
@@ -1193,8 +1355,8 @@ export class EntityList {
     root
       .querySelector<HTMLSelectElement>('[data-search-attribute]')
       ?.addEventListener('change', event => {
+        if (this.searchAttribute === path) this.under = undefined;
         this.searchAttribute = (event.target as HTMLSelectElement).value;
-        this.under = undefined;
         this.remember();
         background(() => this.reload(), 'reload', this.options.report);
       });
@@ -1270,6 +1432,8 @@ export class EntityList {
         )
       );
 
+    this.bindOrder(root);
+
     root.querySelector('[data-list-all]')?.addEventListener('click', () => {
       this.listEverything = true;
       background(() => this.reload(), 'reload', this.options.report);
@@ -1344,6 +1508,91 @@ export class EntityList {
           this.options.report
         );
       });
+  }
+
+  /** Bind the headings that sort and the filters (#409). */
+  private bindOrder(root: HTMLElement): void {
+    for (const button of Array.from(
+      root.querySelectorAll<HTMLElement>('[data-sort]')
+    ))
+      button.addEventListener('click', () => {
+        const column = button.dataset.sort as string;
+        this.sort = nextSort(this.sort, column, this.columns[0]);
+        this.arrange();
+        this.page = 0;
+        this.draw();
+      });
+    for (const select of Array.from(
+      root.querySelectorAll<HTMLSelectElement>('[data-filter-by]')
+    ))
+      select.addEventListener('change', () => {
+        const name = select.dataset.filterBy as string;
+        if (select.value) this.filters[name] = select.value;
+        else delete this.filters[name];
+        this.refilter();
+      });
+    const organization = root.querySelector<HTMLInputElement>(
+      '[data-filter-organization]'
+    );
+    organization?.addEventListener('change', () =>
+      this.refilter(
+        this.leaveOrganization(organization.value.trim() || undefined)
+      )
+    );
+    root
+      .querySelector<HTMLInputElement>('[data-filter-subtree]')
+      ?.addEventListener('change', event => {
+        this.subOrganizations = (event.target as HTMLInputElement).checked;
+        this.refilter();
+      });
+    root
+      .querySelector('[data-clear-filters]')
+      ?.addEventListener('click', () => {
+        this.filters = {};
+        this.subOrganizations = true;
+        this.refilter(this.leaveOrganization(undefined));
+      });
+  }
+
+  /**
+   * Filter by another organization, or none. The path searched for the one
+   * left goes with it, as an organization's card opens its list on it: the
+   * branch is then read again, the same whether the field is emptied or
+   * Clear filters pressed.
+   *
+   * @param under the organization's path, if any
+   * @returns whether the branch is to be read again
+   */
+  private leaveOrganization(under: string | undefined): boolean {
+    const searched =
+      this.under !== undefined &&
+      this.searchAttribute === this.options.entity.organizationPath &&
+      this.query === this.under;
+    this.under = under;
+    if (searched) this.search = '';
+    return searched;
+  }
+
+  /**
+   * Show the rows the filters now keep, from the first page; the rows ticked
+   * that are no longer shown are no longer selected, so that no action
+   * reaches a row the reader does not see. With nothing read yet, the
+   * branch is read as List without searching does, bounded.
+   *
+   * @param readAgain read the branch again, the search having changed
+   */
+  private refilter(readAgain = false): void {
+    if (readAgain || (!this.loaded && !this.loading)) {
+      if (this.filtering()) this.listEverything = true;
+      background(() => this.reload(), 'reload', this.options.report);
+      return;
+    }
+    this.arrange();
+    this.page = 0;
+    this.pruneSelection();
+    this.draw();
+    // A load on its way says what it brings when it arrives.
+    if (!this.loading) this.announceLoaded();
   }
 
   /** How the values of the entries are named in a file. */

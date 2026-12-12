@@ -39,6 +39,13 @@ export class ListPage {
   readonly counter: Locator;
   readonly previousButton: Locator;
   readonly nextButton: Locator;
+  /** The bar of filters under the search: state, types, organization (#409) */
+  readonly filters: Locator;
+  /** The organization typed or picked, by its path */
+  readonly organizationFilter: Locator;
+  /** "Sub-organizations included", ticked by default */
+  readonly subOrganizations: Locator;
+  readonly clearFiltersButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -76,6 +83,31 @@ export class ListPage {
     this.counter = this.main.locator('.dc-count');
     this.previousButton = this.main.locator('[data-page="-1"]');
     this.nextButton = this.main.locator('[data-page="1"]');
+    this.filters = this.main.locator('.dc-list-filters');
+    this.organizationFilter = this.main.locator('[data-filter-organization]');
+    this.subOrganizations = this.main.locator('[data-filter-subtree]');
+    this.clearFiltersButton = this.main.locator('[data-clear-filters]');
+  }
+
+  /** A filter's select, by its label ("Status", "Group type") */
+  filter(label: string): Locator {
+    return this.filters.getByLabel(label, { exact: true });
+  }
+
+  /** A column's heading, by its label: its `aria-sort` says the order */
+  columnHeader(label: string): Locator {
+    return this.table.getByRole('columnheader', { name: label, exact: true });
+  }
+
+  /** Clicks a column's heading, which sorts the rows by it */
+  async sortBy(label: string): Promise<void> {
+    await this.columnHeader(label).getByRole('button').click();
+  }
+
+  /** Types an organization in its filter, and leaves the field, which applies it */
+  async filterByOrganization(path: string): Promise<void> {
+    await this.organizationFilter.fill(path);
+    await this.organizationFilter.press('Tab');
   }
 
   /** The row whose first column (the identifier, the name) is `id` */

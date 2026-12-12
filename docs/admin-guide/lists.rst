@@ -44,6 +44,42 @@ A click on a row opens the entry’s card. Its first column is a link: with
 the keyboard, :kbd:`Tab` reaches it and :kbd:`Enter` opens the card, and a
 middle click or :kbd:`Ctrl` + click opens the card in a new tab.
 
+Sorting
+-------
+
+The rows come by identifier. A click on a column heading (or :kbd:`Enter` on
+it) sorts them by that column, ascending (▲); a second click, descending
+(▼). The values are compared as the list shows them, without regard to case
+or accents: a state or a type by its name, a department by its path, a date
+by its date and a size by its bytes; empty values come last. The order is
+kept while you search again, page, or come back from a card.
+
+Filtering
+---------
+
+Under the search, filters keep the rows that match:
+
+- :guilabel:`Status` (users): the state of the account (:guilabel:`Active`,
+  :guilabel:`Disabled`…);
+- :guilabel:`Group type` and :guilabel:`List type` (groups), offered once the
+  groups are listed, with the values the listed groups hold;
+- the organization (:guilabel:`Department`), typed or picked among those of
+  the rows listed, with :guilabel:`Sub-organizations included`, ticked by
+  default: unticked, only the entries attached to the organization itself are
+  kept.
+
+The counter then says what the filters kept from (:guilabel:`1–8 of 8
+(filtered from 120)`), and :guilabel:`Clear filters` puts every row back. A
+filter chosen with nothing typed lists the entries as :guilabel:`List without
+searching` does. The selection keeps only the rows shown.
+
+.. note::
+
+   Sorting and filtering work on the entries the list has read, in the
+   browser: at most the first 1,000 the directory returns. When it returned
+   only its first entries, the list says so, and that the sorting and the
+   filters apply to those alone: search to narrow the list.
+
 Pages
 -----
 
@@ -58,8 +94,8 @@ Exporting the result
 --------------------
 
 Next to the counter, :guilabel:`Export all (312)` downloads the whole result
-of the list as it stands (every page, after the search and any department
-cut), as ``users-2026-12-06.csv``. A small menu asks what the file holds:
+of the list as it stands (every page, after the search and the filters, in
+the list's order), as ``users-2026-12-06.csv``. A small menu asks what the file holds:
 
 - :guilabel:`Columns shown`: the columns of the list;
 - :guilabel:`All fields`: every field of the entity you may read, in the
@@ -84,7 +120,8 @@ Selecting several entries
 -------------------------
 
 The checkboxes at the start of each row select entries; the one in the header
-selects every row of the page. As soon as an entry is selected, an action bar
+selects every row of the page. The selection is exported in the list's
+order. As soon as an entry is selected, an action bar
 appears:
 
 :guilabel:`Export selection`
