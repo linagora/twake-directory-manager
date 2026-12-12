@@ -11,7 +11,8 @@
   "transitAddress": {
     "targetAttribute": "twakeTransitTarget",
     "noteAttribute": "twakeTransitNote",
-    "noteMaxLength": 500
+    "noteMaxLength": 500,
+    "targetBases": []
   },
   "linksAnyDomain": false,
   "passwordPolicies": false,
