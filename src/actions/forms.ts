@@ -87,6 +87,7 @@ export class FormActions {
     // Read once for the form, however many addresses it completes.
     const domains = ctx.api.mailDomains(ctx.entities());
     const form = new EntityForm({
+      entities: ctx.entities(),
       report: ctx.report,
       announce: ctx.announce,
       entity,

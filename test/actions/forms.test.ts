@@ -36,6 +36,8 @@ const duplicate = read<{ body: object }>(
 
 const top = 'ou=organization,dc=example,dc=com';
 const sales = `ou=Sales,${top}`;
+const active =
+  'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com';
 const france = `ou=France,${sales}`;
 const engineering = `ou=Engineering,${top}`;
 const backend = `ou=Backend,${engineering}`;
@@ -204,6 +206,8 @@ describe('actions/forms', () => {
             displayName: 'Hélène Lefèvre',
             mail: 'helene@example.com',
             userPassword: 'Typed-1!',
+            // Active, written with the account (#418).
+            twakeAccountStatus: active,
           }) +
           ')',
       ]);

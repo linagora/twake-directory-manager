@@ -768,7 +768,7 @@ describe('EntityForm', () => {
       const html = container.innerHTML;
       const fold = html.indexOf('<details');
       expect(fold).to.be.above(0);
-      expect(html).to.include('Optional fields (5)');
+      expect(html).to.include('Optional fields (6)');
       // Not required, but an account is created with its mailbox and its
       // password; and the quota's group is not split.
       for (const name of [
@@ -786,6 +786,7 @@ describe('EntityForm', () => {
         'postalAddress',
         'postalCode',
         'l',
+        'twakeAccountStatus',
       ])
         expect(html.indexOf(`data-field="${name}"`)).to.be.above(fold);
       // The schema's groups are kept inside the fold.
@@ -2602,6 +2603,130 @@ describe('EntityForm', () => {
         true
       );
       expect(shown(none.select)).to.equal('0');
+    });
+  });
+
+  describe('the state an account is created in (#418)', () => {
+    /** An account with a status attribute, and one without. */
+    const withStates = (declared = true): EntityDescriptor => ({
+      ...users,
+      schema: {
+        attributes: {
+          cn: { type: 'string', role: 'displayName', required: true },
+          twakeAccountStatus: {
+            ...usersSchema.attributes.twakeAccountStatus,
+            ...(declared ? {} : { states: undefined }),
+          },
+        },
+      },
+    });
+    const drawn = async (entity: EntityDescriptor, entry?: Entry) => {
+      const container = page();
+      const sent: Record<string, unknown>[] = [];
+      await new EntityForm({
+        entity,
+        entry,
+        translator: new Translator('en'),
+        pointerOptions: () => Promise.resolve([]),
+        onSubmit: values => {
+          sent.push(values);
+          return Promise.resolve();
+        },
+        onCancel: () => undefined,
+      }).render(container);
+      const select = container.querySelector<HTMLSelectElement>(
+        '#dc-field-twakeAccountStatus'
+      );
+      const save = async (): Promise<void> => {
+        typeInto(container.querySelector('#dc-field-cn'), 'Feat Fourteen');
+        container
+          .querySelector<HTMLElement>('form button[type="submit"]')
+          ?.click();
+        await new Promise(resolve => setTimeout(resolve, 0));
+      };
+      return { container, select, save, sent };
+    };
+    const hint = (container: HTMLElement): string | undefined =>
+      container.querySelector('[data-field="twakeAccountStatus"] [data-hint]')
+        ?.textContent ?? undefined;
+
+    it('should offer the states, Active first and chosen, with its help line', async () => {
+      const { container, select } = await drawn(withStates());
+      expect(
+        Array.from(select?.querySelectorAll('option') ?? []).map(option => [
+          option.getAttribute('value'),
+          option.textContent,
+        ])
+      ).to.deep.equal([
+        ['cn=active', 'Active'],
+        ['cn=disabled', 'Disabled'],
+      ]);
+      expect(
+        select?.querySelector('option[selected]')?.getAttribute('value')
+      ).to.equal('cn=active');
+      expect(hint(container)).to.equal(
+        'The normal state of an account in use.'
+      );
+    });
+
+    it('should write the state in the creation itself, and change the help line', async () => {
+      const { container, select, save, sent } = await drawn(withStates());
+      if (!select) throw new Error('no select');
+      select.value = 'cn=disabled';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(hint(container)).to.equal(
+        'Suspended, during a long absence for instance.'
+      );
+      await save();
+      expect(sent).to.deep.equal([
+        { cn: 'Feat Fourteen', twakeAccountStatus: 'cn=disabled' },
+      ]);
+    });
+
+    it('should send Active, held from the start, when no other is chosen', async () => {
+      const { save, sent } = await drawn(withStates());
+      await save();
+      expect(sent).to.deep.equal([
+        { cn: 'Feat Fourteen', twakeAccountStatus: 'cn=active' },
+      ]);
+    });
+
+    it('should name the states as the deployment does, as Change state does', async () => {
+      const base = 'ou=twakeAccountStatus,dc=example,dc=com';
+      const nomenclature: EntityDescriptor = {
+        ...users,
+        key: 'accountStatuses',
+        base,
+        schema: {
+          attributes: {},
+          entity: { valueLabels: { disabled: { en: 'On hold' } } },
+        },
+      };
+      const entity = withStates();
+      entity.schema.attributes.twakeAccountStatus.states = {
+        enabled: `cn=active,${base}`,
+        disabled: `cn=disabled,${base}`,
+      };
+      const container = page();
+      await new EntityForm({
+        entity,
+        entities: [nomenclature],
+        translator: new Translator('en'),
+        pointerOptions: () => Promise.resolve([]),
+        onSubmit: () => Promise.resolve(),
+        onCancel: () => undefined,
+      }).render(container);
+      // the label the deployment gave, else the catalogue's
+      expect(
+        Array.from(
+          container.querySelectorAll('#dc-field-twakeAccountStatus option')
+        ).map(option => option.textContent)
+      ).to.deep.equal(['Active', 'On hold']);
+    });
+
+    it('should not offer it when editing, nor where no state is declared', async () => {
+      expect((await drawn(withStates(), { cn: 'Alice' })).select).to.be.null;
+      expect((await drawn(withStates(false))).select).to.be.null;
     });
   });
 });

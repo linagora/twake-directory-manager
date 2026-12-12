@@ -29,6 +29,7 @@ import {
   rdnValue,
   resolveText,
   serverValues,
+  toList,
 } from '../format';
 import { hasRole, tooBroad } from '../api/ConsoleApiClient';
 import { SEARCH_MINIMUM, listFailure } from './EntityList';
@@ -45,7 +46,13 @@ import { append, html, render, type SafeHtml } from '../shared/html';
 import { bindHelp, describeField, helpMarkup, hintMarkup } from '../ui/field';
 import type { Announce } from '../ui/announce';
 import { bindCompletion } from './addressCompletion';
-import { booleanSelect, reminderSelect, reminderValues } from './choiceFields';
+import {
+  booleanSelect,
+  reminderSelect,
+  reminderValues,
+  SHOWN_ROLES,
+} from './choiceFields';
+import * as choice from './stateField';
 import * as drafts from './formDraft';
 
 /** An entry a pointer field may land on. */
@@ -69,6 +76,8 @@ type Values = Record<string, string[]>;
 
 export interface FormOptions {
   entity: EntityDescriptor;
+  /** Every entity, for the names a deployment gave the states of an account */
+  entities?: EntityDescriptor[];
   translator: Translator;
   /**
    * Told of a failure in work the component starts without waiting for it
@@ -202,26 +211,6 @@ const FULL_NAME_FORMAT = '{givenName} {surname}';
 /** Above this many fields a modal stops being usable and becomes a panel. */
 const PANEL_THRESHOLD = 8;
 
-/**
- * Roles of the fields a long creation form shows though the schema does not
- * require them: an account's mailbox and its password, which it is created
- * with as a rule. Its aliases are not: an account rarely starts with any.
- */
-const SHOWN_ROLES = [
-  'primaryEmail',
-  'emailQuota',
-  'emailQuotaSize',
-  'password',
-  'passwordReset',
-];
-
-/** Read an entry value as a list of strings. */
-function toList(value: unknown): string[] {
-  if (value === undefined || value === null) return [];
-  if (Array.isArray(value)) return value.map(v => String(v));
-  return [String(value)];
-}
-
 export class EntityForm {
   private readonly options: FormOptions;
   private readonly fields: [string, SchemaAttribute][];
@@ -264,7 +253,7 @@ export class EntityForm {
     this.fields = this.editableFields();
     const start = options.entry ?? options.preset;
     for (const [name, attr] of this.fields) {
-      this.values[name] = toList(entryValue(start, name));
+      this.values[name] = choice.starting(attr, entryValue(start, name));
       const pointer = attr.type === 'pointer' || attr.items?.type === 'pointer';
       const branch = (attr.branch || attr.items?.branch || [])[0];
       const search = pointer && branch ? this.searchOf(branch) : undefined;
@@ -522,7 +511,8 @@ export class EntityForm {
     const { entity, entry } = this.options;
     return Object.entries(entity.schema.attributes).filter(([name, attr]) => {
       if (attr.fixed) return false;
-      if (attr.generated || attr.readOnly) return false;
+      // The state an account starts in is chosen, not computed (#418).
+      if (attr.generated || attr.readOnly) return !entry && choice.offers(attr);
       // The identifier is the RDN: chosen once, then changed through the
       // rename endpoint rather than by editing the field.
       if (name === entity.mainAttribute && entry) return false;
@@ -671,8 +661,10 @@ export class EntityForm {
     // An empty password created an account nobody could sign in to, and
     // nothing said so: one is generated, and shown, once it exists. The
     // directory's rules come first: it refuses a password typed without them.
-    const hint =
-      hasRole(attr, 'password') && !this.options.entry
+    const state = choice.field(name, attr, this.values[name][0], this.options);
+    const hint = state
+      ? state.hint
+      : hasRole(attr, 'password') && !this.options.entry
         ? `${this.options.passwordRules ?? ''} ${translator.t('form.passwordGenerated')}`.trimStart()
         : attr.normalize === 'byteSize'
           ? translator.t('form.sizeHint')
@@ -707,7 +699,7 @@ export class EntityForm {
       : label;
     return html`
         ${heading}
-        ${control}
+        ${state?.control ?? control}
         ${hint ? hintMarkup(`dc-hint-${name}`, hint) : ''}
         ${
           this.identifierSource()?.field === name
@@ -925,6 +917,7 @@ export class EntityForm {
             : [attr.type === 'date' ? EntityForm.toDirectoryDate(raw) : raw];
       };
       control?.addEventListener('change', () => store(control.value));
+      choice.bindHelp(wrapper, attr, this.options);
       const preview =
         control && identifier?.field === name
           ? this.bindIdentifier(name, attr, control, wrapper)
