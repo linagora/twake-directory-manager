@@ -109,11 +109,12 @@ export class FormPanel {
     return this.dialog.locator('[data-error]:not([hidden])');
   }
 
-  /** The grey hint under a field */
+  /**
+   * The grey hint under a field: not the identifier to come nor the note saying why a pointer's
+   * branch offers nothing, styled alike
+   */
   hint(label: string): Locator {
-    return this.container(label).locator(
-      'p.dc-hint:not([data-error]):not([data-identifier])'
-    );
+    return this.container(label).locator('[data-hint]');
   }
 
   /** The identifier a new entry will get, under the field it comes from */

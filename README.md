@@ -73,7 +73,12 @@ The console edits the OpenLDAP password policies kept under
 `DM_PPOLICY_BASE` (the top of the directory by default). With several
 policies, set `DM_PPOLICY_DEFAULT_DN` to the one slapd applies by default
 (`olcPPolicyDefault`): ldap-rest cannot read it, and without it no policy is
-the default one. See ldap-rest's
+the default one. Set `DM_LDAP_USERS_BASE` to the branch holding the accounts
+(`ou=users` under `DM_LDAP_BASE`): from ldap-rest 2.9.0 an account's lock, its
+password's expiry and the policy applied to it are read and changed only
+directly under it, and it defaults to `DM_LDAP_BASE`; elsewhere the server
+answers that the account does not exist, the card says neither lock nor
+expiry and offers no _Unlock_, and a policy is refused. See ldap-rest's
 [password policy plugin](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/password-policy.md).
 
 Who manages them is the server's rule, and the console shows the page to

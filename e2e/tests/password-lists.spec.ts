@@ -1,4 +1,4 @@
-import { LoginPage } from '../pages';
+import { exactly, LoginPage } from '../pages';
 import { ADMIN, HENRY, IRIS, ORG } from '../support/accounts';
 import { roleOn, serverAtLeast } from '../support/api';
 import {
@@ -135,7 +135,11 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     await expect(row.getByRole('button')).toHaveCount(0);
     await row.getByRole('link', { name: user.displayName }).click();
     const card = app.entry();
-    await card.expectName(user.displayName);
+    // The heading says the lock after the name
+    await expect(card.lockedTag).toHaveText('Locked');
+    await expect(card.heading).toHaveText(
+      exactly(`${user.displayName} Locked`)
+    );
     // Before ldap-rest 2.6.2, Unlock also deleted pwdFailureTime, which OpenLDAP 2.6 refuses
     test.skip(
       !(await serverAtLeast(page, '2.6.2')),
@@ -145,6 +149,9 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
     await app.expectToast(
       `${user.displayName} is unlocked and can sign in again.`
     );
+    // The card, drawn again, no longer says it
+    await card.expectName(user.displayName);
+    await expect(card.lockedTag).toHaveCount(0);
     await app.open('');
     await expect(
       app.lockedAccounts.getByRole('heading', { level: 2 })

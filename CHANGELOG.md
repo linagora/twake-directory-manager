@@ -100,6 +100,15 @@ Built on ldap-rest 2.10.0.
   restored. It needs ldap-rest 2.10.0, and is off in the image
   by default ([README](README.md#deleted-items), #423)
 
+### Bug Fixes
+
+- Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the branch holding
+  the accounts: from ldap-rest 2.9.0 an account's lock, password expiry and
+  password policy are served only directly under it, and it defaults to
+  `DM_LDAP_BASE`; without it the card shows no lock nor expiry, offers no
+  _Unlock_, and every policy applied is refused
+  ([README](README.md#password-policies))
+
 ## v0.20.1 (2026-12-06)
 
 Built on ldap-rest 2.9.2.

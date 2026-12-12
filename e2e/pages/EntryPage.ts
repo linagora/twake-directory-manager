@@ -24,9 +24,14 @@ export function exactly(text: string): RegExp {
 export class EntryPage {
   readonly page: Page;
   readonly article: Locator;
-  /** The name of the entry, with "In transit" after it when it is */
+  /**
+   * The name of the entry, with "In transit" after it when it is, and "Locked" when the
+   * directory locked the account (#426)
+   */
   readonly heading: Locator;
   readonly transitTag: Locator;
+  /** "Locked", after an account's name while the directory holds its lock */
+  readonly lockedTag: Locator;
   /** Whom an entry in transit is handed over to: "For Engineering" (#421) */
   readonly transitFor: Locator;
   /** The note left with that hand-over */
@@ -62,6 +67,7 @@ export class EntryPage {
     this.article = scope.getByRole('article');
     this.heading = this.article.getByRole('heading', { level: 2 });
     this.transitTag = this.heading.locator('.dc-tag-transit');
+    this.lockedTag = this.heading.locator('[data-locked]');
     this.transitFor = this.article.locator('[data-transit-for]');
     this.transitNote = this.article.locator('[data-transit-note]');
     this.subtitle = this.article.locator('[data-subtitle]');

@@ -38,6 +38,10 @@ ldap:
   bindDn: ""
   base: ""
   groupBase: ""
+  # The branch holding the accounts (ou=users,<base>): from ldap-rest 2.9.0
+  # an account's lock, password expiry and policy are served only directly
+  # under it, and it defaults to ldap.base.
+  usersBase: ""
   topOrganization: ""
 
 # The image refuses to start without an authentication plugin: an

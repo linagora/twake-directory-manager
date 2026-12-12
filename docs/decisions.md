@@ -178,3 +178,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR, #426), 2026-12-12, for what the e2e suite needs; to be confirmed by Xavier Guimard in review.
 - Why: a lock after failed sign-ins and an expiry within the warning period need a policy that sets them, and the default one sets nothing so that every account keeps signing in.
 - Scope: `scripts/qa-environment/` (seed, compose), `e2e/`.
+
+## 2026-12-12, [Infra] The accounts' branch is told to ldap-rest as `DM_LDAP_USERS_BASE`
+
+- Decision: the QA stack sets `DM_LDAP_USERS_BASE=ou=users,dc=example,dc=com`, the README's _Password policies_ asks a deployment to set it to the branch holding its accounts, and the Helm chart takes it as `ldap.usersBase` (unset by default, as `ldap.groupBase`). From ldap-rest 2.9.0 (f4e957e4) the routes naming an account by DN — `password-status`, `unlock`, `password-policy` — answer 404 for a DN that is not directly under `--ldap-users-base`, which defaults to `--ldap-base`: with the accounts in `ou=users`, every account's lock, expiry and policy was "not found", the card said none of them and offered no _Unlock_, and every policy applied was refused. The console keeps addressing the accounts by DN (`AccountLocks`) and reads no setting of its own for it.
+- Decided by: the agent (fix of the e2e suite after #437 to #440), 2026-12-12; to be confirmed by Xavier Guimard in review.
+- Why: the e2e suite on ldap-rest 2.10.0 failed PWLIST-01 to PWLIST-04 on these 404s, and a deployment configured as the QA stack was would lose the same features without a word; `ou=users` is already the conventional accounts' branch of ldap-rest's authorization plugins.
+- Scope: `scripts/qa-environment/docker-compose.yaml`, the README, the Helm chart.

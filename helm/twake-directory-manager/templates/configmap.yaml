@@ -12,6 +12,9 @@ data:
   {{- with .Values.ldap.groupBase }}
   DM_LDAP_GROUP_BASE: {{ . | quote }}
   {{- end }}
+  {{- with .Values.ldap.usersBase }}
+  DM_LDAP_USERS_BASE: {{ . | quote }}
+  {{- end }}
   {{- with .Values.ldap.topOrganization }}
   DM_LDAP_TOP_ORGANIZATION: {{ . | quote }}
   {{- end }}
