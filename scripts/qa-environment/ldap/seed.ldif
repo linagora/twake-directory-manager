@@ -1,7 +1,7 @@
 # Seed data of the QA environment, loaded by start.sh under dc=example,dc=com: the branches the
-# Twake schemas of ldap-rest name, their nomenclatures, the default password policy, an
-# organization tree with a global and two local administrators, a helpdesk and a reader,
-# accounts in every organization and a few groups.
+# Twake schemas of ldap-rest name, their nomenclatures, the default password policy and two to
+# apply, an organization tree with a global and two local administrators, a helpdesk and a
+# reader, accounts in every organization and a few groups.
 #
 # Every account signs in with the password "secret".
 
@@ -37,6 +37,31 @@ objectClass: pwdPolicy
 cn: default
 sn: default
 pwdAttribute: userPassword
+
+# Two policies to apply to accounts (#426), applied to no seeded account: the e2e suite gives them
+# to accounts of its own, and the QA to whichever it tries Password policy on. "lockout" locks an
+# account for an hour after five failed sign-ins, dated, so that it is listed under the Overview's
+# Locked accounts with its failures; "short-expiry" expires a password a week after it is set,
+# within ldap-rest's warning period (14 days), so that it is listed under Passwords expiring soon.
+dn: cn=lockout,ou=policies,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: pwdPolicy
+cn: lockout
+sn: lockout
+pwdAttribute: userPassword
+pwdLockout: TRUE
+pwdMaxFailure: 5
+pwdLockoutDuration: 3600
+
+dn: cn=short-expiry,ou=policies,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: pwdPolicy
+cn: short-expiry
+sn: short-expiry
+pwdAttribute: userPassword
+pwdMaxAge: 604800
 
 # --------------------------------------------------------------------------------- nomenclatures
 dn: ou=twakeTitle,ou=nomenclature,dc=example,dc=com

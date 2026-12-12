@@ -89,6 +89,13 @@ appears:
    and the selection cleared, unless every account or group was refused: the
    selection then stays, to try again.
 
+:guilabel:`Apply a password policy…` (accounts list)
+   Offered to the administrators who manage the password policies. Choose
+   the policy, :guilabel:`Default policy` first, then click
+   :guilabel:`Apply`: each account gets it, the panel counting them; those the
+   server refuses are listed by identifier, with the reason (see
+   :ref:`apply-policy`).
+
 :guilabel:`Delete selection`
    Offered only with the delete right. The confirmation lists the first five
    entries and how many more; once confirmed, the entries are deleted one by

@@ -1,8 +1,9 @@
 /**
  * The Overview: who is signed in, the entities with what may be done to them,
- * the reference data, what waits in transit and what the server will disable
- * or delete soon — the page answering "what am I allowed to do here?" (#220,
- * step 6, last view).
+ * the reference data, what waits in transit, what the server will disable
+ * or delete soon, and the accounts locked or whose password expires soon —
+ * the page answering "what am I allowed to do here?" (#220, step 6, last
+ * view).
  *
  * @module twake-directory-manager/views/dashboard
  */
@@ -14,6 +15,7 @@ import type { ConsoleContext } from '../console/context';
 import { POLICIES_KEY } from '../console/route';
 import { initial } from '../console/shell';
 import { EntityList } from '../components/EntityList';
+import { expiringSection, lockedSection } from '../components/passwordWatch';
 import {
   beforeToday,
   formatDate,
@@ -68,13 +70,21 @@ export class DashboardView {
     const t = ctx.t;
     ctx.titlePage(t('nav.dashboard'));
     // What waits in transit goes first, once read: it is what may need
-    // doing today; then what the server will disable or delete soon.
+    // doing today; then what the server will disable or delete soon, then
+    // the accounts locked and the passwords expiring soon (#426), for whoever
+    // lifts a lock or sets a password in a branch.
     const upcoming = ctx.api.lifecycle.served;
+    const watched = ctx.rights().watchesPasswords();
+    const { listsLocked, listsExpiring } = ctx.api.passwordPolicy;
     const sections = ctx.rights().administersNothing()
       ? [this.noRightsMarkup()]
       : [
           html`<div data-transit-waiting></div>`,
           upcoming ? html`<div data-upcoming></div>` : '',
+          watched && listsLocked ? html`<div data-locked-accounts></div>` : '',
+          watched && listsExpiring
+            ? html`<div data-expiring-passwords></div>`
+            : '',
           this.manageMarkup(),
           this.referenceMarkup(),
         ];
@@ -115,7 +125,58 @@ export class DashboardView {
         'showUpcoming',
         ctx.report
       );
+    if (main.querySelector('[data-locked-accounts]'))
+      background(
+        () => this.showLocked(main, generation),
+        'showLocked',
+        ctx.report
+      );
+    if (main.querySelector('[data-expiring-passwords]'))
+      background(
+        () => this.showExpiring(main, generation),
+        'showExpiring',
+        ctx.report
+      );
   }
+
+  /**
+   * _Locked accounts (N)_ (#426): the accounts of the caller's branches the
+   * directory locked after failed sign-ins, read once with the Overview, no
+   * account read apart; a failure is said in the section alone.
+   *
+   * @param main the Overview
+   * @param generation the view it was drawn for
+   */
+  async showLocked(main: HTMLElement, generation: number): Promise<void> {
+    const { ctx } = this;
+    const accounts = await ctx.api.passwordPolicy
+      .lockedAccounts()
+      .catch(() => undefined);
+    const holder = main.querySelector<HTMLElement>('[data-locked-accounts]');
+    if (!ctx.current(generation) || !holder) return;
+    render(holder, lockedSection(ctx.translator(), accounts, this.cardHref));
+  }
+
+  /**
+   * _Passwords expiring soon (N)_ (#426): the accounts of the caller's
+   * branches whose password expires within the server's warning period.
+   *
+   * @param main the Overview
+   * @param generation the view it was drawn for
+   */
+  async showExpiring(main: HTMLElement, generation: number): Promise<void> {
+    const { ctx } = this;
+    const expiring = await ctx.api.passwordPolicy
+      .expiringSoon()
+      .catch(() => undefined);
+    const holder = main.querySelector<HTMLElement>('[data-expiring-passwords]');
+    if (!ctx.current(generation) || !holder) return;
+    render(holder, expiringSection(ctx.translator(), expiring, this.cardHref));
+  }
+
+  /** The address of an account's card, from the DN a list names it by. */
+  private readonly cardHref = (dn: string): string | undefined =>
+    this.ctx.relationHref(dn, true);
 
   /**
    * _Upcoming_ (#427): the accounts of the caller's branches the server will

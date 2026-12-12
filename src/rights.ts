@@ -531,6 +531,23 @@ export class Rights {
     return this.policiesReadable;
   }
 
+  /**
+   * Whether the Overview lists the locked accounts and the passwords expiring
+   * soon (#426): for whoever administers a branch or is its helpdesk, who
+   * lift a lock and set a password there; not for a reader, who could do
+   * neither. The server narrows the lists to the branches the caller reads:
+   * a caller who also reads a branch they neither administer nor help finds
+   * its accounts listed too, as no organization is named per account
+   * (linagora/ldap-rest#911). A scope that restricts nothing shows them.
+   */
+  watchesPasswords(): boolean {
+    if (this.scopeSilent) return false;
+    if (!scopeRestricts(this.scope)) return true;
+    return this.scope.branches.some(
+      branch => branch.write || branch.role === 'helpdesk'
+    );
+  }
+
   /** Whether the caller may create an entry of this entity. */
   canCreate(entity: EntityDescriptor): boolean {
     if (this.scopeSilent) return false;

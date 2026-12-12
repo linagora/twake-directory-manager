@@ -63,6 +63,7 @@ import { TransitActions } from './actions/transit';
 import { DeletionActions } from './actions/deletion';
 import { FormActions } from './actions/forms';
 import { GroupActions } from './actions/groups';
+import { PolicyActions } from './actions/policies';
 import { ToastController } from './ui/toast';
 
 // Kept importable from here, where they were first defined.
@@ -141,6 +142,8 @@ export class DirectoryConsole {
   private passwords!: PasswordActions;
   /** The changes of state, made by `init()` with the context: they hold nothing */
   private states!: StateActions;
+  /** A policy applied to a selection, made by `init()` with the context */
+  private policies!: PolicyActions;
   /** Claim… and Hand over, made by `init()` with the context: they hold nothing */
   private transits!: TransitActions;
   /** The deletions, made by `init()` with the context: they hold nothing */
@@ -270,6 +273,7 @@ export class DirectoryConsole {
     this.context = this.contextOf();
     this.passwords = new PasswordActions(this.context);
     this.states = new StateActions(this.context);
+    this.policies = new PolicyActions(this.context);
     this.transits = new TransitActions(this.context);
     this.deletions = new DeletionActions(this.context);
     this.forms = new FormActions(this.context);
@@ -436,6 +440,8 @@ export class DirectoryConsole {
         this.states.changeMany(entity, selected),
       addSelectionToGroups: (entity, selected) =>
         this.groups.addMany(entity, selected),
+      applySelectionPolicy: (entity, selected) =>
+        this.policies.applyMany(entity, selected),
       createLabel: entity => createLabel(this.translator, entity),
       givePassword: (entity, values, id, next, own) =>
         this.passwords.give(entity, values, id, next, own),

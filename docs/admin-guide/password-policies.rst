@@ -62,6 +62,36 @@ failure, and only OpenLDAP 2.6 has the check module's settings.
 :guilabel:`Applies to` and :guilabel:`Check module` are shown but cannot be
 changed: they are set in the directory's configuration.
 
+.. _apply-policy:
+
+Applying a policy to accounts
+-----------------------------
+
+The administrators who manage the policies apply one to the accounts they
+may change:
+
+- on an account, :guilabel:`Edit` offers :guilabel:`Password policy`, above
+  :guilabel:`Save`: :guilabel:`Default policy` first, naming the default one,
+  then the other policies. Choose one and :guilabel:`Save`; the card then
+  says :guilabel:`Password policy: <name>`. :guilabel:`Default policy` takes
+  the account back to the default one;
+- on several accounts, select them in the list and click
+  :guilabel:`Apply a password policy…` (see :doc:`lists`). The message
+  :guilabel:`Policy <name> applied to N accounts` confirms it; the accounts
+  the server refuses are listed by identifier, with the reason.
+
+A new account takes the default policy; choose another once it exists.
+
+.. note::
+
+   The server does not yet tell an account that names the default policy
+   from one that names none. The form shows both as
+   :guilabel:`Default policy`, and changes nothing unless another choice is
+   made.
+
+A policy cannot be applied to a whole organization: the directory applies
+it account by account.
+
 Deleting a policy
 -----------------
 

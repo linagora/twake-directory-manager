@@ -58,6 +58,10 @@ services:
       # Mail domains)
       - DM_PPOLICY_BASE=ou=policies,dc=example,dc=com
       - DM_PPOLICY_DEFAULT_DN=cn=default,ou=policies,dc=example,dc=com
+      # The Overview's Passwords expiring soon looks this far ahead (#426), ldap-rest's default
+      # said here: the e2e suite reads "Within the next 14 days", and the seed's short-expiry
+      # policy (a week) falls within it
+      - DM_PPOLICY_WARN_DAYS=14
       - DM_AUTHZ_GLOBAL_BRANCHES=ou=policies,dc=example,dc=com
       - DM_AUTHZ_GLOBAL_WRITE_BRANCHES=ou=domains,ou=nomenclature,dc=example,dc=com
       # An organization's helpdesk and readers (ldap-rest 2.10.0, #424), as a deployment turns

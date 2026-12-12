@@ -67,8 +67,9 @@ beside a QA environment (`twake-directory-manager-qa`, 18600 to 18602). `E2E_PRO
 `E2E_APP_PORT`, `E2E_SSO_PORT` and `E2E_API_PORT` change them.
 The console is configured as a deployment should be: admin, who administers the top
 organization, is the only one to read and change the password policies (`DM_AUTHZ_GLOBAL_BRANCHES`
-on the seed's `ou=policies`, whose `cn=default` is slapd's default policy) and to add and delete
-mail domains (`DM_AUTHZ_GLOBAL_WRITE_BRANCHES`).
+on the seed's `ou=policies`, whose `cn=default` is slapd's default policy, beside `cn=lockout` and
+`cn=short-expiry`, which no seeded account holds) and to add and delete mail domains
+(`DM_AUTHZ_GLOBAL_WRITE_BRANCHES`).
 
 It writes the IP of each container to `.generated/stack.json`, and:
 

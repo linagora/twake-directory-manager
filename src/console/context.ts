@@ -353,6 +353,16 @@ export interface ConsoleContext {
     selected: [string, Entry][]
   ): Promise<boolean>;
   /**
+   * Apply a password policy to the accounts a list's selection holds (see
+   * `PolicyActions.applyMany`, #426)
+   *
+   * @returns whether any changed, once its panel is closed
+   */
+  applySelectionPolicy(
+    entity: EntityDescriptor,
+    selected: [string, Entry][]
+  ): Promise<boolean>;
+  /**
    * What the button and the panel creating an entry of an entity read, as
    * the Overview and the list name them
    */

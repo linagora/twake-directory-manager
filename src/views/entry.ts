@@ -7,7 +7,7 @@
 
 import { EntityDetail } from '../components/EntityDetail';
 import type { ConsoleContext } from '../console/context';
-import { dnPath, readFailure } from '../format';
+import { dnPath, rdnValue, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
@@ -192,6 +192,11 @@ export class EntryView {
         );
       },
       lock,
+      // Named to whoever manages the policies, who may change it (#426).
+      policyName:
+        lock?.policy && rights.managesPolicies()
+          ? rdnValue(lock.policy)
+          : undefined,
       // Only where the server acts on the dates (#427): elsewhere a
       // deletion date is a note, and the card does not promise it.
       scheduled: ctx.api.lifecycle.served

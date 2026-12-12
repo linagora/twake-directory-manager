@@ -1341,7 +1341,8 @@
 }
 
 .dc-transit-waiting h2 + .dc-muted,
-.dc-upcoming h2 + .dc-muted {
+.dc-upcoming h2 + .dc-muted,
+.dc-password-watch h2 + .dc-muted {
   margin: -8px 0 16px;
 }
 
@@ -1364,6 +1365,16 @@
 }
 
 .dc-upcoming-table tbody tr {
+  cursor: default;
+}
+
+/* Locked accounts and Passwords expiring soon (#426): the name stands out,
+   the rows open nothing themselves, their link does. */
+.dc-password-table td:first-child {
+  font-weight: 550;
+}
+
+.dc-password-table tbody tr {
   cursor: default;
 }
 

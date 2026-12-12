@@ -64,6 +64,14 @@ within the next 30 days, with :guilabel:`Postpone…` and :guilabel:`Cancel`
 where the server allows them (see :ref:`scheduled-lifecycle`). When the server cannot list them, the
 section says so, and the rest of the page is unchanged.
 
+The administrators and the helpdesk of an organization then find
+:guilabel:`Locked accounts (N)`, the accounts locked after failed sign-ins
+(see :ref:`unlock-account`), and :guilabel:`Passwords expiring soon (N)`,
+those whose password expires within the deployment's warning period (see
+:ref:`password-expiry`). Each name opens the card, where
+:guilabel:`Unlock` and :guilabel:`Reset password` are. A reader sees
+neither.
+
 It then shows, under :guilabel:`What you can manage`, a card for each
 collection:
 

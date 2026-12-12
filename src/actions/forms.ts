@@ -9,6 +9,7 @@
 import { isDomainBranch, roleAttribute } from '../api/ConsoleApiClient';
 import { EntityForm } from '../components/EntityForm';
 import type { FormDraft } from '../components/formDraft';
+import { PolicyField } from '../components/policyField';
 import type { ConsoleContext } from '../console/context';
 import {
   comparableDn,
@@ -86,6 +87,7 @@ export class FormActions {
     const t = ctx.t;
     // Read once for the form, however many addresses it completes.
     const domains = ctx.api.mailDomains(ctx.entities());
+    const policy = entry ? this.policyField(entity, entry) : undefined;
     const form = new EntityForm({
       report: ctx.report,
       announce: ctx.announce,
@@ -156,6 +158,9 @@ export class FormActions {
           if (entry) {
             // The entry as stored: what a membership change is diffed against.
             await ctx.api.update(entity, id, values, cleared, entry);
+            const chosen = policy?.chosen();
+            if (chosen !== undefined)
+              await ctx.api.passwordPolicy.assign(String(entry.dn), chosen);
             forgetDraft();
             counted();
             ctx.toast(t('save.done'));
@@ -229,9 +234,53 @@ export class FormActions {
       (body: HTMLElement): void => {
         background(() => form.render(body), 'form.render', ctx.report);
         ctx.panel.guardDiscard(body, () => form.isDirty());
+        // Drawn by now: the form is put in the body before its first wait.
+        if (policy)
+          background(() => policy.mount(body), 'policyField', ctx.report);
       },
       !form.wantsPanel
     );
+  }
+
+  /**
+   * The _Password policy_ field of an account's form (#426), for whoever
+   * manages the policies and may change the account, where the server
+   * applies a policy and tells which one applies. A new account takes the
+   * default policy: its own is chosen once it exists.
+   *
+   * @param entity the account's entity
+   * @param entry the account, as stored
+   */
+  private policyField(
+    entity: EntityDescriptor,
+    entry: Entry
+  ): PolicyField | undefined {
+    const { ctx } = this;
+    const routes = ctx.api.passwordPolicy;
+    const locks = routes.locks;
+    const rights = ctx.rights();
+    const dn = entry.dn ? String(entry.dn) : '';
+    if (
+      !dn ||
+      !entity.password ||
+      !routes.assigns ||
+      !locks ||
+      !rights.managesPolicies() ||
+      !rights.writes(entity, entry)
+    )
+      return undefined;
+    return new PolicyField(ctx.translator(), async () => {
+      const [{ policies }, status] = await Promise.all([
+        ctx.api.passwordPolicies(),
+        locks.read(dn),
+      ]);
+      const applied = status.policy ? comparableDn(status.policy) : '';
+      return {
+        policies,
+        applied:
+          policies.find(item => comparableDn(item.dn) === applied)?.cn ?? '',
+      };
+    });
   }
 
   /**

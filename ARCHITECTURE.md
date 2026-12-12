@@ -57,8 +57,9 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   ├── deletion.ts         Delete, asked first: an entry, an organization, a selection
     │   ├── forms.ts            New… and Edit: an entry's form, an organization's with its
     │   │                       parent, a refusal said under the field at fault
-    │   └── groups.ts           Add to a group… and Add members…, the ×s of a card's
-    │                           relations, Add to a group… on a selection
+    │   ├── groups.ts           Add to a group… and Add members…, the ×s of a card's
+    │   │                       relations, Add to a group… on a selection
+    │   └── policies.ts         Apply a password policy… on a selection (#426)
     ├── components/
     │   ├── EntityList.ts       search, list, selection, CSV export
     │   ├── EntityDetail.ts     an entry's card, its relations and actions
@@ -68,6 +69,8 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   ├── AttachedTables.ts   the people and groups of an organization
     │   ├── GroupPicker.ts      "Add to a group…" and "Add members…"
     │   ├── choiceFields.ts     the form's selects of known values: yes or no, a reminder's delay
+    │   ├── policyField.ts      an account's Password policy, on its form and for a selection
+    │   ├── passwordWatch.ts    the Overview's Locked accounts and Passwords expiring soon
     │   └── PasswordPolicies.ts the policies table and form
     ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint but the password
     │                           policy's, the error model, compatibility with older
@@ -75,8 +78,9 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── api/consoleSettings.ts  what the deployment decided about the console:
     │                           full names, applications, password rules, hidden
     │                           attributes
-    ├── api/passwordPolicy.ts   the password policy's routes: the policies, and an
-    │                           account's lock read and lifted by DN
+    ├── api/passwordPolicy.ts   the password policy's routes: the policies, an
+    │                           account's lock and expiry read and lifted by DN, its
+    │                           policy applied, the locked and expiring accounts listed
     ├── api/mailDomains.ts      the mail domains a form offers, to an address
     │                           and to an organization's links
     ├── api/trash.ts            the trash's routes: listed, restored, deleted for
