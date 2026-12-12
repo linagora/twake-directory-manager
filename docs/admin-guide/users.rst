@@ -320,18 +320,19 @@ server generates each password. The panel, now :guilabel:`New passwords`,
 lists each account’s identifier, full name, email and new password, with:
 
 - :guilabel:`Download as CSV`, which downloads ``passwords.csv``: one row per
-  account, the columns ``uid``, ``displayName``, ``mail`` and ``password`` (the
-  attribute names, as :guilabel:`Export selection` heads its columns), UTF-8
-  with a byte-order mark. The password is written exactly as generated: a
+  account, the columns ``uid``, ``displayName``, ``mail`` and ``password``
+  (the attribute names, whatever the interface's language, for a mail merge
+  or a script), UTF-8 with a byte-order mark. The password is written exactly as generated: a
   password starting with ``=``, ``+``, ``-`` or ``@`` is not prefixed with an
   apostrophe, as other cells are, since that would change it; a spreadsheet
   that reads such a cell as a formula shows an error in its place, while the
   file itself holds the right password;
-- :guilabel:`Copy`, which copies the table, one line per account, the cells
-  separated by tabs (where the browser refuses the clipboard, the table is
+- :guilabel:`Copy`, which copies the table with its headings, one line per
+  account, the cells separated by tabs, a name starting with ``=``, ``+``,
+  ``-`` or ``@`` prefixed with an apostrophe as in a file (where the browser refuses the clipboard, the table is
   selected, to copy by hand);
-- the reminder :guilabel:`These passwords are shown once: keep them safe and
-  delete the file once handed out.`
+- the reminder :guilabel:`These passwords are shown once: keep them safe, and
+  once handed out delete the file and clear them from the clipboard history.`
 
 The passwords are shown **only once**. Closing the panel before they were
 downloaded or copied asks :guilabel:`Close? The passwords will not be shown
@@ -341,7 +342,8 @@ the others are reset.
 
 Selected accounts whose password you may not set are left out, and the panel
 says how many: a local administrator resets the accounts of the organizations
-they administer, and the helpdesk of an organization those of the
+they administer, the global administrator those waiting in transit too
+(unlike :guilabel:`Move to…`), and the helpdesk of an organization those of the
 organization it helps, for whom :guilabel:`Reset passwords…` is the one
 action of the action bar. A reader is not offered it. Neither the console nor
 the server sends the passwords by mail: hand them over through a safe channel.

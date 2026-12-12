@@ -17,7 +17,7 @@ import {
   type BulkPanel,
 } from '../console/bulk';
 import type { ConsoleContext } from '../console/context';
-import { downloadCsv, writeCsv } from '../csv';
+import { downloadCsv, unformula, writeCsv } from '../csv';
 import { explainRefusal, helpdeskRefusal, passwordRefusal } from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
@@ -38,8 +38,11 @@ export interface NewPassword {
 
 /**
  * The file of the passwords given (`passwords.csv`): one row an account,
- * its identifier, full name, mail and password, under the names of their
- * attributes, as the lists' export heads its columns. The password is
+ * its identifier, full name, mail and password. Its headings are the
+ * attributes' names (`uid`, `displayName`, `mail` and `password` on the QA
+ * stack), on purpose, whatever the interface's language: the file feeds a
+ * mail merge or a script, which read the same names from every
+ * administrator; the panel and Copy say translated headings. The password is
  * written as it is: the apostrophe that keeps a spreadsheet from reading a
  * cell opening on `=`, `+`, `-` or `@` as a formula would make it another
  * password, and the server's generated ones hold no character a formula
@@ -106,10 +109,13 @@ export class BulkPasswordActions {
       return false;
     }
     const total = kept.length;
-    ctx.panel.open(t('bulk.passwordsTitle', { count: total }), body =>
-      render(
-        body,
-        html`
+    // Wide from the start: the passwords' table replaces the form in it.
+    ctx.panel.open(
+      t('bulk.passwordsTitle', { count: total }),
+      body =>
+        render(
+          body,
+          html`
           <form class="dc-form">
             ${leftOut ? html`<p class="dc-hint">${leftOut}</p>` : ''}
             <p>${t('bulk.passwordsGenerated')}</p>
@@ -130,7 +136,9 @@ export class BulkPasswordActions {
               )}</button>
             </div>
           </form>`
-      )
+        ),
+      false,
+      true
     );
     if (!ctx.panel.isOpen()) return false;
     const action = bulkPanel(ctx.panel);
@@ -203,6 +211,10 @@ export class BulkPasswordActions {
     try {
       for (const [id, entry] of kept) {
         count(done);
+        // Read before the request: once the server has answered, nothing
+        // that throws may count a password changed as not reset.
+        const name = ctx.roleValue(entity, entry, 'displayName') ?? '';
+        const mail = ctx.roleValue(entity, entry, 'primaryEmail') ?? '';
         try {
           const result = await ctx.api.resetPassword(
             entity,
@@ -211,12 +223,7 @@ export class BulkPasswordActions {
             force
           );
           if (result.password) {
-            given.push({
-              id,
-              name: ctx.roleValue(entity, entry, 'displayName') ?? '',
-              mail: ctx.roleValue(entity, entry, 'primaryEmail') ?? '',
-              password: result.password,
-            });
+            given.push({ id, name, mail, password: result.password });
             mustChange &&= result.forceChange ?? force;
           } else refused.push(`${id}: ${t('app.error')}`);
         } catch (err) {
@@ -260,8 +267,11 @@ export class BulkPasswordActions {
     // one is closed, as a single reset's does.
     if (given.length)
       ctx.panel.whenFree(() =>
-        ctx.panel.open(t('bulk.passwordsShown'), inner =>
-          this.show(inner, entity, given, words)
+        ctx.panel.open(
+          t('bulk.passwordsShown'),
+          inner => this.show(inner, entity, given, words),
+          false,
+          true
         )
       );
   }
@@ -396,6 +406,9 @@ export class BulkPasswordActions {
     });
     ctx.panel.setDirty((): boolean => !kept);
 
+    // Counted as kept once clicked: the page cannot tell whether the browser
+    // saved the file or its save dialog was cancelled, and asking each time
+    // after a download would teach to answer Close without reading.
     download?.addEventListener('click', () => {
       downloadCsv('passwords.csv', passwordsCsv(entity, given));
       keep();
@@ -417,10 +430,20 @@ export class BulkPasswordActions {
       };
       if (!navigator.clipboard) return failed();
       // One line an account, the cells parted by tabs: pasted into a
-      // spreadsheet, each lands in its column.
+      // spreadsheet, each lands in its column. A tab or a line break in a
+      // name would shift the cells, and a name opening on `=` would be
+      // evaluated, as in a file (see `unformula`); the password is pasted as
+      // generated, as `passwordsCsv` writes it.
+      const cell = (value: string): string =>
+        unformula(value.replace(/[\t\r\n]+/g, ' '));
       const text = [
         columns,
-        ...given.map(row => [row.id, row.name, row.mail, row.password]),
+        ...given.map(row => [
+          cell(row.id),
+          cell(row.name),
+          cell(row.mail),
+          row.password,
+        ]),
       ]
         .map(cells => cells.join('\t'))
         .join('\n');

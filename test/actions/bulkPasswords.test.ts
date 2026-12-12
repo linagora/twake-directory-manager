@@ -59,6 +59,13 @@ const refusals = (body: HTMLElement): string[] =>
 const asking = (body: HTMLElement): boolean =>
   body.querySelector<HTMLElement>('[data-leave]')?.hidden === false;
 
+/** Whether a reload would ask first: the browser's question, the page dirty. */
+const reloadAsks = (): boolean => {
+  const leaving = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(leaving);
+  return leaving.defaultPrevented;
+};
+
 /** How many times the list was read. */
 const reads = (calls: string[]): number =>
   calls.filter(call => call.startsWith('listBounded(users')).length;
@@ -170,7 +177,7 @@ describe('actions/bulkPasswords', () => {
       ['dave', 'Dave Martin', 'dave@example.com', 'dave-pw'],
     ]);
     expect(body.querySelector('[data-passwords-help]')?.textContent).to.equal(
-      'These passwords are shown once: keep them safe and delete the file once handed out. Each account will have to change its password at its next sign-in.'
+      'These passwords are shown once: keep them safe, and once handed out delete the file and clear them from the clipboard history. Each account will have to change its password at its next sign-in.'
     );
     // Neither downloaded nor copied: Done asks first, Back keeps them.
     click(body, '[data-done]');
@@ -202,7 +209,7 @@ describe('actions/bulkPasswords', () => {
     await until(() => !!body.querySelector('[data-download-passwords]'));
     expect(sent).to.deep.equal({ carol: { forceChange: false } });
     expect(body.querySelector('[data-passwords-help]')?.textContent).to.equal(
-      'These passwords are shown once: keep them safe and delete the file once handed out.'
+      'These passwords are shown once: keep them safe, and once handed out delete the file and clear them from the clipboard history.'
     );
   });
 
@@ -220,6 +227,8 @@ describe('actions/bulkPasswords', () => {
     resetting(mounted, {});
     click(body, 'button[type="submit"]');
     await until(() => !!body.querySelector('[data-download-passwords]'));
+    // Shown and kept nowhere yet: a reload asks first.
+    expect(reloadAsks()).to.equal(true);
     const originalCreate = URL.createObjectURL;
     const originalRevoke = URL.revokeObjectURL;
     let captured: Blob | undefined;
@@ -247,7 +256,8 @@ describe('actions/bulkPasswords', () => {
         'carol,"Petit, Carol",carol@example.com,=Ab3-x\r\n' +
         'dave,Dave Martin,dave@example.com,dave-pw\r\n'
     );
-    // Kept: Done closes at once.
+    // Kept: a reload no longer asks, and Done closes at once.
+    expect(reloadAsks()).to.equal(false);
     click(body, '[data-done]');
     expect(panel.hidden).to.be.true;
   });
@@ -266,19 +276,23 @@ describe('actions/bulkPasswords', () => {
     });
     try {
       const mounted = await selection({
-        carol: account('carol', sales, 'Carol Petit'),
+        carol: account('carol', sales, '=Carol\tPetit'),
       });
       const { body, panel } = mounted;
       resetting(mounted, {});
       click(body, 'button[type="submit"]');
       await until(() => !!body.querySelector('[data-copy-passwords]'));
       const copy = body.querySelector<HTMLElement>('[data-copy-passwords]');
+      expect(reloadAsks()).to.equal(true);
       copy?.click();
       await until(() => copy?.textContent === 'Copied');
+      // A tab in a name would shift the cells, and a name opening on `=`
+      // would be evaluated where it is pasted.
       expect(written).to.deep.equal([
         'Identifier\tFull name\tEmail\tPassword\n' +
-          'carol\tCarol Petit\tcarol@example.com\tcarol-pw',
+          "carol\t'=Carol Petit\tcarol@example.com\tcarol-pw",
       ]);
+      expect(reloadAsks()).to.equal(false);
       press('Escape');
       expect(panel.hidden).to.be.true;
     } finally {

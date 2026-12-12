@@ -542,7 +542,7 @@ const en: Catalogue = {
   'bulk.passwordsDone.other': '{count} passwords reset',
   'bulk.passwordsShown': 'New passwords',
   'bulk.passwordsKeep':
-    'These passwords are shown once: keep them safe and delete the file once handed out.',
+    'These passwords are shown once: keep them safe, and once handed out delete the file and clear them from the clipboard history.',
   'bulk.passwordsMustChange':
     'Each account will have to change its password at its next sign-in.',
   'bulk.passwordColumn': 'Password',
@@ -1287,7 +1287,7 @@ const fr: Catalogue = {
   'bulk.passwordsDone.other': '{count} mots de passe réinitialisés',
   'bulk.passwordsShown': 'Nouveaux mots de passe',
   'bulk.passwordsKeep':
-    'Ces mots de passe ne sont affichés qu’une fois : gardez-les en lieu sûr et supprimez le fichier une fois qu’ils sont remis.',
+    'Ces mots de passe ne sont affichés qu’une fois : gardez-les en lieu sûr et, une fois remis, supprimez le fichier et effacez-les de l’historique du presse-papiers.',
   'bulk.passwordsMustChange':
     'Chaque compte devra changer son mot de passe à sa prochaine connexion.',
   'bulk.passwordColumn': 'Mot de passe',
@@ -1946,7 +1946,7 @@ const mn: Catalogue = {
   'bulk.passwordsDone': '{count} нууц үг дахин тохирууллаа',
   'bulk.passwordsShown': 'Шинэ нууц үгс',
   'bulk.passwordsKeep':
-    'Эдгээр нууц үг зөвхөн нэг удаа харагдана: аюулгүй хадгалж, хүлээлгэн өгсний дараа файлыг устгана уу.',
+    'Эдгээр нууц үг зөвхөн нэг удаа харагдана: аюулгүй хадгалж, хүлээлгэн өгсний дараа файлыг устгаж, санах ойн түүхээс арилгана уу.',
   'bulk.passwordsMustChange':
     'Бүртгэл бүр дараагийн нэвтрэлтээрээ нууц үгээ солих шаардлагатай.',
   'bulk.passwordColumn': 'Нууц үг',

@@ -39,7 +39,7 @@ test.describe('LIST Reset passwords… on a selection', () => {
     await app.expectToast('3 passwords reset');
     await expect(dialog.rows).toHaveCount(3);
     await expect(dialog.dialog).toContainText(
-      'These passwords are shown once: keep them safe and delete the file once handed out.'
+      'These passwords are shown once: keep them safe, and once handed out delete the file and clear them from the clipboard history.'
     );
 
     const shown = await dialog.passwords();

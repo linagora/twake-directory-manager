@@ -348,7 +348,8 @@ export class Directory {
       if (error instanceof InvalidCredentialsError) return false;
       throw error;
     } finally {
-      await client.unbind();
+      // A failed unbind must not hide what the bind answered.
+      await client.unbind().catch(() => undefined);
     }
   }
 

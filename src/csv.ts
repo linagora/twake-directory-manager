@@ -107,10 +107,19 @@ export function parseCsv(text: string): CsvTable {
  * @returns the cell, escaped and neutralised
  */
 export function csvCell(value: string, delimiter = ','): string {
-  return quotedCell(
-    /^[=+\-@\t\r]/.test(value) ? `'${value}` : value,
-    delimiter
-  );
+  return quotedCell(unformula(value), delimiter);
+}
+
+/**
+ * A value a spreadsheet will not evaluate: one opening on `= + - @`, a tab or
+ * a carriage return gets an apostrophe before it (see {@link csvCell}), in a
+ * file or pasted from the clipboard alike.
+ *
+ * @param value value to write
+ * @returns the value, neutralised
+ */
+export function unformula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }
 
 /**
