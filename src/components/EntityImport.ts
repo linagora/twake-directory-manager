@@ -45,6 +45,8 @@ export interface ImportOptions {
   translator: Translator;
   /** What the directory asks of a password, said when it refuses a row's */
   passwordRules?: LocalizedText;
+  /** The attributes the server disables and deletes on, when it serves the lifecycle feature (#427) */
+  scheduled?: { disable?: string; deletion?: string };
   /**
    * Told of a failure in work the component starts without waiting for it
    * (see `background`); the console's own reporter, or the log when absent
@@ -419,7 +421,8 @@ export class EntityImport {
       this.fields,
       resolvers,
       this.options.translator,
-      this.options.entity.mainAttribute
+      this.options.entity.mainAttribute,
+      this.options.scheduled
     );
     this.step = 'review';
     this.paint();

@@ -50,6 +50,8 @@ export class EntryPage {
   readonly copyButton: Locator;
   /** The plain message standing for a card that cannot be shown */
   readonly notice: Locator;
+  /** "Will be disabled on …", "Will be deleted on …", under the name (#427) */
+  readonly scheduled: Locator;
 
   constructor(page: Page, scope: Locator) {
     this.page = page;
@@ -69,6 +71,7 @@ export class EntryPage {
     this.dn = this.technical.locator('code');
     this.copyButton = this.dn.locator('xpath=following-sibling::button[1]');
     this.notice = scope.locator('p.dc-empty');
+    this.scheduled = this.article.locator('[data-scheduled]');
   }
 
   /**

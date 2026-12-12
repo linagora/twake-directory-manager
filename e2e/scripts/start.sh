@@ -31,6 +31,11 @@ if grep -qs DM_TRASH_BASE "$QA_DIR/.generated/instances.env"; then
 else
   echo "==> Trash: off (the image's ldap-rest has no trashApi with watchedBases), TRASH and A11Y-16 skip"
 fi
+if grep -qs lifecycleSchedule "$QA_DIR/.generated/instances.env"; then
+  echo "==> Scheduled lifecycle: task on, first run in an hour, LIFE runs"
+else
+  echo "==> Scheduled lifecycle: off (the image's ldap-rest has no lifecycleSchedule), LIFE skips"
+fi
 
 ip() {
   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \

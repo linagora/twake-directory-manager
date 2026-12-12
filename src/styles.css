@@ -1340,8 +1340,31 @@
   overflow: visible;
 }
 
-.dc-transit-waiting h2 + .dc-muted {
+.dc-transit-waiting h2 + .dc-muted,
+.dc-upcoming h2 + .dc-muted {
   margin: -8px 0 16px;
+}
+
+/* Upcoming (#427): what the server will disable, then delete, a list each. */
+.dc-upcoming h3 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+.dc-upcoming .dc-table-scroll + h3 {
+  margin-top: 24px;
+}
+
+.dc-upcoming-table td:first-child {
+  font-weight: 550;
+}
+
+.dc-upcoming-table td:nth-child(2) {
+  font-weight: 400;
+}
+
+.dc-upcoming-table tbody tr {
+  cursor: default;
 }
 
 /* The note left with a hand-over (#421), under whom it is for: in a row of
@@ -2518,18 +2541,22 @@ select.dc-input {
   white-space: normal;
 }
 
-/* Both buttons whole: the cells' 340px cap cut Delete for good to "…" */
-.dc-table td.dc-trash-actions {
+/* Both buttons whole: the cells' 340px cap cut Delete for good to "…"; the
+   same for Postpone… and Cancel of Upcoming (#427) */
+.dc-table td.dc-trash-actions,
+.dc-table td.dc-upcoming-actions {
   max-width: none;
   overflow: visible;
 }
 
-.dc-trash-actions {
+.dc-trash-actions,
+.dc-upcoming-actions {
   white-space: nowrap;
   text-align: end;
 }
 
-.dc-trash-actions .dc-button + .dc-button {
+.dc-trash-actions .dc-button + .dc-button,
+.dc-upcoming-actions .dc-button + .dc-button {
   margin-inline-start: 8px;
 }
 

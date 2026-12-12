@@ -17,7 +17,6 @@
 import {
   attributeHint,
   attributeLabel,
-  beforeToday,
   comparableDn,
   editableByteSize,
   entryValue,
@@ -25,6 +24,7 @@ import {
   foldedText,
   isDnShaped,
   parseByteSize,
+  pastSchedule,
   patternRefusal,
   rdnValue,
   resolveText,
@@ -45,6 +45,7 @@ import { append, html, render, type SafeHtml } from '../shared/html';
 import { bindHelp, describeField, helpMarkup, hintMarkup } from '../ui/field';
 import type { Announce } from '../ui/announce';
 import { bindCompletion } from './addressCompletion';
+import { booleanSelect, reminderSelect, reminderValues } from './choiceFields';
 import * as drafts from './formDraft';
 
 /** An entry a pointer field may land on. */
@@ -153,6 +154,8 @@ export interface FormOptions {
    * offers none: the field stays the text box it was
    */
   mailDomains?: (organization?: string) => Promise<string[]>;
+  /** Where the server disables and deletes, when it does (#427): no past date there */
+  scheduled?: { disable?: string; deletion?: string };
   /** Called with the attributes to write and those to clear */
   onSubmit(
     values: Record<string, string | string[]>,
@@ -681,13 +684,15 @@ export class EntityForm {
       : '';
     const control = this.searches.has(name)
       ? this.pickerMarkup(name)
-      : attr.type === 'array'
-        ? this.tokenMarkup(name, attr)
-        : attr.type === 'pointer'
-          ? this.pointerMarkup(name, attr)
-          : attr.type === 'boolean'
-            ? this.booleanMarkup(name)
-            : this.inputMarkup(name, attr);
+      : hasRole(attr, 'accountReminderDays')
+        ? reminderSelect(name, this.values[name], translator)
+        : attr.type === 'array'
+          ? this.tokenMarkup(name, attr)
+          : attr.type === 'pointer'
+            ? this.pointerMarkup(name, attr)
+            : attr.type === 'boolean'
+              ? booleanSelect(name, this.values[name][0], translator)
+              : this.inputMarkup(name, attr);
 
     const pointer = attr.type === 'pointer' || attr.items?.type === 'pointer';
     const text = this.label(name, attr);
@@ -763,20 +768,6 @@ export class EntityForm {
         <ul class="dc-picker-results" id="dc-complete-${name}"
           role="listbox" data-completions hidden></ul>
       </div>`;
-  }
-
-  private booleanMarkup(name: string): SafeHtml {
-    const { translator } = this.options;
-    const value = (this.values[name][0] ?? '').toUpperCase();
-    return html`<select id="dc-field-${name}" name="${name}" class="dc-input">
-      <option value="">${translator.t('form.none')}</option>
-      <option value="TRUE"${value === 'TRUE' ? ' selected' : ''}>${translator.t(
-        'form.true'
-      )}</option>
-      <option value="FALSE"${value === 'FALSE' ? ' selected' : ''}>${translator.t(
-        'form.false'
-      )}</option>
-    </select>`;
   }
 
   private pointerMarkup(name: string, attr: SchemaAttribute): SafeHtml {
@@ -920,13 +911,16 @@ export class EntityForm {
         this.bindPicker(name, wrapper);
         continue;
       }
-      if (attr.type === 'array') {
+      // A reminder's delays are chosen, not typed, multi-valued or not.
+      const reminder = hasRole(attr, 'accountReminderDays');
+      if (attr.type === 'array' && !reminder) {
         this.bindTokens(name, wrapper);
         continue;
       }
       const store = (raw: string): void => {
-        this.values[name] =
-          raw === ''
+        this.values[name] = reminder
+          ? reminderValues(raw)
+          : raw === ''
             ? []
             : [attr.type === 'date' ? EntityForm.toDirectoryDate(raw) : raw];
       };
@@ -1847,9 +1841,10 @@ export class EntityForm {
   /**
    * What the server's own rules refuse in a field, where the schema marks the
    * rule rather than spelling it as a pattern: a size it normalizes, and an
-   * expiry, which may not be in the past. A date the entry already holds is
-   * not judged again: the form does not send it back, and the server judges
-   * only what it is sent.
+   * expiry or a disable date, which may not be in the past (the server
+   * refuses the first, and would act on the second at once, #427). A date
+   * the entry already holds is not judged again: the form does not send it
+   * back, and the server judges only what it is sent.
    *
    * @param name attribute name
    * @param attr its schema definition
@@ -1861,7 +1856,7 @@ export class EntityForm {
     attr: SchemaAttribute,
     list: string[]
   ): string | undefined {
-    const { translator, entry } = this.options;
+    const { translator, entry, scheduled } = this.options;
     if (
       attr.normalize === 'byteSize' &&
       list.some(value => parseByteSize(value) === undefined)
@@ -1869,11 +1864,10 @@ export class EntityForm {
       // The console's words, with examples, rather than the schema's hint:
       // shown under the field already, it said no more once refused.
       return translator.t('form.notSize');
-    if (hasRole(attr, 'accountExpiry')) {
-      const stored = toList(entryValue(entry, name));
-      if (list.some(value => !stored.includes(value) && beforeToday(value)))
-        return translator.t('form.pastDate');
-    }
+    const stored = toList(entryValue(entry, name));
+    const fresh = list.filter(value => !stored.includes(value));
+    if (fresh.some(value => pastSchedule(name, attr, value, scheduled)))
+      return translator.t('form.pastDate');
     return undefined;
   }
 

@@ -192,6 +192,11 @@ export class EntryView {
         );
       },
       lock,
+      // Only where the server acts on the dates (#427): elsewhere a
+      // deletion date is a note, and the card does not promise it.
+      scheduled: ctx.api.lifecycle.served
+        ? ctx.api.lifecycle.dates(entity)
+        : undefined,
       onUnlock:
         (canWrite || canHelp) && dn && ctx.api.passwordPolicy.locks?.unlocks
           ? (): void =>

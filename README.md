@@ -200,6 +200,63 @@ A local administrator finds in _To_ only the organizations the server lets
 them search, which ldap-rest 2.10.0 limits to those they read, until
 [linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906).
 
+### Scheduled disables and deletions
+
+Off by default. ldap-rest's lifecycle task disables an account on its
+disable date and deletes it on its deletion date; the console then lists
+what falls due within 30 days on the Overview (_Upcoming_) and says the
+dates on the account's card
+([admin guide](docs/admin-guide/users.rst)). It needs ldap-rest 2.10.0 and,
+from the deployment:
+
+1. The plugin, beside any other extra:
+
+```
+DM_EXTRA_PLUGINS=core/twake/lifecycleSchedule
+```
+
+2. For the disable date, which the stock Twake schema lacks: the directory's
+   schema declares `twakeDisableDate` (ldap-rest's
+   [schema amendment](https://github.com/linagora/ldap-rest/blob/master/docs/client-development/examples/ldif/twake-disable-date-schema-amendment.ldif)),
+   and a user schema of your own, ldap-rest's `twake/users.json` plus the
+   field, with the role `accountDisableDate`, is served through
+   `DM_LDAP_FLAT_SCHEMA` ([the QA stack's](scripts/qa-environment/schemas/users.json)),
+   mounted under `/app/node_modules/ldap-rest/static/schemas/` as the
+   organization schema of [Helpdesk and readers](#helpdesk-and-readers) is.
+   Without it, only the deletion date is acted on.
+3. The task, which disables and deletes for real once turned on:
+
+```
+DM_TWAKE_LIFECYCLE_SCHEDULE_ENABLED=true
+DM_TWAKE_LIFECYCLE_SCHEDULE_INTERVAL=3600     # seconds between runs, the default
+DM_TWAKE_LIFECYCLE_REMINDER_DAYS=30,7         # optional, none by default
+```
+
+Neither the console nor ldap-rest sends mail: a reminder is a `disableDue` or
+`deletionDue` event, published by `core/twake/lifecycleEvents` to the targets
+its rules name, for a consumer to act on. Reminders need `core/storage`, which
+remembers what was raised. An account can set its own delays in an integer
+attribute carrying the `accountReminderDays` role, in no stock schema: the
+form then offers _Deployment default_ (no value, the option's delays apply),
+_No reminder_ (`0`) and 7, 14 or 30 days, and the card says the choice in the
+same words. See ldap-rest's
+[scheduled lifecycle actions](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/twake/lifecycle-schedule.md).
+
+_Upcoming_ is read through ldap-rest, scoped by the authorization plugin
+(`authzLinid1` in the image); without one, ldap-rest refuses it and the
+section says it could not be read. The console shows the dates and
+_Upcoming_ only while the task runs (`features.lifecycle.enabled`): with
+the plugin loaded and its task off, nothing promises a date nothing acts
+on. The QA stack turns it on at the default interval, its first run an
+hour after start-up.
+
+A row of _Upcoming_ offers _Postpone…_ and _Cancel_ to whoever may change
+the account, judged by the organization the list carries for each account
+([linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909)).
+ldap-rest 2.10.0 does not carry it: the rows then offer no action, rather
+than reading every account listed, and the name leads to the card, where
+_Edit_ changes the dates.
+
 ### Authentication
 
 The default is OpenID Connect, with any provider — LemonLDAP::NG is one. The

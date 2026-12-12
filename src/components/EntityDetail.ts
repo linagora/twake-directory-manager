@@ -18,8 +18,10 @@
 import {
   accountState,
   attributeLabel,
+  beforeToday,
   displayValue,
   entryValue,
+  formatDate,
   HELPDESK_STATES,
   isDnShaped,
   isNamedValue,
@@ -32,6 +34,7 @@ import {
 import { lockedByFailures, type AccountLock } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
+import { reminderLabel } from './choiceFields';
 import type { Translator } from '../i18n';
 import type { EntityDescriptor, Entry, SchemaAttribute } from '../types';
 import { background, type Reporter } from '../shared/background';
@@ -71,6 +74,8 @@ const ROLE_GROUPS: Record<string, string> = {
   mailboxType: 'mailbox',
   writePolicy: 'mailbox',
   accountExpiry: 'lifecycle',
+  accountDisableDate: 'lifecycle',
+  accountReminderDays: 'lifecycle',
 };
 
 /**
@@ -134,6 +139,11 @@ export interface DetailOptions {
   lock?: AccountLock;
   /** Lift that lock, when the caller may */
   onUnlock?: () => void;
+  /**
+   * The attributes of the dates the server disables and deletes the
+   * account on, when it does (#427): a date to come is said under the name
+   */
+  scheduled?: { disable?: string; deletion?: string };
   /** Create an organization under this one, when they may */
   onCreateChild?: () => void;
   /** Readable name of the entry a pointer lands on, when its schema has one */
@@ -263,6 +273,7 @@ export class EntityDetail {
         }
         ${this.addresseeMarkup()}
         ${this.lockMarkup()}
+        ${this.scheduleMarkup()}
 
         <section class="dc-card">
           <h3>${translator.t('detail.attributes')}</h3>
@@ -451,9 +462,16 @@ export class EntityDetail {
               <div class="dc-attribute">
                 <dt>${this.label(name, attr)}</dt>
                 <dd>${
-                  list.length === 0
-                    ? html`<span class="dc-muted">${translator.t('form.none')}</span>`
-                    : list.map(value => this.valueMarkup(name, value))
+                  // A reminder's delays in words, none being the
+                  // deployment's default rather than nothing (#427).
+                  hasRole(attr, 'accountReminderDays')
+                    ? html`<span class="dc-value">${reminderLabel(
+                        list,
+                        translator
+                      )}</span>`
+                    : list.length === 0
+                      ? html`<span class="dc-muted">${translator.t('form.none')}</span>`
+                      : list.map(value => this.valueMarkup(name, value))
                 }</dd>
               </div>`;
       const heading = this.groupOf(name, attr);
@@ -641,6 +659,42 @@ export class EntityDetail {
           ? translator.t('lock.since', { date })
           : translator.t('lock.administrativeSince', { date })
     }</p>`;
+  }
+
+  /**
+   * When the server will disable or delete the account, under its name with
+   * its lock: a date already past is no promise, the server acting on it at
+   * its next run or never. Said as the directory stores it, in UTC days. The
+   * disable sweep acts only on an account still in the `enabled` state: a
+   * disabled one is promised no disabling, whereas the deletion date holds
+   * whatever the state.
+   */
+  private scheduleMarkup(): SafeHtml {
+    const { scheduled, entry, entity, translator } = this.options;
+    const status = entity.accountStatus;
+    const enabled =
+      !!status &&
+      accountState(
+        entity,
+        status,
+        values(entryValue(entry, status))[0] ?? ''
+      ) === 'enabled';
+    const lines = (['disable', 'deletion'] as const).flatMap(kind => {
+      if (kind === 'disable' && !enabled) return [];
+      const attribute = scheduled?.[kind];
+      const value = attribute
+        ? values(entryValue(entry, attribute))[0]
+        : undefined;
+      if (!value || beforeToday(value)) return [];
+      const date = formatDate(value, translator.language);
+      // A value that is no date, which the server ignores, promises nothing.
+      if (date === value) return [];
+      return [translator.t(`schedule.${kind}On`, { date })];
+    });
+    return html`${lines.map(
+      line =>
+        html`<p class="dc-muted dc-detail-notice" data-scheduled>${line}</p>`
+    )}`;
   }
 
   /**

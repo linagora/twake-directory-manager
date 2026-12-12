@@ -247,6 +247,10 @@ export class ListsView {
           entity,
           translator: ctx.translator(),
           passwordRules: ctx.api.settings.passwordRules,
+          // Only where the server acts on the dates (#427), as the card does.
+          scheduled: ctx.api.lifecycle.served
+            ? ctx.api.lifecycle.dates(entity)
+            : undefined,
           pointerOptions: (
             branch: string
           ): Promise<{ dn: string; label: string }[]> =>

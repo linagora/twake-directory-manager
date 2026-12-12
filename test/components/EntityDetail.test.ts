@@ -728,6 +728,46 @@ describe('EntityDetail', () => {
     expect(card('en', {})).to.not.include('more entr');
   });
 
+  it('should say a reminder in words, as the form offers it (#427)', () => {
+    const reminded: EntityDescriptor = {
+      ...users,
+      schema: {
+        attributes: {
+          ...users.schema.attributes,
+          twakeReminderDays: {
+            type: 'array',
+            items: { type: 'integer' },
+            role: 'accountReminderDays',
+            label: { en: 'Notify before' },
+          },
+        },
+      },
+    };
+    /** What the card says under _Notify before_. */
+    const said = (stored: string[], language = 'en'): string => {
+      const container = page();
+      new EntityDetail({
+        entity: reminded,
+        entry: { uid: 'alice', twakeReminderDays: stored },
+        translator: new Translator(language),
+        canWrite: true,
+        canDelete: true,
+        onEdit: () => undefined,
+        onDelete: () => undefined,
+        onStatus: () => undefined,
+        onResetPassword: () => undefined,
+      }).render(container);
+      const term = Array.from(container.querySelectorAll('dt')).find(
+        candidate => candidate.textContent === 'Notify before'
+      );
+      return term?.nextElementSibling?.textContent?.trim() ?? '';
+    };
+    expect(said([])).to.equal('Deployment default');
+    expect(said(['0'])).to.equal('No reminder');
+    expect(said(['14'])).to.equal('14 days before');
+    expect(said(['7', '30'])).to.equal('7, 30 days before');
+  });
+
   it('should escape what the directory holds', () => {
     const container = page();
     new EntityDetail({

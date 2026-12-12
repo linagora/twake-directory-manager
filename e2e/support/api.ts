@@ -122,3 +122,43 @@ export async function inTrash(page: Page, dn: string): Promise<boolean> {
   };
   return entries.some(entry => entry.originalDn === dn);
 }
+
+/**
+ * Whether the server serving this page acts on the disable and deletion dates and lists them:
+ * ldap-rest's `core/twake/lifecycleSchedule` publishes its upcoming view in `features.lifecycle`
+ * from 2.10.0 (#427), and the console shows it only while the task runs, as the stack has it.
+ * The suite also runs against the floor of the range.
+ */
+export async function serverSchedulesLifecycle(page: Page): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  const lifecycle = (
+    answer.body as {
+      features?: {
+        lifecycle?: { enabled?: boolean; endpoints?: { upcoming?: string } };
+      };
+    }
+  ).features?.lifecycle;
+  return lifecycle?.enabled === true && !!lifecycle.endpoints?.upcoming;
+}
+
+/**
+ * Whether the server's upcoming list carries each account's organization, which the console
+ * judges Postpone… and Cancel by (linagora/ldap-rest#909); ldap-rest 2.10.0 does not, and the
+ * list offers no row action.
+ *
+ * @param link the users' organization link attribute
+ */
+export async function upcomingCarriesOrganization(
+  page: Page,
+  link: string
+): Promise<boolean> {
+  const answer = await callApi(
+    page,
+    'GET',
+    '/api/v1/lifecycle/upcoming?days=30'
+  );
+  const { upcoming = [] } = answer.body as {
+    upcoming?: Record<string, unknown>[];
+  };
+  return upcoming.some(item => item[link] !== undefined);
+}

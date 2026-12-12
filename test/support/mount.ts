@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import nock from 'nock';
 
 import { ConsoleApiClient } from '../../src/api/ConsoleApiClient';
+import type { LifecycleFeature } from '../../src/api/lifecycle';
 import type { TrashFeature } from '../../src/api/trash';
 import { DirectoryConsole } from '../../src/DirectoryConsole';
 import type { Entry, Scope } from '../../src/types';
@@ -52,6 +53,11 @@ export interface MountOptions {
    * is
    */
   trash?: TrashFeature;
+  /**
+   * What the server says of its scheduled lifecycle actions
+   * (`features.lifecycle`), none by default, as for the trash
+   */
+  lifecycle?: LifecycleFeature;
   /**
    * Answers of the server a test needs, set before the mount's own: `nock`
    * answers with the first interceptor matching, and the mount answers every
@@ -170,6 +176,8 @@ export async function mountConsole(
   const config = read<{ features: Record<string, unknown> }>('config.json');
   if (options.trash) config.features.trash = options.trash;
   else delete config.features.trash;
+  if (options.lifecycle) config.features.lifecycle = options.lifecycle;
+  else delete config.features.lifecycle;
   server.get('/api/v1/config').reply(200, config);
   const granted: Scope | null =
     typeof scope === 'string' ? read<Scope>(`scopes/${scope}.json`) : scope;

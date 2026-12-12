@@ -12,13 +12,11 @@ import { ConsoleSettings } from './consoleSettings';
 import type {
   AttachedEntries,
   AttachedEntry,
-  ConsoleFeatures,
   EntityDescriptor,
   EntitySchema,
   Entry,
   EntryList,
   ExternalMembers,
-  LocalizedText,
   OrganizationNode,
   PasswordPolicies,
   PasswordPolicy,
@@ -50,58 +48,12 @@ import {
 } from '../format';
 import { readGroupEntries } from './groupEntries';
 import { PasswordPolicyRoutes } from './passwordPolicy';
-import { TrashRoutes, type TrashFeature } from './trash';
+import type { ConfigResponse } from './config';
+import { LifecycleRoutes } from './lifecycle';
+import { TrashRoutes } from './trash';
 import { mailDomainLookup, type MailDomains } from './mailDomains';
 
 export type { MailDomains } from './mailDomains';
-
-interface FlatResource {
-  name: string;
-  singularName: string;
-  pluralName: string;
-  label?: LocalizedText;
-  singularLabel?: LocalizedText;
-  mainAttribute: string;
-  base: string;
-  schema: EntitySchema;
-}
-
-interface ConfigResponse {
-  apiPrefix: string;
-  ldapBase: string;
-  features: {
-    ldapFlatGeneric?: { flatResources?: FlatResource[] };
-    ldapGroups?: {
-      enabled?: boolean;
-      base?: string;
-      mainAttribute?: string;
-      schema?: EntitySchema;
-    };
-    ldapOrganizations?: {
-      enabled?: boolean;
-      topOrganization?: string;
-      organizationClass?: string[];
-      pathSeparator?: string;
-      endpoints?: { search?: string };
-      schema?: EntitySchema;
-    };
-    openidconnect?: { endpoints?: { logout?: string } };
-    /** What the image's own plugin says about the console itself */
-    console?: ConsoleFeatures;
-    externalUsersInGroups?: {
-      enabled?: boolean;
-      branch?: string;
-      rdnAttribute?: string;
-      managedDomains?: string[];
-    };
-    /** ldap-rest's `twake/james` */
-    james?: { teamMailboxAnyDomain?: boolean };
-    /** ldap-rest's `core/ldap/passwordPolicy`, which manages policies from 0.21.0 */
-    ldapPasswordPolicy?: { endpoints?: Record<string, string | undefined> };
-    /** ldap-rest's `core/ldap/trashApi` */
-    trash?: TrashFeature;
-  };
-}
 
 /** Tell whether an attribute carries a role, single or among several. */
 export function hasRole(
@@ -413,6 +365,10 @@ export class ConsoleApiClient {
   );
   /** The trash: what a deletion keeps, restored or deleted for good */
   readonly trash = new TrashRoutes((path, init) => this.call(path, init));
+  /** The dates the server disables and deletes accounts on, and what falls due */
+  readonly lifecycle = new LifecycleRoutes((path, init) =>
+    this.call(path, init)
+  );
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -572,6 +528,7 @@ export class ConsoleApiClient {
         : undefined;
     this.passwordPolicy.discover(config.features.ldapPasswordPolicy?.endpoints);
     this.trash.discover(config.features.trash);
+    this.lifecycle.discover(config.features.lifecycle);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);

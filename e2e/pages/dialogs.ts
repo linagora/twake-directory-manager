@@ -238,3 +238,36 @@ export class AddToGroupsDialog {
     await expect(this.chosen.filter({ hasText: group })).toBeVisible();
   }
 }
+
+/** Postpone…, from a row of Upcoming on the Overview (#427): another day for the date */
+export class PostponeDialog {
+  readonly page: Page;
+  readonly dialog: Locator;
+  readonly title: Locator;
+  readonly date: Locator;
+  readonly hint: Locator;
+  readonly error: Locator;
+  readonly postponeButton: Locator;
+  readonly cancelButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.dialog = page.getByRole('dialog');
+    this.title = this.dialog.getByRole('heading', { level: 2 });
+    this.date = this.dialog.getByLabel('New date', { exact: true });
+    this.hint = this.dialog.locator('#dc-upcoming-date-hint');
+    this.error = this.dialog.locator('[data-error]');
+    this.postponeButton = this.dialog.getByRole('button', {
+      name: 'Postpone',
+      exact: true,
+    });
+    this.cancelButton = this.dialog.locator('[data-cancel]');
+  }
+
+  async expectOpen(title?: string): Promise<void> {
+    await expect(this.dialog).toBeVisible();
+    if (title) await expect(this.title).toHaveText(title);
+    await expect(this.date).toBeVisible();
+    await scanHere(this.page);
+  }
+}

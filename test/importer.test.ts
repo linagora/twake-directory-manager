@@ -547,6 +547,71 @@ describe('CSV import', () => {
       ]);
     });
 
+    it('should refuse a disable date already past, as the form does (#427)', () => {
+      const dated: ImportField[] = [
+        ['uid', { type: 'string', required: true, label: { en: 'Login' } }],
+        [
+          'twakeDisableDate',
+          {
+            type: 'date',
+            role: 'accountDisableDate',
+            label: { en: 'Disable date' },
+          },
+        ],
+      ];
+      const columns = ['uid', 'twakeDisableDate'];
+      const rows = prepareRows(
+        {
+          headers: columns,
+          rows: [
+            ['a', '2020-01-01'],
+            ['b', '2999-01-01'],
+          ],
+          delimiter: ';',
+        },
+        columns,
+        dated,
+        {},
+        translator
+      );
+      expect(rows[0].errors).to.deep.equal([
+        'Disable date: “2020-01-01” is earlier than today',
+      ]);
+      expect(rows[1].values).to.deep.equal({
+        uid: 'b',
+        twakeDisableDate: '29990101000000Z',
+      });
+    });
+
+    it('should refuse a past date on the attribute the server names, role or not', () => {
+      const dated: ImportField[] = [
+        ['uid', { type: 'string', required: true, label: { en: 'Login' } }],
+        ['stopOn', { type: 'date', label: { en: 'Stop on' } }],
+      ];
+      const columns = ['uid', 'stopOn'];
+      const table = {
+        headers: columns,
+        rows: [['a', '2020-01-01']],
+        delimiter: ';',
+      };
+      const [named] = prepareRows(
+        table,
+        columns,
+        dated,
+        {},
+        translator,
+        undefined,
+        {
+          disable: 'stopOn',
+        }
+      );
+      expect(named.errors).to.deep.equal([
+        'Stop on: “2020-01-01” is earlier than today',
+      ]);
+      const [unserved] = prepareRows(table, columns, dated, {}, translator);
+      expect(unserved.errors).to.deep.equal([]);
+    });
+
     it('should refuse a size or a past expiry, as the server would', () => {
       const ruled: ImportField[] = [
         ['uid', { type: 'string', required: true, label: { en: 'Login' } }],

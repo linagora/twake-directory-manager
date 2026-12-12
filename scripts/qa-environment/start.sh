@@ -66,14 +66,17 @@ else
   : >"$GENERATED_DIR/instances.env"
 fi
 
+# The plugins the image's ldap-rest has that the stack turns on, in DM_EXTRA_PLUGINS
+extra_plugins=()
+
 # The trash, where the image's ldap-rest says which deletes it keeps (linagora/ldap-rest#880):
 # the accounts' and the groups' branches, as a deployment that turns it on should (#423). The
 # file store keeps what a restore puts back, and who deleted what. The run on the floor of the
 # range has no trash, and the trash's tests skip.
 if docker run --rm --entrypoint grep twake-directory-manager-qa -q watchedBases \
   /app/node_modules/ldap-rest/dist/plugins/ldap/trashApi.js 2>/dev/null; then
+  extra_plugins+=(core/storage core/ldap/trashApi)
   cat >>"$GENERATED_DIR/instances.env" <<ENV
-DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi
 DM_STORAGE_BACKEND=file
 DM_STORAGE_FILE_DIRECTORY=/tmp/ldap-rest-storage
 DM_TRASH_BASE=ou=trash,dc=example,dc=com
@@ -82,6 +85,32 @@ ENV
   echo "==> QA trash: on (ldap-rest $ldap_rest says which deletes it keeps)"
 else
   echo "==> QA trash: off (ldap-rest $ldap_rest has no trashApi with watchedBases: the trash's tests skip)"
+fi
+
+# The scheduled lifecycle actions (ldap-rest 2.10.0, #427): the task on, as the console shows
+# its dates and Upcoming view only then, at its default interval of an hour. Its first run is
+# one interval after start-up, never during the e2e suite, and no seeded account holds a date
+# (seed.ldif): nothing is disabled or deleted under a test. No reminder delay nor reminder
+# attribute, so the task needs no core/storage of its own. The users get the stack's own
+# schema, ldap-rest's plus the disable date (schemas/users.json, twakeDisableDate in
+# ldap/twake-schema.ldif). The task runs in the console's instance only, the machines' API
+# instance serving the same directory. The run on the floor of the range has neither, and the
+# lifecycle's tests skip.
+static_schemas=/app/node_modules/ldap-rest/static/schemas
+if docker run --rm --entrypoint test twake-directory-manager-qa \
+  -f /app/node_modules/ldap-rest/dist/plugins/twake/lifecycleSchedule.js 2>/dev/null; then
+  extra_plugins+=(core/twake/lifecycleSchedule)
+  cat >>"$GENERATED_DIR/instances.env" <<ENV
+DM_TWAKE_LIFECYCLE_SCHEDULE_ENABLED=true
+DM_INSTANCE_API_TWAKE_LIFECYCLE_SCHEDULE_ENABLED=false
+DM_LDAP_FLAT_SCHEMA=$static_schemas/qa/users.json,$static_schemas/twake/positions.json,$static_schemas/twake/nomenclature/twakeTitle.json,$static_schemas/twake/nomenclature/twakeAccountStatus.json,$static_schemas/twake/nomenclature/twakeListType.json,$static_schemas/twake/nomenclature/twakeMailboxType.json,$static_schemas/twake/nomenclature/twakeDomain.json
+ENV
+  echo "==> QA lifecycle: task on, hourly (ldap-rest $ldap_rest schedules lifecycle actions)"
+else
+  echo "==> QA lifecycle: off (ldap-rest $ldap_rest has no lifecycleSchedule: the lifecycle's tests skip)"
+fi
+if [ "${#extra_plugins[@]}" -gt 0 ]; then
+  echo "DM_EXTRA_PLUGINS=$(IFS=,; echo "${extra_plugins[*]}")" >>"$GENERATED_DIR/instances.env"
 fi
 
 echo "==> Starting OpenLDAP as compose project '$QA_PROJECT'"
