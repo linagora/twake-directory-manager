@@ -104,10 +104,10 @@ describe('actions/transit', () => {
       bases?: string[]
     ): Promise<Mounted> => {
       // The scenario is a group Sophie does not write: keep the delegation
-      // out of it, as a server before it answered none.
+      // out of it, as a deployment delegating none.
       const scope = read<Scope>('scopes/sophie.martin.json');
       if (!delegated) delete scope.delegatedGroups;
-      // A server keeping no address for a hand-over, before ldap-rest 2.10.0.
+      // A deployment keeping no address for a hand-over.
       if (!addressed) scope.transitAddress = null;
       // Where any sender finds the addressee: as recorded unless given; `[]`
       // where the deployment names no base.

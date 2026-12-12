@@ -442,7 +442,7 @@ describe('Rights, from the scopes the QA server describes', () => {
         true
       ).watchesPasswords()
     ).to.equal(false);
-    // An administrator before ldap-rest 2.10.0, whose scope names no role
+    // An administrator whose scope names no role: an authorization without roles
     const admin = read<Scope>('scopes/eric.dubois.json');
     for (const branch of admin.branches) delete branch.role;
     expect(new Rights(admin, null, false).watchesPasswords()).to.equal(true);

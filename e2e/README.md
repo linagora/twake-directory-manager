@@ -62,7 +62,7 @@ objects reach (a panel opened, a card shown, the console loaded), on top of the 
 `scripts/start.sh` runs the QA environment's own `scripts/qa-environment/start.sh` (OpenLDAP
 with the Twake schemas, the ppolicy and memberof overlays and `ldap/seed.ldif`; Dex over it; the
 console) as compose project **`twake-directory-manager-e2e`**, on ports 18700 (console),
-18701 (Dex) and 18702 (the API alone, signed with HMAC, from ldap-rest 2.7.0), so that it runs
+18701 (Dex) and 18702 (the API alone, signed with HMAC), so that it runs
 beside a QA environment (`twake-directory-manager-qa`, 18600 to 18602). `E2E_PROJECT`,
 `E2E_APP_PORT`, `E2E_SSO_PORT` and `E2E_API_PORT` change them.
 The console is configured as a deployment should be: admin, who administers the top

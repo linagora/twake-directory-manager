@@ -1,9 +1,5 @@
 import { LoginPage, PostponeDialog } from '../pages';
 import { ADMIN, ERIC } from '../support/accounts';
-import {
-  serverSchedulesLifecycle,
-  upcomingCarriesOrganization,
-} from '../support/api';
 import { expect, test } from '../support/fixtures';
 
 /** Today plus `days`, in UTC, as a date input takes it: the server counts UTC days */
@@ -24,14 +20,6 @@ function said(date: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-const SKIP = 'ldap-rest before 2.10.0 schedules no disable nor deletion (#427)';
-/** The stack's users' organization link, which a row action is judged by */
-const LINK = 'twakeDepartmentLink';
-const UNLINKED =
-  'the upcoming list carries no organization before linagora/ldap-rest#909: no row action';
-const LINKED =
-  'the upcoming list carries the organization (linagora/ldap-rest#909)';
-
 test.describe('LIFE scheduled disables and deletions', () => {
   test('LIFE-01 a disable date set on the form is said on the card and listed in Upcoming', async ({
     page,
@@ -39,7 +27,6 @@ test.describe('LIFE scheduled disables and deletions', () => {
   }) => {
     const user = await directory.createUser();
     const app = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
-    test.skip(!(await serverSchedulesLifecycle(page)), SKIP);
     const tomorrow = utcDate(1);
 
     await app.entry().action('Edit').click();
@@ -87,8 +74,6 @@ test.describe('LIFE scheduled disables and deletions', () => {
       },
     });
     const app = await new LoginPage(page).loginAs(ADMIN);
-    test.skip(!(await serverSchedulesLifecycle(page)), SKIP);
-    test.skip(!(await upcomingCarriesOrganization(page, LINK)), UNLINKED);
 
     const disable = app.upcomingRow('To be disabled', user.displayName);
     await expect(disable.getByRole('cell').nth(1)).toHaveText(said(utcDate(2)));
@@ -138,55 +123,6 @@ test.describe('LIFE scheduled disables and deletions', () => {
     ]);
   });
 
-  test('LIFE-04 without the organization in the list, no row action: the dates change on the card', async ({
-    page,
-    directory,
-  }) => {
-    const user = await directory.createUser({
-      extra: {
-        twakeDisableDate: stored(utcDate(2)),
-        twakeDeletionDate: stored(utcDate(20)),
-      },
-    });
-    const app = await new LoginPage(page).loginAs(ADMIN);
-    test.skip(!(await serverSchedulesLifecycle(page)), SKIP);
-    test.skip(await upcomingCarriesOrganization(page, LINK), LINKED);
-
-    // Whether the caller writes the account is not known without reading it
-    const disable = app.upcomingRow('To be disabled', user.displayName);
-    await expect(disable.getByRole('cell').nth(1)).toHaveText(said(utcDate(2)));
-    await expect(app.upcoming.getByRole('button')).toHaveCount(0);
-    await expect(
-      app.upcomingList('To be disabled').getByRole('columnheader')
-    ).toHaveCount(2);
-
-    await disable.getByRole('link', { name: user.displayName }).click();
-    const card = app.entry();
-    await card.expectName(user.displayName);
-    await card.action('Edit').click();
-    const form = app.form();
-    const later = utcDate(9);
-    await form.fill('Disable date', later);
-    await form.control('Deletion date').fill('');
-    await form.submit();
-    await app.expectToast('Saved');
-    await expect(card.scheduled).toHaveText([
-      `Will be disabled on ${said(later)}`,
-    ]);
-    expect(await directory.values(user.dn, 'twakeDeletionDate')).toEqual([]);
-
-    await app.open('');
-    await expect(
-      app
-        .upcomingRow('To be disabled', user.displayName)
-        .getByRole('cell')
-        .nth(1)
-    ).toHaveText(said(later));
-    await expect(
-      app.upcomingRow('To be deleted', user.displayName)
-    ).toHaveCount(0);
-  });
-
   test('LIFE-03 a local administrator’s Upcoming lists the accounts of their branches only', async ({
     page,
     directory,
@@ -203,16 +139,15 @@ test.describe('LIFE scheduled disables and deletions', () => {
       extra: { twakeDeletionDate: stored(utcDate(4)) },
     });
     const app = await new LoginPage(page).loginAs(tenant.admin);
-    test.skip(!(await serverSchedulesLifecycle(page)), SKIP);
 
     const row = app.upcomingRow('To be disabled', ours.displayName);
     await expect(row.getByRole('cell').nth(1)).toHaveText(said(utcDate(3)));
-    // An action where the list says the account is theirs; none on a list without it
+    // An action, the list saying the account is theirs (linagora/ldap-rest#909)
     await expect(
       row.getByRole('button', {
         name: `Postpone the disable of ${ours.displayName}`,
       })
-    ).toHaveCount((await upcomingCarriesOrganization(page, LINK)) ? 1 : 0);
+    ).toHaveCount(1);
     await expect(app.upcoming.getByText(theirs.displayName)).toHaveCount(0);
 
     const eric = await loginInNewContext(ERIC);

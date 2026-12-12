@@ -113,8 +113,7 @@ Addressing a hand-over
 
 .. note::
 
-   :guilabel:`To` and the note need ldap-rest 2.10.0 and a deployment that
-   turns them on. Without them, a hand-over is for any administrator, as
+   :guilabel:`To` and the note need a deployment that turns them on. Without them, a hand-over is for any administrator, as
    above. Neither the console nor the server sends a mail: the server
    publishes the hand-over as an event, and tells people only where the
    deployment has a service listening to it.
@@ -126,11 +125,11 @@ organizations: ask the operations team.
 
 .. note::
 
-   From ldap-rest 2.11.0, the operations team names where any sender
-   searches the addressee (``DM_AUTHZ_TRANSIT_TARGET_BASES``, the whole
-   organization tree in a single company's directory). :guilabel:`To` then
-   finds every organization there by its name or path, whether you see it or
-   not, and nothing else of it.
+   The operations team may name where any sender searches the addressee
+   (``DM_AUTHZ_TRANSIT_TARGET_BASES``, the whole organization tree in a
+   single company's directory). :guilabel:`To` then finds every organization
+   there by its name or path, whether you see it or not, and nothing else of
+   it.
 
 Entries attached to no organization
 -----------------------------------

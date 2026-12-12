@@ -8,7 +8,7 @@
 # defaults overridden carelessly would publish all of that to whoever reaches
 # the port. It refuses to start that way unless told to.
 #
-# With DM_INSTANCES (ldap-rest 2.7.0), the image runs one server per name it
+# With DM_INSTANCES, the image runs one server per name it
 # lists, each on a port of its own, and each gets a list composed the same
 # way: DM_INSTANCE_<NAME>_AUTH_PLUGINS, _CONSOLE_PLUGINS, _EXTRA_PLUGINS,
 # _PLUGINS_OVERRIDE and _ALLOW_ANONYMOUS take the place of the common

@@ -2,11 +2,7 @@
 
 ## Unreleased
 
-Built on ldap-rest 2.10.0.
-
-### Security
-
-- The image moves to ldap-rest 2.10.0; nothing the console reads changed.
+Requires ldap-rest 2.11.0 (was 2.1.0): upgrade the server first.
 
 ### Features
 
@@ -77,7 +73,7 @@ Built on ldap-rest 2.10.0.
   ([README](README.md#password-policies), #426)
 
 - _Scheduled disables and deletions_: where the server's task runs
-  (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the
+  (ldap-rest's `twake/lifecycleSchedule`, turned on), the
   Overview's _Upcoming_ lists the accounts of your branches to be disabled
   or deleted within 30 days, each name leading to the card; an account's
   card says _Will be disabled on…_ and _Will be deleted on…_; the form
@@ -85,10 +81,10 @@ Built on ldap-rest 2.10.0.
   offers a choice of reminder (_Deployment default_, _No reminder_, 7, 14
   or 30 days) for an attribute the schema gives the `accountReminderDays`
   role, which the card says in the same words. _Postpone…_ and _Cancel_
-  are offered on a row to whoever may change the account once the list
-  carries its organization
-  ([linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909));
-  until then the dates are changed on the card. Reminders are events
+  are offered on a row to whoever may change the account, judged by the
+  organization the list carries
+  ([linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909)).
+  Reminders are events
   ldap-rest publishes, not mails. Nothing of it shows while the task is
   off ([README](README.md#scheduled-disables-and-deletions), #427)
 
@@ -96,12 +92,12 @@ Built on ldap-rest 2.10.0.
   is for (_To_) and leave a note for the receiving administrator. The card
   and the transit listings say _For_ and show the note, the Overview lists
   first what is for you, the banner's _Transit_ counter counts only what you
-  may claim, and _Claim…_ preselects the addressee. It needs ldap-rest 2.10.0
-  and a deployment that turns it on
+  may claim, and _Claim…_ preselects the addressee. It needs a deployment
+  that turns it on
   ([README](README.md#addressed-hand-overs)); a local administrator finds in
   _To_ only the organizations they read, unless the deployment names where
-  to search (ldap-rest 2.11.0,
-  [linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906))
+  to search
+  ([linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906))
   (#421)
 
 - _Helpdesk and readers_: an organization can name a helpdesk and readers.
@@ -111,14 +107,12 @@ Built on ldap-rest 2.10.0.
   (_You administer_, _You are the helpdesk of_, _Read only_), and the
   organization's form shows the _Helpdesk_ and _Readers_ fields where the
   schema declares them; a helpdesk named reader of a sub-organization stays
-  its helpdesk there. It needs ldap-rest 2.10.0 and a deployment that
-  turns the roles on ([README](README.md#helpdesk-and-readers), #424)
+  its helpdesk there. It needs a deployment that turns the roles on ([README](README.md#helpdesk-and-readers), #424)
 
 - _Deleted items_: where the server keeps a trash, a deleted account or
   group is restored, with its groups and roles, or deleted for good from a
   page of its own, and the delete question says how long it can be
-  restored. It needs ldap-rest 2.10.0, and is off in the image
-  by default ([README](README.md#deleted-items), #423)
+  restored. It is off in the image by default ([README](README.md#deleted-items), #423)
 
 ### Bug Fixes
 

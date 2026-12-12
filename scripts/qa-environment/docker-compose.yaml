@@ -51,9 +51,9 @@ services:
       - DM_LDAP_BASE=dc=example,dc=com
       - DM_LDAP_TOP_ORGANIZATION=ou=organization,dc=example,dc=com
       - DM_LDAP_GROUP_BASE=ou=groups,dc=example,dc=com
-      # Where the accounts are (README, Password policies): from ldap-rest 2.9.0 an account's
-      # password-status, unlock and password-policy routes answer 404 for any DN that is not
-      # directly under it, and it defaults to DM_LDAP_BASE, above ou=users
+      # Where the accounts are (README, Password policies): an account's password-status,
+      # unlock and password-policy routes answer 404 for any DN that is not directly under it,
+      # and it defaults to DM_LDAP_BASE, above ou=users
       - DM_LDAP_USERS_BASE=ou=users,dc=example,dc=com
       - DM_AUTHZ_GROUP_ADMIN_ATTRIBUTE=twakeGroupAdminOrgLink
       - DM_AUTHZ_TRANSIT_BRANCH=ou=Transit,ou=organization,dc=example,dc=com
@@ -68,21 +68,18 @@ services:
       - DM_PPOLICY_WARN_DAYS=14
       - DM_AUTHZ_GLOBAL_BRANCHES=ou=policies,dc=example,dc=com
       - DM_AUTHZ_GLOBAL_WRITE_BRANCHES=ou=domains,ou=nomenclature,dc=example,dc=com
-      # An organization's helpdesk and readers (ldap-rest 2.10.0, #424), as a deployment turns
-      # them on: the directory's schema declares the two links (ldap/twake-schema.ldif), and the
-      # organization schema, ldap-rest's own plus the two fields (schemas/organizations.json),
-      # is mounted under ldap-rest's static schemas, where the console reads it. An older
-      # ldap-rest ignores the two options and shows the fields, which then grant nothing.
+      # An organization's helpdesk and readers (#424), as a deployment turns them on: the
+      # directory's schema declares the two links (ldap/twake-schema.ldif), and the organization
+      # schema, ldap-rest's own plus the two fields (schemas/organizations.json), is mounted
+      # under ldap-rest's static schemas, where the console reads it.
       - DM_AUTHZ_HELPDESK_ATTRIBUTE=twakeHelpdeskLink
       - DM_AUTHZ_READER_ATTRIBUTE=twakeReaderLink
       - DM_ORGANIZATION_SCHEMA=/app/node_modules/ldap-rest/static/schemas/qa/organizations.json
-      # A hand-over addressed to an organization, with a note (ldap-rest 2.10.0, #421): the
-      # directory's schema declares the two attributes on accounts and groups
-      # (ldap/twake-schema.ldif). An older ldap-rest ignores the two options, and its scope names
-      # no `transitAddress`: the console then hands over to any administrator, as before.
+      # A hand-over addressed to an organization, with a note (#421): the directory's schema
+      # declares the two attributes on accounts and groups (ldap/twake-schema.ldif).
       - DM_AUTHZ_TRANSIT_TARGET_ATTRIBUTE=twakeTransitTarget
       - DM_AUTHZ_TRANSIT_NOTE_ATTRIBUTE=twakeTransitNote
-      # Where any sender finds the organization a hand-over is for (ldap-rest 2.11.0, #906): the
+      # Where any sender finds the organization a hand-over is for (#906): the
       # whole tree, as a single company's directory would. Every sender searches every base
       # named: a shared directory names one per tenant only if hand-overs across tenants are
       # meant, and none otherwise (README, Addressed hand-overs).
@@ -90,22 +87,20 @@ services:
       - DM_OIDC_SERVER=http://sso:${QA_SSO_PORT:?}
       - DM_OIDC_CLIENT_ID=twake-directory-manager
       - DM_OIDC_CLIENT_SECRET=qa-client-secret-qa-client-secret
-      # ldap-rest 2.1.0 wants a session key of its own, at least 32 characters
+      # ldap-rest wants a session key of its own, at least 32 characters
       - DM_OIDC_SESSION_SECRET=qa-session-secret-qa-session-secret-qa
       # Dex's `sub` is opaque: authzLinid1 looks the administrator up by uid, which Dex
       # publishes as preferred_username
       - DM_OIDC_USERNAME_CLAIM=preferred_username
       - DM_AUTHZ_IDENTITY=req.userName
       - DM_BASE_URL=http://localhost:${QA_APP_PORT:?}
-    # The API alone on 8082, signed with HMAC as the service of `admin` (README, The API alone
-    # on another port): start.sh writes the file when the image's ldap-rest runs instances
-    # (2.7.0), and an empty one otherwise
+    # The API alone on 8082, signed with HMAC as the service of `admin` (README, The API alone,
+    # on another port), the trash and the scheduled lifecycle actions: start.sh writes the file
     env_file:
       - path: .generated/instances.env
         required: false
-    # The user schema of the scheduled lifecycle actions (ldap-rest 2.10.0, #427), ldap-rest's
-    # own plus the disable date, which start.sh names in DM_LDAP_FLAT_SCHEMA when the image's
-    # ldap-rest has the plugin.
+    # The user schema of the scheduled lifecycle actions (#427), ldap-rest's own plus the
+    # disable date, which start.sh names in DM_LDAP_FLAT_SCHEMA.
     volumes:
       - ./schemas/organizations.json:/app/node_modules/ldap-rest/static/schemas/qa/organizations.json:ro
       - ./schemas/users.json:/app/node_modules/ldap-rest/static/schemas/qa/users.json:ro

@@ -176,8 +176,7 @@ definition — see [flat-generic](https://github.com/linagora/ldap-rest/blob/mas
   change the account: a local administrator for the accounts of their
   organizations. A lock held with no failed sign-in, set by an administrator
   or by SCIM (`active: false`), is shown as an administrator's or a tool's,
-  without _Unlock_. Unlocking needs ldap-rest 2.6.2: before it, the directory
-  refuses the change.
+  without _Unlock_.
 - **The page size is remembered**, along with the chosen language.
 - **A group may open its members to other organizations.** When
   `/v1/authz/scope` lists a group in `delegatedGroups`, the console offers its
@@ -186,7 +185,7 @@ definition — see [flat-generic](https://github.com/linagora/ldap-rest/blob/mas
   the caller's own organizations and refuses a member of another one. A server
   that does not answer `delegatedGroups` offers nothing new.
 - **A group's members are found by email address.** With ldap-rest's
-  `core/ldap/externalUsersInGroups` (ldap-rest 0.19.0 or later), an address no entry holds is offered as an
+  `core/ldap/externalUsersInGroups`, an address no entry holds is offered as an
   _external member_: the console sends `mail=<address>,<branch>`, and the
   server creates the entry. An address at one of the directory's own mail
   domains (`DM_MAIL_DOMAIN`) is refused before sending: it belongs to an

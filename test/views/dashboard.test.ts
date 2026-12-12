@@ -20,7 +20,7 @@ import {
 const users = 'ou=users,dc=example,dc=com';
 const top = 'ou=organization,dc=example,dc=com';
 
-/** What ldap-rest 2.10.0 says of its lifecycle task, the task on. */
+/** What ldap-rest says of its lifecycle task, the task on. */
 const feature: LifecycleFeature = {
   enabled: true,
   intervalSeconds: 3600,
@@ -67,7 +67,7 @@ const upcoming: UpcomingEntry[] = [
     twakeDepartmentLink: `ou=Backend,ou=Engineering,${top}`,
   },
 ];
-/** The same, as ldap-rest 2.10.0 lists them: no organization. */
+/** The same, attached to no organization: none listed. */
 const unlinked: UpcomingEntry[] = upcoming.map(
   ({ twakeDepartmentLink: _link, ...item }) => item
 );
@@ -240,9 +240,9 @@ describe('views/dashboard: Upcoming', () => {
     ).to.deep.equal(['Postpone…', 'Cancel', 'Postpone…', 'Cancel']);
   });
 
-  it('should offer nothing on a listing without the organization, the name leading to the card', async () => {
-    // ldap-rest 2.10.0: whether the caller writes the account is not known
-    // without reading it, which the list does not do for each row.
+  it('should offer nothing on an account listed without its organization, the name leading to the card', async () => {
+    // Whether the caller writes the account is not known without reading
+    // it, which the list does not do for each row.
     for (const scope of ['admin', 'eric.dubois'] as const) {
       const { root, unmount } = await overview(
         { upcoming: unlinked },

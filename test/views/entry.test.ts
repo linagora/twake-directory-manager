@@ -1342,7 +1342,7 @@ describe('an account’s card, by the caller’s role on its organization (#424)
   });
 
   describe('the dates the server acts on (#427)', () => {
-    /** What ldap-rest 2.10.0 says of its lifecycle task, the task on. */
+    /** What ldap-rest says of its lifecycle task, the task on. */
     const lifecycle = {
       enabled: true,
       entities: {

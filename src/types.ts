@@ -250,15 +250,13 @@ export interface Scope {
   } | null;
   /**
    * Groups whose members the caller manages through a delegation, as
-   * ldap-rest reports them. Absent on an older server: no delegation is
-   * offered
+   * ldap-rest reports them. Absent when it delegates none
    */
   delegatedGroups?: { dn: string; manageMembers: boolean }[];
   /**
    * Whether the caller links an organization to any mail domain, not only to
    * those an organization above it links: the writer of the top organization
-   * and of the global one do. Absent before the ldap-rest that added it,
-   * whose rule the console then reads from the branches
+   * and of the global one do
    */
   linksAnyDomain?: boolean;
   /**

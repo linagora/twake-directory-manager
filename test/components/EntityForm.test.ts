@@ -875,7 +875,7 @@ describe('EntityForm', () => {
         'dc-hint-mail dc-identifier-mail dc-error-mail'
       );
       expect(error?.hidden).to.equal(false);
-      // The hint as ldap-rest 2.1.0 words it reads after the refusal too.
+      // A hint worded as a refusal reads after it too.
       expect(error?.textContent).to.equal(
         '“not-an-email” is not valid. Expected an email address'
       );

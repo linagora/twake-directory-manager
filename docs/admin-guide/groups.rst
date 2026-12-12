@@ -65,7 +65,7 @@ Conversely, the card of an account lists, under :guilabel:`Groups`, the
 groups it belongs to, each with its type (*sales-team · Shared mailbox*) —
 from its ``memberOf`` when the directory maintains it (OpenLDAP's
 ``memberof`` overlay), otherwise by searching the groups whose ``member``
-holds its DN (this needs ldap-rest 0.20.1).
+holds its DN.
 
 An account is added to groups from its own card, without opening each group:
 

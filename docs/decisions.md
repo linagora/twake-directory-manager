@@ -219,3 +219,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR, #412), 2026-12-12; to be confirmed by Xavier Guimard in review.
 - Why: with the apostrophe, about one password in sixteen would have been handed out wrong, an error nothing shows; without it, a spreadsheet's error shows where to look.
 - Scope: `passwords.csv` of _Reset passwords…_ (`writeCsv`'s verbatim columns); the other exports unchanged.
+
+## 2026-12-12, [Tech] The console requires ldap-rest 2.11.0
+
+- Decision: the supported floor (`ldapRest.min`) moves from 2.1.0 to 2.11.0, the version the image builds on and CI tests (`ldapRest.tested`). A server below it is neither tested nor supported: the console calls what 2.11.0 serves without a fallback, and what served older servers is removed — the e2e suite's version probes and the cases that only ran on 2.10.0, the QA stack's detection of instances, the trash and the lifecycle task (now always on), and the reading of a scope without `linksAnyDomain` from its branches. A deployment upgrades ldap-rest before the console.
+- Decided by: Xavier Guimard, 2026-12-12.
+- Why: the 2.11.0 fixes are used without fallback — the state given at creation (linagora/ldap-rest#916), the accounts read by `ids=` (#917), the addressees of a hand-over (#906), the password listings naming each account's organization (#910 to #913), the role a sub-organization inherits in the scope (#905); keeping older servers working would mean a second path for each, which nothing tests. With the floor at the tested version, the e2e matrix runs one leg.
+- Scope: `package.json` (`ldapRest.min`), the README's _ldap-rest version_, the e2e suite and the QA stack, the CHANGELOG; supersedes the floor of ADR 0008.

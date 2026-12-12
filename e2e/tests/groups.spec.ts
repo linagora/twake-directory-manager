@@ -14,11 +14,7 @@ import {
   SOPHIE,
   ORG,
 } from '../support/accounts';
-import {
-  callApi,
-  deletionOutcome,
-  serverDelegatesGroups,
-} from '../support/api';
+import { callApi, deletionOutcome } from '../support/api';
 import { uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
@@ -502,10 +498,6 @@ test.describe('delegated group members', () => {
     directory,
   }) => {
     const app = await new LoginPage(page).loginAs(SOPHIE, 'groups/all-staff');
-    test.skip(
-      !(await serverDelegatesGroups(page)),
-      'the server delegates no group membership (ldap-rest before 2.2.0)'
-    );
     const joining = await directory.createUser({ org: salesOrg });
     const card = app.entry();
     await card.expectName('all-staff');
@@ -540,10 +532,6 @@ test.describe('delegated group members', () => {
 
   test('GROUP-12 eric sees the Engineering members only', async ({ page }) => {
     const app = await new LoginPage(page).loginAs(ERIC, 'groups/all-staff');
-    test.skip(
-      !(await serverDelegatesGroups(page)),
-      'the server delegates no group membership (ldap-rest before 2.2.0)'
-    );
     const card = app.entry();
     await card.expectName('all-staff');
     await expect(card.relatedLinks('Members')).toHaveText([
@@ -567,10 +555,6 @@ test.describe('delegated group members', () => {
     page,
   }) => {
     const app = await new LoginPage(page).loginAs(SOPHIE, 'groups/all-staff');
-    test.skip(
-      !(await serverDelegatesGroups(page)),
-      'the server delegates no group membership (ldap-rest before 2.2.0)'
-    );
     const members = app.entry().related('Members');
     await expect(
       members.getByRole('row').filter({ hasText: 'alice' }).getByRole('cell')

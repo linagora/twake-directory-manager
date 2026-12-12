@@ -21,13 +21,9 @@ async function readDownload(download: Download): Promise<string> {
  */
 test.describe('ROLE helpdesk and readers of an organization (#424)', () => {
   test.describe('as the helpdesk and the reader', () => {
+    // ROLE-02 calls the server as henry
     test.beforeEach(async ({ page }) => {
-      // The roles from ldap-rest 2.10.0; on the floor of the range, henry holds nothing
       await new LoginPage(page).loginAs(HENRY);
-      test.skip(
-        (await roleOn(page, ORG.humanResources)) !== 'helpdesk',
-        'no helpdesk role on this server'
-      );
     });
 
     test('ROLE-01 the helpdesk sets a password and switches an account between Active and Disabled, nothing else', async ({

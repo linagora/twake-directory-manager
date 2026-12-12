@@ -241,9 +241,8 @@ const POINTER_LOOKUP_LIMIT = 50;
 
 /**
  * A DN the group list can take in a raw filter: ldap-rest refuses any other
- * character there — `.`, `@` and `'` before ldap-rest 0.20.1, `+`
- * still — and `*`, `(`, `)`, `&` and `|`, which it accepts, would change what
- * the filter means.
+ * character there — `+` among them — and `*`, `(`, `)`, `&` and `|`, which
+ * it accepts, would change what the filter means.
  */
 const FILTER_SAFE_DN = /^[\w=, .@'-]+$/;
 

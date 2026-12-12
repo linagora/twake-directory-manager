@@ -74,7 +74,7 @@ The console edits the OpenLDAP password policies kept under
 policies, set `DM_PPOLICY_DEFAULT_DN` to the one slapd applies by default
 (`olcPPolicyDefault`): ldap-rest cannot read it, and without it no policy is
 the default one. Set `DM_LDAP_USERS_BASE` to the branch holding the accounts
-(`ou=users` under `DM_LDAP_BASE`): from ldap-rest 2.9.0 an account's lock, its
+(`ou=users` under `DM_LDAP_BASE`): an account's lock, its
 password's expiry and the policy applied to it are read and changed only
 directly under it, and it defaults to `DM_LDAP_BASE`; elsewhere the server
 answers that the account does not exist, the card says neither lock nor
@@ -187,10 +187,9 @@ Off by default: a deletion is final. Turned on, a deleted account or group
 goes to ldap-rest's trash for `DM_TRASH_RETENTION_DAYS` (30 by default), and
 the console's _Deleted items_ page restores it, with its groups and roles,
 or deletes it for good ([admin guide](docs/admin-guide/deleted-items.rst)).
-It needs ldap-rest 2.10.0, which serves the trash's API and
-says which deletes it keeps
+ldap-rest serves the trash's API and says which deletes it keeps
 ([linagora/ldap-rest#880](https://github.com/linagora/ldap-rest/issues/880));
-an older one has neither:
+the deployment turns it on:
 
 ```
 DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi
@@ -218,8 +217,8 @@ longer be restored. See ldap-rest's
 Off by default. An organization can name a helpdesk, who sets an account's
 password, lifts a lock and switches it between Active and Disabled, and
 readers, who only read and export
-([admin guide](docs/admin-guide/scope.rst)). It needs ldap-rest 2.10.0 and
-three things from the deployment:
+([admin guide](docs/admin-guide/scope.rst)). It needs three things from the
+deployment:
 
 1. The directory's schema declares the two links on the organization: apply
    ldap-rest's
@@ -245,17 +244,16 @@ Without the schema, the roles are set directly in the directory; without the
 two variables, the fields are shown and grant nothing.
 
 The roles of an organization apply to its sub-organizations: a helpdesk named
-only reader of a sub-organization is still its helpdesk there, and from
-ldap-rest 2.11.0 the banner lists it under _You are the helpdesk of_
+only reader of a sub-organization is still its helpdesk there, and the
+banner lists it under _You are the helpdesk of_
 ([linagora/ldap-rest#905](https://github.com/linagora/ldap-rest/issues/905)).
 
 ### Addressed hand-overs
 
 Off by default. _Hand over_ can name the organization an entry is for and
 leave a note for the receiving administrator
-([admin guide](docs/admin-guide/transit.rst)). It needs ldap-rest 2.10.0, a
-transit branch (`DM_AUTHZ_TRANSIT_BRANCH`) and two things from the
-deployment:
+([admin guide](docs/admin-guide/transit.rst)). It needs a transit branch
+(`DM_AUTHZ_TRANSIT_BRANCH`) and two things from the deployment:
 
 1. The directory's schema declares the two attributes: apply ldap-rest's
    [schema amendment](https://github.com/linagora/ldap-rest/blob/master/docs/client-development/examples/ldif/twake-transit-address-schema-amendment.ldif).
@@ -272,8 +270,8 @@ consumer to act on
 ([lifecycle events](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/integrations/lifecycle-events.md#hand-overs)).
 
 A local administrator finds in _To_ only the organizations they read, unless
-the deployment names where any sender searches (ldap-rest 2.11.0,
-[linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906)):
+the deployment names where any sender searches
+([linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906)):
 
 ```
 DM_AUTHZ_TRANSIT_TARGET_BASES=ou=organization,dc=example,dc=com
@@ -293,8 +291,7 @@ Off by default. ldap-rest's lifecycle task disables an account on its
 disable date and deletes it on its deletion date; the console then lists
 what falls due within 30 days on the Overview (_Upcoming_) and says the
 dates on the account's card
-([admin guide](docs/admin-guide/users.rst)). It needs ldap-rest 2.10.0 and,
-from the deployment:
+([admin guide](docs/admin-guide/users.rst)). It needs, from the deployment:
 
 1. The plugin, beside any other extra:
 
@@ -340,9 +337,8 @@ hour after start-up.
 A row of _Upcoming_ offers _Postpone…_ and _Cancel_ to whoever may change
 the account, judged by the organization the list carries for each account
 ([linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909)).
-ldap-rest 2.10.0 does not carry it: the rows then offer no action, rather
-than reading every account listed, and the name leads to the card, where
-_Edit_ changes the dates.
+An account attached to no organization is offered no action, rather than
+read apart, and its name leads to the card, where _Edit_ changes the dates.
 
 ### Authentication
 
@@ -378,7 +374,7 @@ with this server's name in the file's `[node-handler] nodeVhosts`.
 
 One container can also serve the API alone, to scripts and other services,
 with an authentication of its own, beside the console: `DM_INSTANCES` names
-the servers, each on a port of its own (ldap-rest 2.7.0). Each takes the
+the servers, each on a port of its own. Each takes the
 common settings, and its own `DM_INSTANCE_<NAME>_<VARIABLE>` in their place:
 
 ```sh
@@ -448,7 +444,7 @@ Without `states` the field is absent.
 An account's card lists its groups from `memberOf` when the directory
 maintains it — OpenLDAP's `memberof` overlay, set for `groupOfNames` and
 `member`. Otherwise it searches the groups whose `member` holds the
-account's DN (this needs ldap-rest 0.20.1).
+account's DN.
 
 ### Hidden attributes and forwards
 
@@ -481,7 +477,7 @@ console, whatever it holds. A deployment that serves the page from one origin
 and the API from another adds the API's origin to `connect-src` in
 `DM_STATIC_CSP` (ldap-rest's `--static-csp`); `off` sends none. It also lists
 the page's origin in `DM_AUTH_TRUSTED_ORIGINS` (`--auth-trusted-origin`,
-comma-separated): from ldap-rest 2.6.0, OpenID Connect and LemonLDAP::NG refuse
+comma-separated): OpenID Connect and LemonLDAP::NG refuse
 a change a browser sends from an origin other than `DM_BASE_URL`'s. The page
 the image serves is on the API's own origin, and needs nothing.
 
@@ -493,8 +489,8 @@ A deployment with its own
 schemas mounts them and points these variables at them: the mail domains, the
 national formats and the payroll-number rules of a directory belong there,
 never in the code. A `DM_GROUP_SCHEMA` or `DM_ORGANIZATION_SCHEMA` that cannot
-be read or parsed stops the server (ldap-rest 2.6.0), where it used to serve
-groups or organizations without their rules.
+be read or parsed stops the server, rather than serve groups or
+organizations without their rules.
 
 ### Full names
 
@@ -576,22 +572,22 @@ by another application of the Workplace, need their origin in its `img-src`.
 
 ### ldap-rest version
 
-The console supports the ldap-rest version `package.json` declares: the
-floor (`ldapRest.min`) and the version the `Dockerfile` builds on and CI
-tests against (`ldapRest.tested`) are 2.1.0 and 2.11.0 today. A fallback for an
-older server is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and
-`npm run lint` refuses it once the floor passes it, until it is removed. The
-base image is a build argument:
+The console requires ldap-rest 2.11.0: the floor (`ldapRest.min` in
+`package.json`) and the version the `Dockerfile` builds on and CI tests
+against (`ldapRest.tested`) are both 2.11.0. A fallback for an older server
+is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and `npm run lint`
+refuses it once the floor passes it, until it is removed. The base image is a
+build argument:
 
 ```sh
 docker build --build-arg LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:<version> \
   -t twake-directory-manager .
 ```
 
-An older ldap-rest serves the console as far as its API matches, but is
-neither tested nor supported: below 2.1.0 it is out of the supported range
-(0.25.0 lacked parts of the scope answer, and 1.1.0 was the first to serve
-the page's `Content-Security-Policy`).
+An older ldap-rest is neither tested nor supported: the console uses what
+2.11.0 serves without a fallback (the state given at creation, the lists read
+by `ids=`, the addressees of a hand-over, the password lists, the role a
+branch inherits), and misbehaves on a server without it.
 
 ### Kubernetes
 
@@ -616,8 +612,8 @@ helm install directory-manager \
 `DM_OIDC_CLIENT_SECRET` and `DM_OIDC_SESSION_SECRET` instead — and
 `DM_LDAP_DN`, when `ldap.bindDn` is left empty — and `extraEnv` passes any
 other ldap-rest setting. `DM_OIDC_SESSION_SECRET` must be a key of its own,
-at least 32 characters, separate from the client secret: ldap-rest 2.1.0
-refuses to start without it. Those that are credentials go under
+at least 32 characters, separate from the client secret: ldap-rest refuses
+to start without it. Those that are credentials go under
 `secrets.extraEnv` instead, which lands in the Secret
 rather than a ConfigMap: the WebAdmin tokens of the `core/twake/james` and
 `core/twake/calendar` plugins, for instance,

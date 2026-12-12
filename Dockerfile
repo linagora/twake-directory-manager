@@ -5,10 +5,8 @@
 #   docker build --build-arg LDAP_REST_IMAGE=ldap-rest:local -t … .
 #
 # The ldap-rest the console is tested against: `ldapRest.tested` in
-# package.json, which `npm run lint` checks this matches. The supported
-# range (`ldapRest.min` to `ldapRest.tested`, 2.1.0 to 2.11.0 today) is in
-# the README; the console needs `--static-csp` (1.1.0) for the policy set
-# below, and the scope answer of 0.25.0.
+# package.json, which `npm run lint` checks this matches. The console
+# requires ldap-rest 2.11.0 (`ldapRest.min`, README, ldap-rest version).
 ARG LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:2.11.0
 
 # The console builds to JavaScript and CSS, which are the same whatever the
@@ -48,7 +46,7 @@ COPY docker/consoleRoot.mjs docker/consoleSettings.mjs /app/plugins/
 # with any provider — LemonLDAP::NG included — and which refuses to start
 # until DM_OIDC_SERVER, DM_OIDC_CLIENT_ID, DM_OIDC_CLIENT_SECRET,
 # DM_OIDC_SESSION_SECRET and DM_BASE_URL are set. The session key is its own,
-# at least 32 characters and different from the client secret (ldap-rest 2.1.0).
+# at least 32 characters and different from the client secret.
 #
 # The nomenclatures are flat entities like the users: a pointer field is filled
 # by listing the entity whose base it names, so a nomenclature that is not
@@ -69,9 +67,9 @@ COPY docker/consoleRoot.mjs docker/consoleSettings.mjs /app/plugins/
 # (`data:`, the logos). A value written into the page cannot run under it, nor
 # can the page be framed by another origin. A deployment that serves the page
 # from one origin and the API from another widens `connect-src` here, and
-# names the page's origin in DM_AUTH_TRUSTED_ORIGINS: from ldap-rest 2.6.0,
-# the OpenID Connect and LemonLDAP::NG plugins refuse a change a browser sends
-# from an origin other than DM_BASE_URL's.
+# names the page's origin in DM_AUTH_TRUSTED_ORIGINS: the OpenID Connect and
+# LemonLDAP::NG plugins refuse a change a browser sends from an origin other
+# than DM_BASE_URL's.
 #
 # Hidden by default, because nothing in the stack acts on them: the "other
 # mailboxes", which no plugin reads, and the delivery mode, which no plugin

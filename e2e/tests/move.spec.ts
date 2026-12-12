@@ -6,10 +6,8 @@ import {
   ERIN,
   HENRY,
   IRIS,
-  ORG,
   SOPHIE,
 } from '../support/accounts';
-import { roleOn } from '../support/api';
 import { HUMAN_RESOURCES, uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
@@ -133,11 +131,6 @@ test.describe('LIST Move to… on a selection', () => {
       page,
     }) => {
       const app = await new LoginPage(page).loginAs(persona, 'users');
-      // The roles from ldap-rest 2.10.0; on the floor of the range, they hold nothing
-      test.skip(
-        (await roleOn(page, ORG.humanResources)) !== role,
-        `no ${role} role on this server`
-      );
       const list = app.list();
       await list.search(ERIN.uid, 'Identifier');
       await list.rowCheckbox(ERIN.uid).check();

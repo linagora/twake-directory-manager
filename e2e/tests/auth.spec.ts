@@ -130,10 +130,9 @@ test.describe('AUTH sign-in and session', () => {
     const refused = page.getByText(/invalid username and password/i);
     await expect(refused.or(app.banner)).toBeVisible();
     if (await refused.isVisible()) return;
-    // ldap-rest 2.2.0 refuses to describe the rights of an account that is
-    // not enabled; the console says it administers no branch, without a name
-    // because the scope did not name it. An older server describes an empty
-    // scope, which names the account.
+    // ldap-rest refuses to describe the rights of an account that is not
+    // enabled; the console says it administers no branch, without a name
+    // because the scope did not name it.
     await expect(app.banner).toContainText('You administer no branch');
     await app.expectNoRights();
     await app.open('users');

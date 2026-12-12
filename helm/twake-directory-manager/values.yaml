@@ -38,9 +38,9 @@ ldap:
   bindDn: ""
   base: ""
   groupBase: ""
-  # The branch holding the accounts (ou=users,<base>): from ldap-rest 2.9.0
-  # an account's lock, password expiry and policy are served only directly
-  # under it, and it defaults to ldap.base.
+  # The branch holding the accounts (ou=users,<base>): an account's lock,
+  # password expiry and policy are served only directly under it, and it
+  # defaults to ldap.base.
   usersBase: ""
   topOrganization: ""
 
@@ -52,7 +52,7 @@ oidc:
   clientId: twake-directory-manager
   # Public URL the provider redirects back to; defaults to the ingress host.
   # The console's own origin: a change a browser sends from another one is
-  # refused (ldap-rest 2.6.0), unless extraEnv.DM_AUTH_TRUSTED_ORIGINS names it.
+  # refused, unless extraEnv.DM_AUTH_TRUSTED_ORIGINS names it.
   baseUrl: ""
 
 # Back-Channel Logout: a logout at the provider, or in another application,
@@ -89,7 +89,7 @@ secrets:
   ldapPassword: ""
   oidcClientSecret: ""
   # A session key of its own, at least 32 characters and different from the
-  # client secret: ldap-rest 2.1.0 refuses to start without one.
+  # client secret: ldap-rest refuses to start without one.
   oidcSessionSecret: ""
   # The credentials among the other ldap-rest settings, as environment
   # variables: they go into the Secret, where extraEnv lands in a ConfigMap.
@@ -112,7 +112,7 @@ extraEnv: {}
 
 # Other servers in the same pod, each on a port of its own of the container
 # and of the Service, beside the console (the instance `console`, on
-# service.port): ldap-rest's DM_INSTANCES, from ldap-rest 2.7.0. Each takes
+# service.port): ldap-rest's DM_INSTANCES. Each takes
 # the common settings (the image's, the chart's, extraEnv and the Secret),
 # and its own extraEnv and secretEnv in their place. The image composes each
 # one's plugins as the console's: DM_AUTH_PLUGINS, DM_CONSOLE_PLUGINS and

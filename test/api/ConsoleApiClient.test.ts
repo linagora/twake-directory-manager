@@ -861,7 +861,7 @@ describe('ConsoleApiClient', () => {
       attribute: 'mail',
       value: 'alice@example.com',
     });
-    // An older server, or another refusal: nothing besides the sentence.
+    // Another refusal: nothing besides the sentence.
     const second = await client
       .create(users, { mail: 'alice@example.com' })
       .catch((err: unknown) => err);

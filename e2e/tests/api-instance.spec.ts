@@ -9,7 +9,7 @@ import { env } from '../support/env';
 const SERVICE = 'qa-sync';
 const SECRET = 'qa-hmac-secret-qa-hmac-secret-qa-hmac';
 
-const apiPort = env.stack?.apiPort ?? null;
+const apiPort = env.stack?.apiPort;
 const api = (path: string): string => `http://localhost:${apiPort}${path}`;
 
 /** ldap-rest's core/auth/hmac header: `METHOD|PATH|timestamp|sha256(body)`, signed */
@@ -51,11 +51,6 @@ async function call(
 }
 
 test.describe('API the API alone, on a port of its own', () => {
-  test.skip(
-    apiPort === null,
-    "the image's ldap-rest runs one server: instances came with 2.7.0"
-  );
-
   test('API-01 answers a signed request as the account the service names, and nothing else', async ({
     request,
   }) => {

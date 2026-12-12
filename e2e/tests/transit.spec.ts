@@ -4,7 +4,6 @@ import {
   LoginPage,
   type ConsolePage,
 } from '../pages';
-import { serverAddressesHandOvers } from '../support/api';
 import { ADMIN, ALICE, ERIC, ORG, SOPHIE } from '../support/accounts';
 import {
   type Directory,
@@ -47,13 +46,10 @@ test.describe('TRANSIT hand over and claim', () => {
     const confirm = new ConfirmDialog(page);
     await card.perform('Hand over');
     await confirm.expectOpen(`Hand ${user.displayName} over?`);
-    // Where the server keeps an address, the question says addressing it
-    // keeps it for the addressee's administrators (#421).
+    // The question says addressing it keeps it for the addressee's administrators (#421).
     await expect(confirm.paragraphs).toHaveText([
       `${user.displayName} leaves ${tenant.org.path} for Transit.`,
-      (await serverAddressesHandOvers(page))
-        ? 'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.'
-        : 'Every administrator will see this entry and may claim it; you will no longer manage it.',
+      'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.',
     ]);
     await expect(confirm.cancelButton).toBeFocused();
     await expect(confirm.confirmButton).toHaveText('Hand over');
@@ -406,10 +402,6 @@ test.describe('TRANSIT handed over to an organization, with a note (#421)', () =
     // admin finds Engineering in the tree; a local administrator's case is TRANSIT-10
     const user = await directory.createUser({ org: tenant.org });
     const app = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
-    test.skip(
-      !(await serverAddressesHandOvers(page)),
-      'the server keeps no address for a hand-over (ldap-rest before 2.10.0)'
-    );
     const card = app.entry();
     await card.perform('Hand over');
     const confirm = new ConfirmDialog(page);
@@ -482,10 +474,6 @@ test.describe('TRANSIT handed over to an organization, with a note (#421)', () =
     // whose lists SCOPE-02 reads whole: admin takes it into an organization of the test's own.
     const user = await directory.createUser({ org: TRANSIT });
     const eric = await new LoginPage(page).loginAs(ERIC);
-    test.skip(
-      !(await serverAddressesHandOvers(page)),
-      'the server keeps no address for a hand-over (ldap-rest before 2.10.0)'
-    );
     await directory.addValues(user.dn, 'twakeTransitTarget', [ORG.engineering]);
     await directory.addValues(user.dn, 'twakeTransitNote', [note]);
     await eric.reload();

@@ -24,18 +24,6 @@ export QA_SSO_PORT="${E2E_SSO_PORT:-18701}"
 export QA_API_PORT="${E2E_API_PORT:-18702}"
 
 "$QA_DIR/start.sh" >/dev/null
-# Said here, the QA script's own output being silenced: without it, the trash's tests skip
-# and the run stays green (#423).
-if grep -qs DM_TRASH_BASE "$QA_DIR/.generated/instances.env"; then
-  echo "==> Trash: on, TRASH and A11Y-16 run"
-else
-  echo "==> Trash: off (the image's ldap-rest has no trashApi with watchedBases), TRASH and A11Y-16 skip"
-fi
-if grep -qs lifecycleSchedule "$QA_DIR/.generated/instances.env"; then
-  echo "==> Scheduled lifecycle: task on, first run in an hour, LIFE runs"
-else
-  echo "==> Scheduled lifecycle: off (the image's ldap-rest has no lifecycleSchedule), LIFE skips"
-fi
 
 ip() {
   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \
@@ -52,7 +40,7 @@ cat >"$GENERATED/stack.json" <<JSON
   "project": "$QA_PROJECT",
   "appPort": $QA_APP_PORT,
   "ssoPort": $QA_SSO_PORT,
-  "apiPort": $( grep -qs DM_INSTANCES "$QA_DIR/.generated/instances.env" && echo "$QA_API_PORT" || echo null),
+  "apiPort": $QA_API_PORT,
   "directory": "$(ip directory)",
   "sso": "$(ip sso)",
   "ldap": "$(ip ldap)",

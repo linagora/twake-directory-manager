@@ -1,6 +1,5 @@
 import { BulkPasswordsDialog, LoginPage, readDownload } from '../pages';
-import { ADMIN, HENRY, ORG } from '../support/accounts';
-import { roleOn } from '../support/api';
+import { ADMIN, HENRY } from '../support/accounts';
 import { TRANSIT, uniquePart } from '../support/directory';
 import { env } from '../support/env';
 import { expect, test } from '../support/fixtures';
@@ -193,11 +192,6 @@ test.describe('LIST Reset passwords… on a selection', () => {
   }) => {
     const { lastName, users } = await directory.createUsers(2);
     const app = await new LoginPage(page).loginAs(HENRY, 'users');
-    // The roles from ldap-rest 2.10.0; on the floor of the range, henry holds nothing
-    test.skip(
-      (await roleOn(page, ORG.humanResources)) !== 'helpdesk',
-      'no helpdesk role on this server'
-    );
     const list = app.list();
     await list.search(lastName, 'Last name');
     await expect(list.rows).toHaveCount(2);

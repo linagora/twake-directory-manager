@@ -97,9 +97,7 @@ export function attributeHint(
  * The hint alone was the refusal while it read as one ("Expected an email
  * address"). Since ldap-rest 2.2.1 it reads as help ("An email address,
  * e.g. …"): alone, the refusal repeated what the field said before anything
- * was typed, and never said the value was wrong. Both wordings read after
- * the console's sentence, as ldap-rest 2.1.0 still serves the old one
- * (#374).
+ * was typed, and never said the value was wrong (#374).
  *
  * @param place where it is said: under a form's field, which already names
  *   the field, or in a row of an import, which starts with its name

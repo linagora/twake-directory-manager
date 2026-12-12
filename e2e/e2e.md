@@ -47,7 +47,7 @@ Conventions).
 
 ## Helpdesk and readers of an organization
 
-The seed names henry the helpdesk of Human Resources and iris a reader there (#424); the roles come with ldap-rest 2.10.0, and ROLE-01 to ROLE-04 skip on a server that does not report them.
+The seed names henry the helpdesk of Human Resources and iris a reader there (#424).
 
 - [x] ROLE-01 (P1) The helpdesk's banner says what the role allows; on an account of the organization it offers Reset password and Change state… only, the state offering Active and Disabled alone, and both work — `roles.spec.ts`
 - [x] ROLE-02 (P1) The server refuses the helpdesk any other write: an edit, another state, a deletion, the organization itself — `roles.spec.ts`
@@ -77,11 +77,11 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] LIST-17 (P1) Admin ticks two accounts of a tenant, **Move to…** Human Resources: the toast says 2 entries moved, both rows read Department path "Human Resources", LDAP holds the link and the path — `move.spec.ts` (#417)
 - [x] LIST-18 (P1) sophie.martin's **Move to…** offers only Sales, Sales / France and Sales / Germany, the transit branch left out — `move.spec.ts` (alice and bob only ticked: nothing moves out of Sales, #417)
 - [x] LIST-19 (P2) A group ticked moves the same way, by its organization's local administrator into a sub-organization of theirs — `move.spec.ts` (#417)
-- [x] LIST-20 (P2) The helpdesk and a reader of Human Resources are offered no **Move to…**: the helpdesk's bar holds **Reset passwords…** alone (#412), the reader's nothing — `move.spec.ts` (#417; skipped before ldap-rest 2.10.0)
+- [x] LIST-20 (P2) The helpdesk and a reader of Human Resources are offered no **Move to…**: the helpdesk's bar holds **Reset passwords…** alone (#412), the reader's nothing — `move.spec.ts` (#417)
 - [x] LIST-21 (P1) Admin ticks three accounts of Human Resources, **Reset passwords…**: the panel shows three passwords, each binds in the directory (the old one no longer), `pwdReset` is TRUE, **Download as CSV** downloads `passwords.csv` with the three rows, and one account signs in on Dex with its password — `bulk-passwords.spec.ts` (#412; the change at sign-in is read in LDAP, Dex does not ask for it, #429)
 - [x] LIST-22 (P2) Closing the passwords neither downloaded nor copied asks "Close? The passwords will not be shown again.", Back keeps them, Escape asks again, Close closes — `bulk-passwords.spec.ts` (#412)
 - [x] LIST-23 (P1) The tenant's local administrator ticks an account of their organization and one waiting in transit: **Reset passwords…** is offered, the transit one left out and counted; with two of their organization, both are reset — `bulk-passwords.spec.ts` (#412; the tenant stands for sophie.martin, whose Sales SCOPE cases read whole)
-- [x] LIST-24 (P2) The helpdesk of Human Resources resets two accounts of it, **Reset passwords…** the one action of the bar, no change required: `pwdReset` cleared — `bulk-passwords.spec.ts` (#412; skipped before ldap-rest 2.10.0)
+- [x] LIST-24 (P2) The helpdesk of Human Resources resets two accounts of it, **Reset passwords…** the one action of the bar, no change required: `pwdReset` cleared — `bulk-passwords.spec.ts` (#412)
 - [x] EXPORT-01 (P1) Engineering, Department path: **Export all (N)**, _Columns shown_, writes every row whatever the page size under the list's headings (French ones in French), frank as Disabled, no DN — `export.spec.ts` (#415)
 - [x] EXPORT-02 (P1) 27 accounts on 25-row pages: Export all holds the 27, Export selection the same headings and values — `export.spec.ts` (#415)
 - [x] EXPORT-03 (P1) _All fields_ adds Phone, Title and Mailbox size, no technical name, and Import Users matches the file without manual mapping — `export.spec.ts` (#415)
@@ -144,21 +144,20 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] TRANSIT-04 (P2) Hand over and claim a group — `transit.spec.ts` (the toast names the organization it leaves, #127)
 - [x] TRANSIT-05 (P3) Account with no rights to claim into — `transit.spec.ts`
 - [x] TRANSIT-06 (P1) The Overview lists what waits in transit with Claim… on each row, first among its sections, and a claim from there takes the entry off the list without a reload — `transit.spec.ts` (the exact count and the absence of the section with Transit empty are unit-tested: other tests put entries in transit in parallel, #127)
-- [x] TRANSIT-08 (P1) Hand an account over to an organization, with a note — `transit.spec.ts` (To offers Any administrator (Transit) by default and a search of the organizations; the toast names the organization, LDAP holds the address and the note, the card says For {organization} and the note, #421; sent by admin, a local administrator's case being TRANSIT-10; skipped before ldap-rest 2.10.0)
-- [x] TRANSIT-09 (P1) An entry handed over to Engineering: eric.dubois sees it For Engineering with the note, first on the Overview and counted in Transit (N), and Claim… chooses Engineering first; sophie.martin lists it but neither counts nor claims it; claimed, it loses the address and the note — `transit.spec.ts` (claimed by admin into an organization of the test's own: SCOPE-02 reads Engineering whole, #421; skipped before ldap-rest 2.10.0)
+- [x] TRANSIT-08 (P1) Hand an account over to an organization, with a note — `transit.spec.ts` (To offers Any administrator (Transit) by default and a search of the organizations; the toast names the organization, LDAP holds the address and the note, the card says For {organization} and the note, #421; sent by admin, a local administrator's case being TRANSIT-10)
+- [x] TRANSIT-09 (P1) An entry handed over to Engineering: eric.dubois sees it For Engineering with the note, first on the Overview and counted in Transit (N), and Claim… chooses Engineering first; sophie.martin lists it but neither counts nor claims it; claimed, it loses the address and the note — `transit.spec.ts` (claimed by admin into an organization of the test's own: SCOPE-02 reads Engineering whole, #421)
 - [x] TRANSIT-10 (P1) A local administrator addresses a hand-over to an organization they do not read: To finds Engineering through the server's addressee search, and LDAP holds the address — `transit.spec.ts` (the stack names the whole tree in `DM_AUTHZ_TRANSIT_TARGET_BASES`, linagora/ldap-rest#906; so the tree search of a deployment naming no base, an empty `targetBases`, is covered by the unit tests only)
 
 ## Deleted items
 
-- [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped on an ldap-rest that does not say which deletes it keeps, #423)
+- [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped without a trash, #423)
 - [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
 
 ## Scheduled disables and deletions
 
-- [x] LIFE-01 (P1) A Disable date set to tomorrow on an account's form (refused in the past, as the deletion date) is said on its card, "Will be disabled on …", and listed under the Overview's Upcoming, To be disabled, its name leading to the card — `lifecycle.spec.ts` (the stack loads ldap-rest's `lifecycleSchedule` with its task on, hourly, its first run an hour after start-up; the console shows nothing of a task off; skipped before ldap-rest 2.10.0, #427)
-- [x] LIFE-02 (P1) Upcoming's Postpone… moves a disable date, from today onwards, and Cancel takes a deletion date off the account; the directory holds what the console says — `lifecycle.spec.ts` (only where the list carries each account's organization, linagora/ldap-rest#909; skipped otherwise)
-- [x] LIFE-03 (P2) A local administrator's Upcoming lists the accounts of their branches only, with Postpone… and Cancel where the list carries the organization (none otherwise); eric.dubois's lists neither the tenant's account nor one of Human Resources — `lifecycle.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
-- [x] LIFE-04 (P1) On a list without the organization (ldap-rest 2.10.0), Upcoming offers no row action: the name leads to the card, whose Edit moves the disable date and clears the deletion date, and Upcoming follows — `lifecycle.spec.ts` (skipped where the list carries it)
+- [x] LIFE-01 (P1) A Disable date set to tomorrow on an account's form (refused in the past, as the deletion date) is said on its card, "Will be disabled on …", and listed under the Overview's Upcoming, To be disabled, its name leading to the card — `lifecycle.spec.ts` (the stack loads ldap-rest's `lifecycleSchedule` with its task on, hourly, its first run an hour after start-up; the console shows nothing of a task off, #427)
+- [x] LIFE-02 (P1) Upcoming's Postpone… moves a disable date, from today onwards, and Cancel takes a deletion date off the account; the directory holds what the console says — `lifecycle.spec.ts` (judged by the organization the list carries for each account, linagora/ldap-rest#909)
+- [x] LIFE-03 (P2) A local administrator's Upcoming lists the accounts of their branches only, with Postpone… and Cancel; eric.dubois's lists neither the tenant's account nor one of Human Resources — `lifecycle.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
 
 ## Password policies applied, locked accounts and expiring passwords
 
@@ -166,9 +165,9 @@ The seed holds two policies no seeded account holds: `lockout` (five failed sign
 
 - [x] PWLIST-01 (P1) An account's form offers Password policy, the default policy once and first ("Default policy (<the seeded default's name>)", chosen for an account naming none); saving with a policy writes `pwdPolicySubentry` and the card says "Password policy: …"; choosing the default policy again takes it off — `password-lists.spec.ts` (#426)
 - [x] PWLIST-02 (P1) Apply a password policy… on two accounts selected applies it to each, "Policy … applied to 2 accounts" — `password-lists.spec.ts`
-- [x] PWLIST-03 (P1) After five failed sign-ins on Dex, an account whose policy locks out is listed under the Overview's Locked accounts, with its failures and no row action; its name leads to the card, whose Unlock takes it off the list (Unlock skipped before ldap-rest 2.6.2, which deleted `pwdFailureTime` and OpenLDAP 2.6 refused it) — `password-lists.spec.ts`
+- [x] PWLIST-03 (P1) After five failed sign-ins on Dex, an account whose policy locks out is listed under the Overview's Locked accounts, with its organization, its failures and Unlock; its name leads to the card, which says the lock, and Unlock on its row takes it off the list — `password-lists.spec.ts` (linagora/ldap-rest#911)
 - [x] PWLIST-04 (P1) An account whose policy expires passwords after a week is listed under Passwords expiring soon (within the server's 14 days), and its card says "Password expires on …"; the password set again as root must carry `pwdChangedTime` — `password-lists.spec.ts`
-- [x] PWLIST-05 (P2) The tenant's local administrator lists the accounts of their organization only, one locked and one expiring; the reader of Human Resources sees neither list; the helpdesk of Human Resources lists those of Human Resources and not the tenant's (skipped where henry holds no helpdesk role, before ldap-rest 2.10.0; there iris holds no branch and sees neither list either) — `password-lists.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
+- [x] PWLIST-05 (P2) The tenant's local administrator lists the accounts of their organization only, one locked and one expiring; the reader of Human Resources sees neither list; the helpdesk of Human Resources lists those of Human Resources, each with its action, and not the tenant's — `password-lists.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
 
 ## CSV import
 

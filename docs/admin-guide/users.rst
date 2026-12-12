@@ -103,7 +103,7 @@ Filled automatically, and shown on the card only:
 - the :guilabel:`Groups` the account belongs to, each with its type: read
   from ``memberOf`` when the directory maintains it (OpenLDAP's ``memberof``
   overlay), otherwise searched among the groups whose ``member`` holds the
-  account's DN (this needs ldap-rest 0.20.1). :guilabel:`Add to a group…` and
+  account's DN. :guilabel:`Add to a group…` and
   the × after each group change them from the card (see
   :doc:`groups`).
 

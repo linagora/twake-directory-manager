@@ -151,5 +151,4 @@ administrators can change it.*
 The roles of an organization apply to its sub-organizations. Rights add up:
 a role never lowers what an administrator holds, on that organization or
 another. A helpdesk named only reader of a sub-organization is still its
-helpdesk there: the banner lists it under :guilabel:`You are the helpdesk of`
-(from ldap-rest 2.11.0).
+helpdesk there: the banner lists it under :guilabel:`You are the helpdesk of`.

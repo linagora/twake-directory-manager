@@ -439,9 +439,9 @@ export class DashboardView {
   /**
    * The dates of the accounts listed, one per kind, each with whether the
    * caller may change the account, judged by the organization link the
-   * listing carries (linagora/ldap-rest#909). An item without one, from
-   * ldap-rest 2.10.0, is offered nothing here: its name leads to the card,
-   * where the date is edited.
+   * listing carries (linagora/ldap-rest#909). An item without one, an
+   * account attached to no organization, is offered nothing here: its name
+   * leads to the card, where the date is edited.
    */
   private scheduled(entries: UpcomingEntry[]): Scheduled[] {
     const { ctx } = this;

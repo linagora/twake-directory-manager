@@ -6,8 +6,7 @@ import { expect, test } from '../support/fixtures';
 
 test.describe('TRASH deleted items (#423)', () => {
   test.beforeEach(async ({ page }) => {
-    // The stack keeps a trash from the ldap-rest that says which deletes it keeps; the run
-    // on the floor of the range has none.
+    // The stack keeps a trash, as a deployment may: one that keeps none has no Deleted items.
     await new LoginPage(page).loginAs(ADMIN);
     test.skip(!(await trashOf(page))?.watchedBases, 'no trash on this server');
   });

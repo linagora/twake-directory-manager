@@ -92,7 +92,7 @@
     "safari >= 16.2"
   ],
   "ldapRest": {
-    "min": "2.1.0",
+    "min": "2.11.0",
     "tested": "2.11.0"
   },
   "allowScripts": {

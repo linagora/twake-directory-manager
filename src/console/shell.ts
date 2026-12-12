@@ -195,8 +195,7 @@ const SCOPE_GROUPS = ['admin', 'helpdesk', 'reader'] as const;
  * The branches of a scope, grouped by the role the caller holds there (#424),
  * each group under its own title and its list labelled by it: a helpdesk
  * administers nothing, and a banner that said so of every branch misled.
- * A branch with no role, from a server older than ldap-rest 2.10.0, is
- * administered, its rights told by its flags as before.
+ * A branch with no role is administered, its rights told by its flags.
  *
  * @param t the frame's words
  * @param branches the branches of the scope

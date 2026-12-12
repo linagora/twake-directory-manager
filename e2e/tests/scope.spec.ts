@@ -1,6 +1,6 @@
 import { LoginPage } from '../pages';
 import { ADMIN, ALICE, CAROL, ERIC, ORG, SOPHIE } from '../support/accounts';
-import { callApi, serverDelegatesGroups } from '../support/api';
+import { callApi } from '../support/api';
 import { HUMAN_RESOURCES, uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
@@ -36,12 +36,11 @@ test.describe('SCOPE scope banner and authorization', () => {
     await app.navItem('Groups').click();
     await app.list().listEverything();
     // The seed delegates all-staff, attached above Sales, to Sales (#326):
-    // a server that knows the delegation lists it, readable without Edit.
-    expect((await app.list().idsOutsideTransit()).sort()).toEqual(
-      (await serverDelegatesGroups(page))
-        ? ['all-staff', 'sales-team']
-        : ['sales-team']
-    );
+    // listed, readable without Edit.
+    expect((await app.list().idsOutsideTransit()).sort()).toEqual([
+      'all-staff',
+      'sales-team',
+    ]);
 
     const organizations = await app.openOrganizations();
     await expect(organizations.names().first()).toHaveText('Sales');
@@ -74,11 +73,11 @@ test.describe('SCOPE scope banner and authorization', () => {
     await app.navItem('Groups').click();
     await app.list().listEverything();
     // all-staff, attached above Engineering, is delegated to it (#326).
-    expect((await app.list().idsOutsideTransit()).sort()).toEqual(
-      (await serverDelegatesGroups(page))
-        ? ['all-staff', 'backend-guild', 'engineering']
-        : ['backend-guild', 'engineering']
-    );
+    expect((await app.list().idsOutsideTransit()).sort()).toEqual([
+      'all-staff',
+      'backend-guild',
+      'engineering',
+    ]);
     const organizations = await app.openOrganizations();
     await expect(organizations.names().first()).toHaveText('Engineering');
     await organizations.expand('Engineering');

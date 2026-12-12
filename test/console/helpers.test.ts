@@ -609,17 +609,20 @@ describe('DirectoryConsole helpers', () => {
     const narrowed = (scope: Scope | null): boolean =>
       new Rights(scope, null, false).inheritsDomains(organizations);
 
-    it('should be those linked above, unless the caller writes the top', () => {
+    it('should be those linked above, unless the server says the caller links any', () => {
       // ldap-rest refuses any other link to an administrator below the top.
-      expect(narrowed(writing(`ou=Sales,${top}`))).to.equal(true);
-      expect(narrowed(writing(top))).to.equal(false);
-      expect(narrowed(writing('dc=example,dc=com'))).to.equal(false);
+      expect(
+        narrowed({ ...writing(`ou=Sales,${top}`), linksAnyDomain: false })
+      ).to.equal(true);
+      expect(narrowed({ ...writing(top), linksAnyDomain: true })).to.equal(
+        false
+      );
       // A scope that restricts nothing leaves it to the server.
       expect(narrowed(null)).to.equal(false);
       expect(narrowed({ ...writing(top), unrestricted: true })).to.equal(false);
     });
 
-    it('should follow the server when it says who links any domain', () => {
+    it('should follow the server rather than the branches written', () => {
       // A global administrator under a bare top writes no branch covering
       // it, and was offered no domain at all.
       const global = writing(`ou=Government of Mongolia,${top}`);
@@ -627,9 +630,6 @@ describe('DirectoryConsole helpers', () => {
       expect(narrowed({ ...writing(top), linksAnyDomain: false })).to.equal(
         true
       );
-      // Absent, from an older server: read from the branches, as before.
-      expect(narrowed(global)).to.equal(true);
-      expect(narrowed(writing(top))).to.equal(false);
     });
   });
 });
