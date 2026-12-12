@@ -231,11 +231,10 @@ test.describe('PWLIST password policies applied, locked accounts and expiring pa
       local.passwordRow(local.expiringPasswords, oursSoon.displayName)
     ).toHaveCount(1);
 
-    // A reader of Human Resources: neither list
+    // A reader of Human Resources: neither list. On the floor of the range iris holds no branch
+    // and the Overview says she administers nothing: neither list there either
     const reader = await loginInNewContext(IRIS);
-    await expect(
-      reader.main.getByRole('heading', { name: 'What you can manage' })
-    ).toBeVisible();
+    await expect(reader.main.locator('.dc-dashboard')).toBeVisible();
     await expect(reader.lockedAccounts).toHaveCount(0);
     await expect(reader.expiringPasswords).toHaveCount(0);
 
