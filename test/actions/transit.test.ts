@@ -168,7 +168,7 @@ describe('actions/transit', () => {
         )
       ).to.deep.equal([
         'Alice Moreau leaves Sales / France for Transit.',
-        'Every administrator will see this entry and may claim it; you will no longer manage it.',
+        'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.',
       ]);
       expect(body.querySelector('.dc-confirm-choices')).to.equal(null);
       // Reversible: claimed back, it is the button of a step, not a danger.
@@ -377,7 +377,7 @@ describe('actions/transit', () => {
           panelOf(root).body.querySelectorAll('[data-confirm-body] > p')
         ).map(line => line.textContent)
       ).to.deep.equal([
-        'Every administrator will see this entry and may claim it; you will no longer manage it.',
+        'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.',
       ]);
       moves(server);
       click(panelOf(root).body, '[data-confirm]');
@@ -439,6 +439,12 @@ describe('actions/transit', () => {
         ).to.equal('Note for the receiving administrator');
         expect(note.maxLength).to.equal(500);
         expect(body.textContent).to.include('Optional, at most 500 characters');
+        // Addressing it keeps it for the addressee's administrators: the
+        // question no longer promises it to every one.
+        expect(body.textContent).to.include(
+          'unless you address it to an organization below'
+        );
+        expect(body.textContent).to.not.include('may claim it; you will');
         // The question still starts on Cancel.
         expect(document.activeElement).to.equal(
           body.querySelector('[data-cancel]')
@@ -540,6 +546,9 @@ describe('actions/transit', () => {
         const { body } = panelOf(root);
         expect(body.querySelector('[data-transit-to]')).to.equal(null);
         expect(body.querySelector('#dc-transit-note')).to.equal(null);
+        expect(body.textContent).to.include(
+          'Every administrator will see this entry and may claim it; you will no longer manage it.'
+        );
       });
     });
   });

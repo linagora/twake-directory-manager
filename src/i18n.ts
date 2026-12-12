@@ -463,6 +463,8 @@ const en: Catalogue = {
   'transit.noLongerIn': '; no longer in {groups}',
   'transit.handOverConfirm':
     'Every administrator will see this entry and may claim it; you will no longer manage it.',
+  'transit.handOverConfirmAddressed':
+    'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.',
   'transit.handedOver': '{name} is in transit',
   'transit.handedOverFrom': '{name} ({from}) is in transit',
   'transit.waiting': 'Waiting in transit ({count})',
@@ -1067,6 +1069,8 @@ const fr: Catalogue = {
   'transit.noLongerIn': ' ; plus dans {groups}',
   'transit.handOverConfirm':
     'Tous les administrateurs verront cette entrée et pourront la rattacher ; vous ne la gérerez plus.',
+  'transit.handOverConfirmAddressed':
+    'Tous les administrateurs verront cette entrée. Chacun pourra la rattacher, sauf si vous l’adressez ci-dessous à une organisation : seuls ses administrateurs le pourront alors. Vous ne la gérerez plus.',
   'transit.handedOver': '{name} est en transit',
   'transit.handedOverFrom': '{name} ({from}) est en transit',
   'transit.waiting': 'En attente en transit ({count})',
@@ -1608,6 +1612,8 @@ const mn: Catalogue = {
   'transit.noLongerIn': '; {groups}-д байхаа больсон',
   'transit.handOverConfirm':
     'Бүх администратор энэ бичлэгийг харж, авах боломжтой болно; та үүнийг цаашид удирдахгүй.',
+  'transit.handOverConfirmAddressed':
+    'Бүх администратор энэ бичлэгийг харна. Доор байгууллагад хаяглаагүй бол хэн ч авах боломжтой; хаягласан бол зөвхөн тухайн байгууллагын администраторууд авна. Та үүнийг цаашид удирдахгүй.',
   'transit.handedOver': '{name} дамжуулалтад байна',
   'transit.handedOverFrom': '{name} ({from}) дамжуулалтад байна',
   'transit.waiting': 'Дамжуулалтад хүлээгдэж буй ({count})',

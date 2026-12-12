@@ -434,7 +434,13 @@ export class TransitActions {
           ...(organization
             ? [t('transit.handOverLeaves', { name, organization })]
             : []),
-          t('transit.handOverConfirm'),
+          // With a To below it, the question cannot promise the entry to
+          // every administrator: addressing it keeps it for the addressee's.
+          t(
+            fields
+              ? 'transit.handOverConfirmAddressed'
+              : 'transit.handOverConfirm'
+          ),
           ...(unknown ? [t('delete.groupsUnknown', { name })] : []),
           ...(kept.length
             ? [
