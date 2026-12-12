@@ -11,6 +11,7 @@
  * @module twake-directory-manager/listExport
  */
 
+import { hasRole } from './api/ConsoleApiClient';
 import { writeCsv } from './csv';
 import {
   attributeLabel,
@@ -18,9 +19,7 @@ import {
   dnPath,
   editableByteSize,
   entryValue,
-  isDnShaped,
   ownValueLabel,
-  rdnValue,
   toList,
 } from './format';
 import type { EntityDescriptor, Entry } from './types';
@@ -46,9 +45,12 @@ export interface ExportContext {
  *
  * "All fields" is every attribute the reader may read, in schema order: the
  * schema the console holds already leaves out what the deployment hides, and
- * what the server never returns (a password) is skipped as the card skips it,
- * with `objectClass`, the attributes fixed for every entry, and the
- * organization's DN where the path says it by name.
+ * what a list never answers is skipped — what the server never returns (a
+ * password), `objectClass`, the attributes fixed for every entry, and the
+ * group memberships (`memberOf`, operational, read apart on the card).
+ * The organization is written once, under the label of its link, by its
+ * path: the import fills _Department_ from that column, where it would leave
+ * the generated path column unmatched and the required link unfilled.
  *
  * @param entity entity listed
  * @param shown the list's columns
@@ -67,7 +69,8 @@ export function exportColumns(
         name !== 'objectClass' &&
         !attr.fixed &&
         !attr.neverReturn &&
-        !(name === entity.organizationLink && entity.organizationPath)
+        !hasRole(attr, 'groupMemberships') &&
+        !(name === entity.organizationPath && entity.organizationLink)
     )
     .map(([name]) => name);
 }
@@ -100,12 +103,12 @@ function exportedValue(
   if (attr?.type === 'date') return isoDay(value);
   if (attr?.normalize === 'byteSize') return editableByteSize(value, language);
   // An organization by its path, which its RDN alone would not give.
-  if (name === entity.organizationLink && context.pathSeparator)
-    return dnPath(value, context.organizationRoot, context.pathSeparator);
-  // A DN the schema types as a plain string (`memberOf`) is no more a name
-  // for a reader than one a pointer holds.
-  if (isDnShaped(value))
-    return context.pointerLabel?.(value) || rdnValue(value);
+  if (name === entity.organizationLink)
+    return dnPath(
+      value,
+      context.organizationRoot,
+      context.pathSeparator ?? ' / '
+    );
   return displayValue(attr, value, context.pointerLabel, language);
 }
 

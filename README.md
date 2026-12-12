@@ -158,10 +158,15 @@ list take a batch.
 _Export all (N)_, next to the count of every list, downloads the whole result
 (every page, after the search) as `<list>-<yyyy-mm-dd>.csv`: _Columns shown_
 or _All fields_, the readable attributes of the schema in its order, without
-those `DM_CONSOLE_HIDDEN_ATTRIBUTES` hides. Headings are the labels the
-import matches, so an _All fields_ file is read back by _Import_ without
-mapping its columns; a state or a department is written by its name, several
-values joined with `|`, a date as `2026-12-31`. _Export selection_ writes the
+those `DM_CONSOLE_HIDDEN_ATTRIBUTES` hides and without the group memberships
+a list does not carry; the department is one column, under its own label, by
+its path. Headings are the labels the import matches, so in English and in
+French an _All fields_ file is read back by _Import_ without mapping its
+columns (in Mongolian, whose Cyrillic labels the import's matching does not
+read, the columns are chosen by hand). A state or a department is written by
+its name, several values joined with `|` (a `|` inside a value splits it on
+re-import), a date as `2026-12-31`; the import takes off the apostrophe that
+guards a value a spreadsheet would run as a formula. _Export selection_ writes the
 same headings and values. It costs no request: the export writes what the list
 read, at most 1000 entries (the list says when the server left some out, and
 so does the menu).

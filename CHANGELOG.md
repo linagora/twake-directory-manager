@@ -14,8 +14,11 @@ Built on ldap-rest 2.10.0.
   (all pages, after the search) as `<list>-<yyyy-mm-dd>.csv`, as _Columns
   shown_ or _All fields_. Headings are the labels of the interface's
   language, values are written as the list names them (a state, an
-  organization's path, no DN), multi-values joined with `|`: an _All fields_
-  file is matched by _Import_ without manual mapping. _Export selection_
+  organization's path, no DN), multi-values joined with `|`: in English and
+  French an _All fields_ file is matched by _Import_ without manual mapping
+  (not in Mongolian: the import's matching does not read Cyrillic labels).
+  The import also takes off the apostrophe that guards a value a spreadsheet
+  would run as a formula, which it used to write into the directory. _Export selection_
   writes the same headings and values; the menu says when the server left
   entries out. The export reads nothing more than the list holds (#415)
 - _Group members as a table_: the card of a group lists each member with

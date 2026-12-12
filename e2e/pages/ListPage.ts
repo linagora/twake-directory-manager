@@ -69,7 +69,9 @@ export class ListPage {
     this.deleteSelectionButton = this.bulkBar.locator('[data-delete-selected]');
     this.exportAllButton = this.main
       .locator('.dc-list-footer')
-      .getByRole('button', { name: /^(Export all|Tout exporter) \(\d+\)$/ });
+      .getByRole('button', {
+        name: /^(Export all|Tout exporter) \(\d[\d,.\s\u202f\u00a0]*\)$/,
+      });
     this.perPage = this.main.locator('[data-page-size]');
     this.counter = this.main.locator('.dc-count');
     this.previousButton = this.main.locator('[data-page="-1"]');

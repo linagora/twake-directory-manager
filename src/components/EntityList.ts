@@ -46,6 +46,7 @@ import { rememberPageSize, storedPageSize } from '../console/settings';
 import { hoverless, selectorValue } from '../shared/dom';
 import { html, render, type SafeHtml } from '../shared/html';
 import type { Announce } from '../ui/announce';
+import { bindMenu } from '../ui/menu';
 import { searchBox } from '../ui/search';
 import { dataTable } from '../ui/table';
 
@@ -272,8 +273,6 @@ export class EntityList {
   private root: HTMLElement | null = null;
   private entries: [string, Entry][] = [];
   private selected = new Set<string>();
-  /** Whether the Export all menu is open: kept across a repaint */
-  private exportOpen = false;
   /** A bulk action open: another is not started over it */
   private bulkRunning = false;
   private search = '';
@@ -1119,17 +1118,19 @@ export class EntityList {
       html`<button type="button" role="menuitem" class="dc-menu-item" data-export-all="${scope}">${translator.t(
         key
       )}</button>`;
+    // The note stands outside the menu itself, which holds only its items,
+    // and the menu says it is described by it.
     return html`<div class="dc-menu dc-menu-up">
       <button type="button" class="dc-button" data-export-menu aria-haspopup="menu"
-        aria-expanded="${this.exportOpen ? 'true' : 'false'}" aria-controls="dc-export-all">${label}</button>
-      <div class="dc-menu-list" role="menu" id="dc-export-all" ${
-        this.exportOpen ? '' : 'hidden'
-      }>
-        ${item('shown', 'list.exportShown')}
-        ${item('all', 'list.exportFields')}
+        aria-expanded="false" aria-controls="dc-export-all">${label}</button>
+      <div class="dc-menu-list" id="dc-export-all" hidden>
+        <div role="menu" ${this.truncated ? html`aria-describedby="dc-export-note"` : ''}>
+          ${item('shown', 'list.exportShown')}
+          ${item('all', 'list.exportFields')}
+        </div>
         ${
           this.truncated
-            ? html`<p class="dc-muted dc-menu-note">${
+            ? html`<p class="dc-muted dc-menu-note" id="dc-export-note">${
                 this.under !== undefined
                   ? translator.t('list.cutTruncated', { path: this.under })
                   : translator.t('list.exportTruncated', { count: total })
@@ -1277,27 +1278,16 @@ export class EntityList {
       background(() => this.reload(), 'reload', this.options.report);
     });
 
-    root.querySelector('[data-export-menu]')?.addEventListener('click', () => {
-      this.exportOpen = !this.exportOpen;
-      this.draw();
-    });
+    const toggle = root.querySelector<HTMLElement>('[data-export-menu]');
+    const menu = root.querySelector<HTMLElement>('#dc-export-all');
+    const closeMenu = toggle && menu ? bindMenu(toggle, menu) : undefined;
     for (const item of Array.from(
       root.querySelectorAll<HTMLElement>('[data-export-all]')
     ))
       item.addEventListener('click', () => {
-        this.exportOpen = false;
+        closeMenu?.();
         this.exportResult(item.dataset.exportAll as ExportScope);
-        this.draw();
-        root.querySelector<HTMLElement>('[data-export-menu]')?.focus();
       });
-    root.querySelector('#dc-export-all')?.addEventListener('keydown', event => {
-      if ((event as KeyboardEvent).key !== 'Escape') return;
-      // The menu closes, not the panel behind it.
-      event.stopPropagation();
-      this.exportOpen = false;
-      this.draw();
-      root.querySelector<HTMLElement>('[data-export-menu]')?.focus();
-    });
 
     root.querySelector('[data-export]')?.addEventListener('click', () => {
       this.exportSelection();

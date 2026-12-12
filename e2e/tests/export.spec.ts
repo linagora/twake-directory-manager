@@ -134,7 +134,8 @@ test.describe('EXPORT the whole result of a list', () => {
     const table = rows(text);
     expect(table[0]).toEqual(
       expect.arrayContaining([
-        ...USER_COLUMNS,
+        ...USER_COLUMNS.filter(heading => heading !== 'Department path'),
+        'Department',
         'Phone',
         'Title',
         'Mailbox size',
@@ -143,6 +144,8 @@ test.describe('EXPORT the whole result of a list', () => {
     expect(table[0]?.length).toBeGreaterThan(USER_COLUMNS.length);
     // Neither a technical name nor a password
     expect(table[0]).not.toContain('objectClass');
+    // The organization is written once, under its own label
+    expect(table[0]).not.toContain('Department path');
     expect(table[0]).not.toContain('userPassword');
     expect(table).toHaveLength(2);
     expect(text).not.toMatch(/\b(cn|uid|ou|dc)=/);
@@ -156,7 +159,7 @@ test.describe('EXPORT the whole result of a list', () => {
       ['Employee ID', 'employeeNumber'],
       ['Full name', 'displayName'],
       ['Email', 'mail'],
-      ['Department path', 'twakeDepartmentLink'],
+      ['Department', 'twakeDepartmentLink'],
     ] as const)
       await expect(panel.mapping(column)).toHaveValue(attribute);
     for (const column of ['Phone', 'Title', 'Mailbox size'])

@@ -10,7 +10,7 @@
  * @module twake-directory-manager/importer
  */
 
-import type { CsvTable } from './csv';
+import { plainCell, type CsvTable } from './csv';
 import {
   attributeLabel,
   isDnShaped,
@@ -270,7 +270,7 @@ export function columnValues(
   for (const [column, mapped] of mapping.entries()) {
     if (mapped !== name) continue;
     for (const cells of table.rows) {
-      const raw = (cells[column] ?? '').trim();
+      const raw = plainCell(cells[column] ?? '').trim();
       if (raw) for (const value of cellValues(raw, multi)) values.add(value);
     }
   }
@@ -442,7 +442,7 @@ export function prepareRows(
     for (const [column, name] of mapping.entries()) {
       const attr = name ? attributes.get(name) : undefined;
       if (!attr) continue;
-      const raw = (cells[column] ?? '').trim();
+      const raw = plainCell(cells[column] ?? '').trim();
       if (!raw) continue;
       const multi = attr.type === 'array';
       let list = cellValues(raw, multi);

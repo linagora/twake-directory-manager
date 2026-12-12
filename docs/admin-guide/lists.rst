@@ -63,16 +63,20 @@ cut), as ``users-2026-12-06.csv``. A small menu asks what the file holds:
 
 - :guilabel:`Columns shown`: the columns of the list;
 - :guilabel:`All fields`: every field of the entity you may read, in the
-  order of the form (the password, and the fields your deployment hides, are
-  never written).
+  order of the form (the password, the fields your deployment hides and the
+  group memberships a list does not carry are never written). The department
+  is one column, under its own name, with its whole path.
 
 The headings are the field names the list uses, in the language of the
 interface, and the values are written as the list shows them: a state as
 ``Disabled``, a department as its whole path, no directory name (DN). A field
 holding several values has them separated by ``|``, as the import reads them,
-and a date is written ``2026-12-31``: a file exported with :guilabel:`All
-fields` is recognised by :guilabel:`Import` without choosing the columns one
-by one. The button is disabled while the result is empty. It writes what the
+and a date is written ``2026-12-31`` (a ``|`` inside a value would split it
+again on import). A file exported with :guilabel:`All fields` is recognised by
+:guilabel:`Import` without choosing the columns one by one, in English and in
+French; in Mongolian the columns are chosen by hand. :guilabel:`Import` takes
+off the apostrophe that guards a value starting with ``=``, ``+``, ``-`` or
+``@``. The button is disabled while the result is empty. It writes what the
 list has read: when the directory answered only its first entries, the menu
 says :guilabel:`Only the first N entries the server returned`.
 

@@ -1453,7 +1453,8 @@ describe('EntityList export all', () => {
   async function drawn(
     count: number,
     truncated = false,
-    language = 'en'
+    language = 'en',
+    view?: ListView
   ): Promise<HTMLElement> {
     const entries = Object.fromEntries(
       Array.from({ length: count }, (_, i) => [
@@ -1461,13 +1462,14 @@ describe('EntityList export all', () => {
         account(i + 1),
       ])
     );
-    const container = document.createElement('div');
-    document.body.append(container);
+    const container = page();
     await new EntityList({
       entity: users,
       translator: new Translator(language),
       load: () => Promise.resolve({ entries, truncated }),
       listable: true,
+      view,
+      read: id => Promise.resolve(account(Number(id.slice(4)))),
       pointerLabel: dn => states[dn],
       onOpen: () => undefined,
       onDelete: () => Promise.resolve(false),
@@ -1595,5 +1597,55 @@ describe('EntityList export all', () => {
     expect(button?.textContent).to.equal('Export all (0)');
     expect(button?.disabled).to.equal(true);
     expect(container.querySelector('[data-export-menu]')).to.equal(null);
+  });
+
+  it('should not offer Export all on the entries of an import', async () => {
+    const container = await drawn(3, false, 'en', {
+      imported: { ids: ['user01', 'user02'] },
+    });
+    expect(container.querySelector('[data-export-menu]')).to.equal(null);
+    expect(
+      container.querySelector('.dc-list-footer')?.textContent
+    ).not.to.contain('Export all');
+  });
+
+  it('should say the department may be missing when the answer was cut and the list too', async () => {
+    const container = await drawn(3, true, 'en', {
+      under: 'Engineering',
+    });
+    expect(container.querySelector('#dc-export-note')?.textContent).to.contain(
+      'some of Engineering may be missing'
+    );
+    // Said outside the menu, which the note describes
+    const menu = container.querySelector('[role="menu"]');
+    expect(menu?.contains(container.querySelector('#dc-export-note'))).to.equal(
+      false
+    );
+    expect(menu?.getAttribute('aria-describedby')).to.equal('dc-export-note');
+  });
+
+  it('should work from the keyboard, as the card’s menu does', async () => {
+    const container = await drawn(3);
+    const toggle = container.querySelector<HTMLElement>('[data-export-menu]');
+    const menu = container.querySelector<HTMLElement>('#dc-export-all');
+    if (!toggle || !menu) throw new Error('no menu');
+    expect(menu.hidden).to.equal(true);
+    toggle.click();
+    expect(menu.hidden).to.equal(false);
+    expect(toggle.getAttribute('aria-expanded')).to.equal('true');
+    expect(document.activeElement?.getAttribute('data-export-all')).to.equal(
+      'shown'
+    );
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+    );
+    expect(document.activeElement?.getAttribute('data-export-all')).to.equal(
+      'all'
+    );
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    expect(menu.hidden).to.equal(true);
+    expect(document.activeElement).to.equal(toggle);
   });
 });

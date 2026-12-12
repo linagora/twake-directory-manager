@@ -1099,6 +1099,11 @@
   min-width: 220px;
 }
 
+.dc-menu-list > [role='menu'] {
+  display: flex;
+  flex-direction: column;
+}
+
 .dc-menu-note {
   margin: 4px 12px 8px;
   max-width: 280px;
