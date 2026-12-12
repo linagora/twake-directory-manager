@@ -27,12 +27,14 @@ import type { ConsoleContext, MemberInfo, Relations } from './context';
 /** The first value of an attribute, as text; empty when there is none. */
 function first(entry: Entry | undefined, name: string | undefined): string {
   const value = entry && name ? entryValue(entry, name) : undefined;
-  return String([value ?? ''].flat()[0]);
+  const one = Array.isArray(value) ? value[0] : value;
+  return one == null ? '' : String(one);
 }
 
 /**
- * Say members of a group on its card. Only the members not said yet are read, so that the card reads the page
- * it shows and the export reads the rest, on demand.
+ * Say members of a group on its card. Only the members not said yet are
+ * read, so that the card reads the page it shows and the export reads the
+ * rest, on demand.
  *
  * @param ctx the console, for its client, its entities and its words
  * @param all the members to say, as the card lists them: completed in place

@@ -16,8 +16,8 @@ Built on ldap-rest 2.10.0.
   _Export members_ downloads `<group>-members.csv` (_Identifier_, _Full
   name_, _Email_, _Kind_) of the members the reader sees: a delegated
   group's reader gets theirs. The card reads the names of the page shown
-  only, through the lists (50 to a call); the export reads the rest when
-  clicked
+  only (an account one read at a time, five at once); the export reads
+  the rest when clicked
   ([README](README.md#group-members), #416)
 
 - _Scheduled disables and deletions_: where the server's task runs

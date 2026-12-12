@@ -519,23 +519,22 @@ describe('views/entry', () => {
           server
             .get('/api/v1/ldap/groups/staff')
             .reply(200, { dn: staff, cn: 'staff', member });
-          server.get(listed('users')).reply(200, {
-            alice: {
-              dn: alice_,
-              uid: 'alice',
-              displayName: 'Alice Moreau',
-              mail: 'alice@example.com',
-              twakeAccountStatus:
-                'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
-            },
-            bob: {
-              dn: bob,
-              uid: 'bob',
-              displayName: 'Bob Schneider',
-              mail: 'bob@example.com',
-              twakeAccountStatus:
-                'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
-            },
+          // A flat list takes no raw filter: each account is read alone.
+          server.get('/api/v1/ldap/users/alice').reply(200, {
+            dn: alice_,
+            uid: 'alice',
+            displayName: 'Alice Moreau',
+            mail: 'alice@example.com',
+            twakeAccountStatus:
+              'cn=active,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
+          });
+          server.get('/api/v1/ldap/users/bob').reply(200, {
+            dn: bob,
+            uid: 'bob',
+            displayName: 'Bob Schneider',
+            mail: 'bob@example.com',
+            twakeAccountStatus:
+              'cn=disabled,ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com',
           });
           server.get(listed('groups')).reply(200, {
             'all-staff': {
@@ -573,8 +572,9 @@ describe('views/entry', () => {
       expect(card(root)).to.include('dc-state-disabled');
       expect(card(root)).to.include('<h3>Members (3)</h3>');
       expect(card(root)).to.include('data-export-members');
-      // One list per entity, never one read per member.
-      expect(callsOf(calls, 'get')).to.deep.equal(['get(groups, staff)']);
+      // The card asked for the members once, not one read per member from
+      // the console (the client batches the groups and reads the accounts).
+      expect(callsOf(calls, 'memberEntries')).to.have.length(1);
     });
 
     it('should name a member the lists did not answer by its identifier', async () => {
@@ -640,6 +640,43 @@ describe('views/entry', () => {
       );
     });
 
+    it('should name the members of a flat entity as a group’s', async () => {
+      // A team mailbox holds members as a group does: its table is read too.
+      const served = config();
+      const groups = served.features.ldapGroups as {
+        schema: { attributes: object };
+      };
+      served.features.ldapFlatGeneric.flatResources.push({
+        name: 'twakeMailbox',
+        singularName: 'mailbox',
+        pluralName: 'mailboxes',
+        mainAttribute: 'cn',
+        objectClass: ['top', 'groupOfNames'],
+        base: 'ou=mailboxes,dc=example,dc=com',
+        schema: { attributes: groups.schema.attributes },
+        endpoints: {
+          list: '/api/v1/ldap/mailboxes',
+          get: '/api/v1/ldap/mailboxes/:id',
+        },
+      });
+      const { root } = await mountConsole({
+        hash: 'mailboxes/staff',
+        scope: null,
+        answers: server => {
+          server.get('/api/v1/config').reply(200, served);
+          server.get('/api/v1/ldap/mailboxes/staff').reply(200, {
+            dn: 'cn=staff,ou=mailboxes,dc=example,dc=com',
+            cn: 'staff',
+            member: [bob],
+          });
+          server
+            .get('/api/v1/ldap/users/bob')
+            .reply(200, { dn: bob, uid: 'bob', displayName: 'Bob Schneider' });
+        },
+      });
+      expect(rows(root)).to.deep.equal([['Bob Schneider', 'bob', '', '']]);
+    });
+
     it('should read only the page shown, and the rest for the export', async () => {
       // Opening a card of sixty members costs one page's names, not sixty.
       const many = Array.from(
@@ -655,15 +692,11 @@ describe('views/entry', () => {
             .get('/api/v1/ldap/groups/staff')
             .reply(200, { dn: staff, cn: 'staff', member: many });
           server
-            .get(listed('users'))
-            .times(10)
+            .get(uri => /^\/api\/v1\/ldap\/users\/m\d+$/.test(uri))
+            .times(60)
             .reply(uri => {
-              asked.push(
-                [...decodeURIComponent(uri).matchAll(/\(uid=([^)]+)\)/g)].map(
-                  found => found[1]
-                )
-              );
-              return [200, {}];
+              asked.push([uri.split('/').pop() as string]);
+              return [404, {}];
             });
         },
       });

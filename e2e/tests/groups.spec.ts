@@ -445,7 +445,9 @@ test.describe('GROUP members table (#416)', () => {
     await expect(accountRow.getByRole('cell').nth(2)).toHaveText(member.mail);
     await expect(accountRow.getByRole('cell').nth(3)).toHaveText('Active');
     const groupRow = members.getByRole('row').filter({ hasText: nested.cn });
-    await expect(groupRow.getByRole('cell').nth(0)).toContainText('Group');
+    await expect(groupRow.getByRole('cell').nth(0)).toHaveText(
+      `${nested.cn} Group`
+    );
     await expect(groupRow.locator('[data-member-kind]')).toHaveText('Group');
     // The × stays on each row
     await expect(

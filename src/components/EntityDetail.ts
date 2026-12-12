@@ -239,6 +239,7 @@ export class EntityDetail {
       this.members = new MembersTable({
         translator: options.translator,
         items: relations.items,
+        key: options.entry.dn ? String(options.entry.dn) : undefined,
         label: relations.title,
         group: this.naming().title,
         relationHref: (dn: string): string | undefined =>

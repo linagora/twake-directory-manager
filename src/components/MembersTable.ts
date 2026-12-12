@@ -34,6 +34,8 @@ export interface MembersTableOptions {
   items: Member[];
   /** The table's name, read but not shown */
   label: string;
+  /** The group's DN, to give the page back after a × redraws the card */
+  key?: string;
   /** The group's name, for the × of each row and the file's name */
   group: string;
   /** The address of a member's card, none for an entry no page shows */
@@ -49,6 +51,10 @@ export interface MembersTableOptions {
   onOpen(href: string): void;
 }
 
+/** The page a card is on, and the one a removal asks to be given back. */
+let shown: { key: string; page: number } | undefined;
+let kept: { key: string; page: number } | undefined;
+
 export class MembersTable {
   private readonly options: MembersTableOptions;
   private page = 0;
@@ -57,6 +63,32 @@ export class MembersTable {
 
   constructor(options: MembersTableOptions) {
     this.options = options;
+    // A removal redraws the card: it comes back on the page it was left on,
+    // or the last one when the removal emptied it.
+    if (options.key !== undefined && kept?.key === options.key) {
+      const last = Math.max(
+        0,
+        Math.ceil(options.items.length / this.pageSize) - 1
+      );
+      this.page = Math.min(kept.page, last);
+    }
+    kept = undefined;
+    this.remember();
+  }
+
+  /**
+   * Ask the next card of this group to open on the page now shown: said by
+   * a removal, which redraws the card.
+   */
+  static keepPage(): void {
+    kept = shown;
+  }
+
+  private remember(): void {
+    shown =
+      this.options.key === undefined
+        ? undefined
+        : { key: this.options.key, page: this.page };
   }
 
   /**
@@ -64,10 +96,17 @@ export class MembersTable {
    * the one the lists remember. The others are read as their page is shown.
    *
    * @param items every member
+   * @param key the group's DN, to find the page a removal left
    * @returns the first page's members
    */
-  static firstPage(items: Member[]): Member[] {
-    return items.slice(0, storedPageSize(PAGE_SIZES) ?? PAGE_SIZES[0]);
+  static firstPage(items: Member[], key?: string): Member[] {
+    const size = storedPageSize(PAGE_SIZES) ?? PAGE_SIZES[0];
+    const from =
+      key !== undefined && kept?.key === key
+        ? Math.min(kept.page, Math.max(0, Math.ceil(items.length / size) - 1)) *
+          size
+        : 0;
+    return items.slice(from, from + size);
   }
 
   /** The table and its pager, in the box that is drawn again on a page turn. */
@@ -159,7 +198,7 @@ export class MembersTable {
             )}
           </select>
         </label>
-        <span class="dc-count" role="status">${translator.t('list.count', {
+        <span class="dc-count" tabindex="-1">${translator.t('list.count', {
           from: from + 1,
           to: from + shown,
           total: items.length,
@@ -216,6 +255,7 @@ export class MembersTable {
 
   /** Say the members of the page now shown, then draw it. */
   private turn(focus: string): void {
+    this.remember();
     const from = this.page * this.pageSize;
     this.options
       .read(this.options.items.slice(from, from + this.pageSize))

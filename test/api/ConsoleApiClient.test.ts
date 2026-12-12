@@ -297,21 +297,20 @@ describe('ConsoleApiClient', () => {
       expect(found).to.deep.equal([{ dn: staff.dn, cn: 'staff' }]);
     });
 
-    it('should read the members of a group in one list call per entity (#416)', async () => {
-      // Accounts and nested groups alike, asking what the table shows.
-      const users1 = nock(baseUrl)
-        .get('/api/v1/ldap/users')
-        .query(
-          query =>
-            query.match === '(|(uid=john.doe)(uid=bob))' &&
-            // The name, the address and the state, not the whole entry.
-            String(query.attributes).split(',').includes('twakeAccountStatus')
-        )
-        .reply(200, { 'john.doe': { dn: john, uid: 'john.doe' } });
-      const groups1 = nock(baseUrl)
-        .get('/api/v1/ldap/groups')
-        .query(query => query.match === '(|(cn=staff))')
-        .reply(200, { staff: { dn: staff.dn, cn: 'staff' } });
+    it('should batch the groups of a group’s members, and read an account alone (#416)', async () => {
+      const urls: string[] = [];
+      nock(baseUrl)
+        .get(uri => uri.startsWith('/api/v1/ldap/'))
+        .times(10)
+        .reply(uri => {
+          urls.push(decodeURIComponent(uri));
+          return [
+            200,
+            uri.startsWith('/api/v1/ldap/groups')
+              ? { staff: { dn: staff.dn, cn: 'staff' } }
+              : { dn: john, uid: 'john.doe' },
+          ];
+        });
       const found = await new ConsoleApiClient(baseUrl).memberEntries(
         [
           john,
@@ -321,8 +320,47 @@ describe('ConsoleApiClient', () => {
         ],
         [users, groups]
       );
-      expect(found.map(entry => entry.dn)).to.deep.equal([john, staff.dn]);
-      expect(users1.isDone() && groups1.isDone()).to.equal(true);
+      expect(found.map(entry => entry.dn)).to.have.members([
+        john,
+        john,
+        staff.dn,
+      ]);
+      // One batched list for the groups, one read per account, and the
+      // account's list never given a `match` it would take for no filter.
+      expect(
+        urls.filter(url => url.startsWith('/api/v1/ldap/groups'))
+      ).to.have.length(1);
+      expect(urls.filter(url => url.includes('/users')).sort()).to.deep.equal([
+        '/api/v1/ldap/users/bob',
+        '/api/v1/ldap/users/john.doe',
+      ]);
+      expect(urls.some(url => url.includes('users?'))).to.equal(false);
+    });
+
+    it('should read a page of 25 accounts with 25 reads, five at a time at most (#416)', async () => {
+      let inFlight = 0;
+      let most = 0;
+      let reads = 0;
+      nock(baseUrl)
+        .get(uri => /^\/api\/v1\/ldap\/users\/[^?]+$/.test(uri))
+        .times(25)
+        .reply(async uri => {
+          reads++;
+          most = Math.max(most, ++inFlight);
+          await new Promise(resolve => setTimeout(resolve, 5));
+          inFlight--;
+          return [200, { dn: `uid=${uri.split('/').pop()},${users.base}` }];
+        });
+      const dns = Array.from(
+        { length: 25 },
+        (_, index) => `uid=m${index},${users.base}`
+      );
+      const found = await new ConsoleApiClient(baseUrl).memberEntries(dns, [
+        users,
+      ]);
+      expect(found).to.have.length(25);
+      expect(reads).to.equal(25);
+      expect(most).to.be.within(2, 5);
     });
 
     it('should read the groups a memberOf names in one list call', async () => {

@@ -89,9 +89,14 @@ export class EntryView {
         : undefined,
     ]);
     if (!ctx.current(generation)) return;
-    // A group's members are named, addressed and told apart (#416).
+    // The members of a group, or of a flat entity holding some, are named,
+    // addressed and told apart (#416). The card never depends on it: a
+    // failure leaves the identifiers.
     if (relations && !relations.groups) {
-      await readMemberRows(ctx, MembersTable.firstPage(relations.items));
+      await readMemberRows(
+        ctx,
+        MembersTable.firstPage(relations.items, dn)
+      ).catch(() => undefined);
       if (!ctx.current(generation)) return;
     }
     const rights = ctx.rights();

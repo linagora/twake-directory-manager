@@ -60,11 +60,12 @@ card. Over 25 members the table pages as the lists do. :guilabel:`Export
 members` downloads them as ``<group>-members.csv``, with the columns
 *Identifier*, *Full name*, *Email* and *Kind* (*Account* or *Group*): all the
 direct members you see, not only the page shown. If you administer only some
-of the members of the group, the table and the file hold those. Conversely, the card of an account lists,
-under :guilabel:`Groups`, the groups it belongs to, each with its type
-(*sales-team · Shared mailbox*) — from its ``memberOf`` when the directory
-maintains it (OpenLDAP's ``memberof`` overlay), otherwise by searching the
-groups whose ``member`` holds its DN (this needs ldap-rest 0.20.1).
+of the members of the group, the table and the file hold those.
+Conversely, the card of an account lists, under :guilabel:`Groups`, the
+groups it belongs to, each with its type (*sales-team · Shared mailbox*) —
+from its ``memberOf`` when the directory maintains it (OpenLDAP's
+``memberof`` overlay), otherwise by searching the groups whose ``member``
+holds its DN (this needs ldap-rest 0.20.1).
 
 An account is added to groups from its own card, without opening each group:
 

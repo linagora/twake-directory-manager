@@ -11,11 +11,12 @@
  * @module twake-directory-manager/api/groupEntries
  */
 
+import { mapLimit } from '../shared/pool';
 import { comparableDn, parentDn, rdnValue } from '../format';
 import type { EntityDescriptor, Entry } from '../types';
 
 /** Groups asked for in one OR filter. */
-const GROUP_FILTER_LIMIT = 50;
+export const GROUP_FILTER_LIMIT = 50;
 
 /**
  * A group's name a raw OR filter can hold. ldap-rest's `match` takes
@@ -30,6 +31,9 @@ export type GroupList = (
   entity: EntityDescriptor,
   names: string[]
 ) => Promise<Entry[]>;
+
+/** Lists in flight at once: a long run of batches is not sent all together. */
+const LIST_CONCURRENCY = 5;
 
 /** The entities a DN may belong to: the groups, for a `memberOf`. */
 const isGroup = (entity: EntityDescriptor): boolean => entity.kind === 'group';
@@ -65,27 +69,35 @@ export function entityOfDn(
  * @param list reads one entity's entries for the names given
  * @param accepts the entities the DNs may belong to: the groups, by default;
  *   a group's members are accounts and groups alike (#416)
+ * @param size how many names an entity's list takes at once: the groups take
+ *   an OR filter of {@link GROUP_FILTER_LIMIT}; a flat entity's list takes no
+ *   raw filter (ldap-rest filters it only with `attribute`), so a member of
+ *   one is read alone, until ldap-rest#917 lets a flat list take `ids=`
  * @returns the entries the lists answered
  */
 export async function readGroupEntries(
   dns: string[],
   entities: EntityDescriptor[],
   list: GroupList,
-  accepts: (entity: EntityDescriptor) => boolean = isGroup
+  accepts: (entity: EntityDescriptor) => boolean = isGroup,
+  size: (entity: EntityDescriptor) => number = () => GROUP_FILTER_LIMIT
 ): Promise<Entry[]> {
   const byEntity = new Map<EntityDescriptor, Set<string>>();
   for (const dn of dns) {
     const entity = entityOfDn(entities, dn, accepts);
     const name = rdnValue(dn);
-    if (!entity || !FILTER_SAFE_NAME.test(name)) continue;
+    // A name is held back from a filter only where it goes into one.
+    if (!entity || (size(entity) > 1 && !FILTER_SAFE_NAME.test(name))) continue;
     const names = byEntity.get(entity) ?? new Set<string>();
     names.add(name);
     byEntity.set(entity, names);
   }
-  const found = await Promise.all(
+  const found = await mapLimit(
     [...byEntity].flatMap(([entity, names]) =>
-      batches([...names]).map(names => list(entity, names))
-    )
+      batches([...names], size(entity)).map(run => ({ entity, run }))
+    ),
+    LIST_CONCURRENCY,
+    ({ entity, run }) => list(entity, run)
   );
   return found.flat();
 }
@@ -95,11 +107,12 @@ export async function readGroupEntries(
  * proxy, and a long OR filter may reach the server's size limit.
  *
  * @param items what to split
- * @returns the runs, each of at most {@link GROUP_FILTER_LIMIT}
+ * @param size the most one run holds
+ * @returns the runs
  */
-function batches<T>(items: T[]): T[][] {
+function batches<T>(items: T[], size: number): T[][] {
   const runs: T[][] = [];
-  for (let index = 0; index < items.length; index += GROUP_FILTER_LIMIT)
-    runs.push(items.slice(index, index + GROUP_FILTER_LIMIT));
+  for (let index = 0; index < items.length; index += size)
+    runs.push(items.slice(index, index + size));
   return runs;
 }
