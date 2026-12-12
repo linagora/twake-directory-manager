@@ -550,6 +550,28 @@ export function formatDate(value: string, language: string): string {
 }
 
 /**
+ * An instant the server computed, as a reader writes it: a lock or the
+ * expiry of a password. Unlike the directory's dates, which are days and said
+ * in UTC, these fall at an hour, often within days or minutes, and are said
+ * with it, in the reader's time zone.
+ *
+ * @param value ISO-8601
+ * @param language interface language
+ * @returns the date and time, or none when it is no date
+ */
+export function formatInstant(
+  value: string | null | undefined,
+  language: string
+): string | undefined {
+  const at = value ? new Date(value) : undefined;
+  if (!at || Number.isNaN(at.getTime())) return undefined;
+  return new Intl.DateTimeFormat(language, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(at);
+}
+
+/**
  * The day of a directory date, as a number to order dates by, whichever way
  * the server wrote it.
  *

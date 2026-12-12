@@ -22,6 +22,7 @@ import {
   displayValue,
   entryValue,
   formatDate,
+  formatInstant,
   HELPDESK_STATES,
   isDnShaped,
   isNamedValue,
@@ -31,7 +32,7 @@ import {
   resolveText,
   stateMarkup,
 } from '../format';
-import { lockedByFailures, type AccountLock } from '../api/passwordPolicy';
+import { lockedByFailures, type PasswordStatus } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
 import { reminderLabel } from './choiceFields';
@@ -135,8 +136,16 @@ export interface DetailOptions {
   onClaim?: () => void;
   /** Let it go into the transit branch, when they may */
   onHandOver?: () => void;
-  /** The lock the directory put on the account after failed sign-ins */
-  lock?: AccountLock;
+  /**
+   * The lock the directory put on the account after failed sign-ins, and
+   * when its password expires (#426)
+   */
+  lock?: PasswordStatus;
+  /**
+   * The name of the password policy applied to the account, shown to whoever
+   * manages the policies (#426)
+   */
+  policyName?: string;
   /** Lift that lock, when the caller may */
   onUnlock?: () => void;
   /**
@@ -273,6 +282,7 @@ export class EntityDetail {
         }
         ${this.addresseeMarkup()}
         ${this.lockMarkup()}
+        ${this.passwordMarkup()}
         ${this.scheduleMarkup()}
 
         <section class="dc-card">
@@ -644,14 +654,7 @@ export class EntityDetail {
   private lockMarkup(): SafeHtml {
     const { lock, translator } = this.options;
     if (!lock?.locked) return html``;
-    const at = lock.lockedAt ? new Date(lock.lockedAt) : undefined;
-    const date =
-      at && !Number.isNaN(at.getTime())
-        ? new Intl.DateTimeFormat(translator.language, {
-            dateStyle: 'long',
-            timeStyle: 'short',
-          }).format(at)
-        : undefined;
+    const date = formatInstant(lock.lockedAt, translator.language);
     return html`<p class="dc-muted dc-detail-notice" data-lock-notice>${
       !date
         ? translator.t('lock.administrative')
@@ -659,6 +662,35 @@ export class EntityDetail {
           ? translator.t('lock.since', { date })
           : translator.t('lock.administrativeSince', { date })
     }</p>`;
+  }
+
+  /**
+   * When the account's password expires, or that it has, and the policy
+   * applied to it (#426), under its lock: told by `password-status`, which
+   * the card reads for the lock already. The policy is the one the directory
+   * applies, the default one included, which ldap-rest 2.10.0 does not tell
+   * from one named on the account (linagora/ldap-rest#913).
+   */
+  private passwordMarkup(): SafeHtml {
+    const { lock, policyName, translator } = this.options;
+    const date = formatInstant(lock?.expiresAt, translator.language);
+    const expiry = lock?.expired
+      ? translator.t('passwordStatus.expired')
+      : date
+        ? translator.t('passwordStatus.expiresOn', { date })
+        : '';
+    return html`${
+      expiry
+        ? html`<p class="dc-muted dc-detail-notice" data-password-expiry>${expiry}</p>`
+        : ''
+    }${
+      policyName
+        ? html`<p class="dc-muted dc-detail-notice" data-password-policy>${translator.t(
+            'passwordStatus.policy',
+            { policy: policyName }
+          )}</p>`
+        : ''
+    }`;
   }
 
   /**

@@ -143,6 +143,16 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] LIFE-03 (P2) A local administrator's Upcoming lists the accounts of their branches only, with Postpone… and Cancel where the list carries the organization (none otherwise); eric.dubois's lists neither the tenant's account nor one of Human Resources — `lifecycle.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
 - [x] LIFE-04 (P1) On a list without the organization (ldap-rest 2.10.0), Upcoming offers no row action: the name leads to the card, whose Edit moves the disable date and clears the deletion date, and Upcoming follows — `lifecycle.spec.ts` (skipped where the list carries it)
 
+## Password policies applied, locked accounts and expiring passwords
+
+The seed holds two policies no seeded account holds: `lockout` (five failed sign-ins lock an account for an hour) and `short-expiry` (a password lasts a week); `DM_PPOLICY_WARN_DAYS` is 14. The tests give them to accounts of their own, locked through failed sign-ins on Dex.
+
+- [x] PWLIST-01 (P1) An account's form offers Password policy, the default policy once and first ("Default policy (default)", chosen for an account naming none); saving with a policy writes `pwdPolicySubentry` and the card says "Password policy: …"; choosing the default policy again takes it off — `password-lists.spec.ts` (#426)
+- [x] PWLIST-02 (P1) Apply a password policy… on two accounts selected applies it to each, "Policy … applied to 2 accounts" — `password-lists.spec.ts`
+- [x] PWLIST-03 (P1) After five failed sign-ins on Dex, an account whose policy locks out is listed under the Overview's Locked accounts, with its failures and no row action; its name leads to the card, whose Unlock takes it off the list — `password-lists.spec.ts`
+- [x] PWLIST-04 (P1) An account whose policy expires passwords after a week is listed under Passwords expiring soon (within the server's 14 days), and its card says "Password expires on …" — `password-lists.spec.ts`
+- [x] PWLIST-05 (P2) The tenant's local administrator lists the accounts of their organization only, one locked and one expiring; the helpdesk of Human Resources lists those of Human Resources and not the tenant's; the reader of Human Resources sees neither list — `password-lists.spec.ts` (the tenant stands for eric.dubois: SCOPE-02 reads Engineering whole)
+
 ## CSV import
 
 - [x] IMPORT-01 (P2) Import panel and empty template — `import.spec.ts`

@@ -35,6 +35,10 @@ export class ConsolePage {
   readonly transitWaiting: Locator;
   /** Upcoming, on the Overview, where the server schedules disables and deletions (#427) */
   readonly upcoming: Locator;
+  /** Locked accounts (N), on the Overview, for administrators and the helpdesk (#426) */
+  readonly lockedAccounts: Locator;
+  /** Passwords expiring soon (N), on the Overview, beside Locked accounts (#426) */
+  readonly expiringPasswords: Locator;
   readonly signOutLink: Locator;
   readonly main: Locator;
   readonly mainHeading: Locator;
@@ -58,6 +62,8 @@ export class ConsolePage {
     this.transitLink = this.banner.getByRole('link', { name: 'Transit' });
     this.transitWaiting = page.locator('[data-transit-section]');
     this.upcoming = page.locator('[data-upcoming-section]');
+    this.lockedAccounts = page.locator('[data-locked-section]');
+    this.expiringPasswords = page.locator('[data-expiring-section]');
     this.signOutLink = this.banner.getByRole('link').last();
     this.main = page.getByRole('main');
     this.mainHeading = this.main.getByRole('heading', { level: 1 });
@@ -188,6 +194,17 @@ export class ConsolePage {
   /** The row of an account in a list of Upcoming, by its name */
   upcomingRow(list: 'To be disabled' | 'To be deleted', name: string): Locator {
     return this.upcomingList(list)
+      .getByRole('row')
+      .filter({ has: this.page.getByRole('link', { name, exact: true }) });
+  }
+
+  /**
+   * The row of an account in Locked accounts or Passwords expiring soon, by its name, in the
+   * table its heading names
+   */
+  passwordRow(section: Locator, name: string): Locator {
+    return section
+      .getByRole('table')
       .getByRole('row')
       .filter({ has: this.page.getByRole('link', { name, exact: true }) });
   }

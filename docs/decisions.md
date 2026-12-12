@@ -122,3 +122,38 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#427).
 - Why: the console shows the schedule only where the task runs, and the e2e suite must see it without the task acting on its data.
 - Scope: `scripts/qa-environment/`, the recorded fixtures.
+
+## 2026-12-12, [UX] The locked accounts and the passwords expiring soon show on the Overview
+
+- Decision: where the server lists them (`getLockedAccounts`, `getExpiringSoon` of ldap-rest's `core/ldap/passwordPolicy`), the Overview has two sections after _Upcoming_, each read once with the page, no account read apart: _Locked accounts (N)_, latest first (name, identifier, locked since in the reader's time zone, failed sign-ins), and _Passwords expiring soon (N)_, within the server's warning period (`--ppolicy-warn-days`, said as the server answers it), soonest first (name, identifier, expires on). Each name leads to the card. _No account is locked_ and _No password expires in the next N days_ when a list is empty; one muted line in its section when it could not be read. They are shown to whoever administers a branch or is its helpdesk, who lift a lock and set a password there, and to nobody whose branches are all read only: a reader-only caller sees neither and nothing is asked. The server narrows both lists to the branches the caller reads, so a caller who also reads a branch they neither administer nor help finds its accounts listed too, until the lists name each account's organization ([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911)). _Locked accounts_ leaves out the administrative locks (no date, or no failure held), as the card does (decision of 2026-12-01 on locks); a lock whose duration has run out stays listed until the next sign-in clears it, as ldap-rest 2.10.0 lists every `pwdAccountLockedTime` ([linagora/ldap-rest#910](https://github.com/linagora/ldap-rest/issues/910)). Neither list is paged ([linagora/ldap-rest#912](https://github.com/linagora/ldap-rest/issues/912)). No tab on the Password policies page, which only the policy managers see. No mail: a sign-in service reading the policy warns the person (decision of 2026-12-12 on mail).
+- Decided by: Xavier Guimard, 2026-12-12 (#426).
+- Why: the helpdesk discovered locked accounts and expired passwords when people called; the Overview is the page they open, and the Password policies page is not theirs.
+- Scope: desktop and mobile, the Overview.
+
+## 2026-12-12, [UX] The locked and expiring lists offer no row action until the server names each account's organization
+
+- Decision: the rows of _Locked accounts_ and _Passwords expiring soon_ offer no _Unlock_ nor _Reset password_, on a row or on a selection: the name leads to the card, one click away, where both are offered as today. Row actions come once the lists carry each account's organization ([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911)), which the rights on a row are judged by, as _Upcoming_ waits for [linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909).
+- Decided by: Xavier Guimard, 2026-12-12 (#426).
+- Why: without the organization, the console cannot tell which rows the caller may act on without reading each account, and the Overview reads no account apart.
+- Scope: desktop and mobile, the Overview.
+
+## 2026-12-12, [Product] A password policy is applied to an account by whoever manages the policies
+
+- Decision: where the server applies a policy (`assignPolicy`) and tells which one applies (`getUserStatus`), an account's edit form has a _Password policy_ select above _Save_, and the Users list's selection bar _Apply a password policy…_, both offered only to whoever manages the policies (`managesPolicies`, the policies readable: ldap-rest reads the policy as the caller) and, for the form, may change the account; the bulk action leaves out the accounts the caller does not write, as the other bulk actions do. The select offers _Default policy_ first, naming the default one when the server says which (_Default policy (default)_), writing `null`, then every other policy by name; the default policy is offered once. ldap-rest 2.10.0 does not tell an account naming the default policy from one naming none ([linagora/ldap-rest#913](https://github.com/linagora/ldap-rest/issues/913)): the form preselects the policy `password-status` says applies, shown as _Default policy_ when it is the default one or the server names none, and writes only when the choice changes, after the account's attributes are saved; an account left as it was keeps whatever it held. A new account takes the default policy: its own is chosen once it exists. The bulk action applies the choice to each account in turn, says _Policy X applied to N accounts_ (_Default policy applied to N accounts_), and lists the accounts refused by identifier with why. The card names the policy applied (_Password policy: X_) to the same callers only.
+- Decided by: Xavier Guimard, 2026-12-12 (#426), the behaviour with the default policy on the agent's proposal, to be confirmed in review.
+- Why: a policy could be written but applied to nobody; and writing only a changed choice is the one behaviour faithful to what the server cannot yet say.
+- Scope: desktop and mobile, an account's form and card, the Users list's selection bar.
+
+## 2026-12-12, [UX] An account's card says when its password expires
+
+- Decision: from `password-status`, which the card reads for the lock already, the card says _Password expires on …_, the date and time in the reader's time zone as the lock's, or _Password expired_, under the lock, to every reader of the card; nothing for a password that does not expire.
+- Decided by: Xavier Guimard, 2026-12-12 (#426).
+- Why: the server said it and the console dropped it; the helpdesk needs it when a person calls.
+- Scope: desktop and mobile, an account's card.
+
+## 2026-12-12, [Infra] The QA stack seeds a lockout policy and a short expiry policy
+
+- Decision: the seed holds, beside `cn=default`, `cn=lockout` (`pwdLockout`, five failures, an hour's lock, dated) and `cn=short-expiry` (`pwdMaxAge` of a week), applied to no seeded account, and the stack says `DM_PPOLICY_WARN_DAYS=14`, ldap-rest's default. The e2e suite gives them to accounts of its own, in Human Resources or the tenant's organization, locked through failed sign-ins on Dex, and the QA tries _Password policy_ with them; the seeded accounts, their scopes and the recorded fixtures do not change.
+- Decided by: the agent (this PR, #426), 2026-12-12, for what the e2e suite needs; to be confirmed by Xavier Guimard in review.
+- Why: a lock after failed sign-ins and an expiry within the warning period need a policy that sets them, and the default one sets nothing so that every account keeps signing in.
+- Scope: `scripts/qa-environment/` (seed, compose), `e2e/`.

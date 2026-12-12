@@ -12,7 +12,12 @@ import type nock from 'nock';
 
 import type { Entry, Scope } from '../../src/types';
 import { click, gate, panelOf, press, type, until } from '../support/act';
-import { mountConsole, settled, type Mounted } from '../support/mount';
+import {
+  mountConsole,
+  settled,
+  type Mounted,
+  type MountOptions,
+} from '../support/mount';
 
 const FIXTURES = join(__dirname, '..', 'fixtures');
 const read = <T>(file: string): T =>
@@ -116,7 +121,7 @@ const visit = async (root: HTMLElement, hash: string): Promise<void> => {
 /** The list of users, every account listed, these selected. */
 const selected = async (
   accounts: Record<string, Entry>,
-  options: { scope?: Scope | null; answers?(server: nock.Scope): void } = {}
+  options: Pick<MountOptions, 'scope' | 'answers' | 'policies'> = {}
 ): Promise<Mounted> => {
   const mounted = await mountConsole({
     hash: 'users',
@@ -443,6 +448,8 @@ describe('views/list', () => {
       expect(offered(writer.root)).to.deep.equal([
         'Add to a group…',
         'Change state…',
+        // The policies read: this caller manages them (#426).
+        'Apply a password policy…',
       ]);
       writer.unmount();
       // Nor to someone who writes nothing, who still deletes what the
@@ -486,7 +493,10 @@ describe('views/list', () => {
           server.get('/api/v1/config').reply(200, served);
         },
       });
-      expect(offered(flat.root)).to.deep.equal(['Change state…']);
+      expect(offered(flat.root)).to.deep.equal([
+        'Change state…',
+        'Apply a password policy…',
+      ]);
       flat.unmount();
       // Accounts whose schema names no states: Add to a group… alone.
       const stateless = config();
@@ -499,7 +509,39 @@ describe('views/list', () => {
           server.get('/api/v1/config').reply(200, stateless);
         },
       });
-      expect(offered(plain.root)).to.deep.equal(['Add to a group…']);
+      expect(offered(plain.root)).to.deep.equal([
+        'Add to a group…',
+        'Apply a password policy…',
+      ]);
+    });
+
+    it('should offer Apply a password policy… only to whoever manages the policies (#426)', async () => {
+      // A local administrator writes the accounts, and the server refuses
+      // them the policies.
+      const local = await selected(two, {
+        scope: 'eric.dubois',
+        policies: false,
+      });
+      expect(offered(local.root)).to.deep.equal([
+        'Add to a group…',
+        'Change state…',
+      ]);
+      local.unmount();
+      // A server that applies no policy offers it to nobody.
+      const served = config();
+      const feature = served.features.ldapPasswordPolicy as {
+        endpoints: Record<string, string>;
+      };
+      delete feature.endpoints.assignPolicy;
+      const older = await selected(two, {
+        answers: server => {
+          server.get('/api/v1/config').reply(200, served);
+        },
+      });
+      expect(offered(older.root)).to.deep.equal([
+        'Add to a group…',
+        'Change state…',
+      ]);
     });
 
     it('should keep the rows ticked when the interface language changes', async () => {

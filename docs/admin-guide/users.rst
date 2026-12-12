@@ -132,7 +132,8 @@ Editing an account
 ------------------
 
 Open the account’s card, click :guilabel:`Edit`, change the fields, then
-:guilabel:`Save`.
+:guilabel:`Save`. The administrators who manage the password policies also
+find :guilabel:`Password policy` there (see :ref:`apply-policy`).
 
 .. tip::
 
@@ -288,6 +289,33 @@ it.
 
 If the user no longer knows the password, reset it too (see
 :ref:`reset-password`).
+
+The overview lists the accounts of your organizations locked after failed
+sign-ins, under :guilabel:`Locked accounts (N)`, latest first, with the time
+of the lock and the failed sign-ins; :guilabel:`No account is locked` says
+there is none. The name opens the card, where :guilabel:`Unlock` is: the
+list has no button of its own. It is shown to the administrators and the
+helpdesk of the organizations, not to their readers. An account whose lock
+has run out, which signs in again, may stay listed until it does.
+
+.. _password-expiry:
+
+When a password expires
+-----------------------
+
+When the account's password policy sets how long a password lasts, the
+card says :guilabel:`Password expires on <date>`, or
+:guilabel:`Password expired`. The administrators who manage the policies
+also read :guilabel:`Password policy: <name>`, the policy applied, the
+default one included.
+
+The overview lists, under :guilabel:`Passwords expiring soon (N)`, the
+accounts of your organizations whose password expires within the warning
+period the deployment set (14 days by default), soonest first;
+:guilabel:`No password expires in the next 14 days` says there is none. The
+name opens the card, where :guilabel:`Reset password` is. Neither the console
+nor the server mails the user: a sign-in service reading the password policy
+(LemonLDAP::NG, for instance) warns them before their password expires.
 
 An account locked by an administrator or by a provisioning tool, rather than
 after failed sign-ins, shows :guilabel:`Locked` and says so, with the time of

@@ -188,8 +188,9 @@ export class ListsView {
 
   /**
    * What a list of accounts may give its selection at once: Add to a
-   * group… and Change state…, one action where it took a visit to each
-   * card — forty after an import of forty.
+   * group…, Change state… and, for whoever manages the password policies,
+   * Apply a password policy… (#426), one action where it took a visit to
+   * each card — forty after an import of forty.
    *
    * @param entity the entity listed
    * @returns the actions, none for another entity or a caller who writes
@@ -220,6 +221,15 @@ export class ListsView {
       actions.push({
         label: t('bulk.changeState'),
         run: selected => ctx.changeSelectionState(entity, selected),
+      });
+    if (
+      entity.password &&
+      ctx.api.passwordPolicy.assigns &&
+      ctx.rights().managesPolicies()
+    )
+      actions.push({
+        label: t('bulk.applyPolicy'),
+        run: selected => ctx.applySelectionPolicy(entity, selected),
       });
     return actions;
   }

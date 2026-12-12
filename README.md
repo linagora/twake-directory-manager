@@ -82,6 +82,30 @@ to `DM_PPOLICY_BASE`: only the administrators of the top organization, or of
 administrator reads them and nobody changes them
 ([global branches](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/auth/authz-linid1.md#global-branches)).
 
+Whoever manages them also applies one to an account (#426): _Password
+policy_ on the account's form, _Default policy_ first, and _Apply a
+password policy…_ on a selection of accounts; the card names the policy
+applied. A new account takes the default policy. ldap-rest 2.10.0 does not
+tell an account naming the default policy from one naming none
+([linagora/ldap-rest#913](https://github.com/linagora/ldap-rest/issues/913)):
+the form shows both as _Default policy_, and writes only when its choice
+changes. Every reader of a card sees when the password expires, from
+`password-status`.
+
+The Overview lists the _Locked accounts_ and the _Passwords expiring soon_
+(within `DM_PPOLICY_WARN_DAYS`, 14 by default) of the caller's branches,
+to their administrators and their helpdesk, not to their readers; a name
+leads to the card, where _Unlock_ and _Reset password_ are. ldap-rest
+2.10.0 lists every account holding a lock: the console leaves out the
+administrative ones (no date, or no failure held), but a lock whose duration
+has run out stays listed until the next sign-in clears it
+([linagora/ldap-rest#910](https://github.com/linagora/ldap-rest/issues/910)).
+The lists name no organization per account
+([linagora/ldap-rest#911](https://github.com/linagora/ldap-rest/issues/911)),
+so their rows offer no action and a caller who also reads a branch finds
+its accounts listed, and they are not paged
+([linagora/ldap-rest#912](https://github.com/linagora/ldap-rest/issues/912)).
+
 ### Mail domains
 
 The mail domains are reference data, outside the organization tree: with

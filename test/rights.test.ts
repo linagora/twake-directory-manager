@@ -349,6 +349,41 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(before.helps(users, alice)).to.equal(false);
   });
 
+  it('should show the locked accounts and the expiring passwords to administrators and the helpdesk, not to readers (#426)', () => {
+    // The global administrator, a local one, the helpdesk of Human Resources
+    expect(of('admin', true).watchesPasswords()).to.equal(true);
+    expect(of('eric.dubois').watchesPasswords()).to.equal(true);
+    expect(of('henry').watchesPasswords()).to.equal(true);
+    // A reader lifts no lock and sets no password; an account administering
+    // nothing sees no list either.
+    expect(of('iris').watchesPasswords()).to.equal(false);
+    expect(of('alice').watchesPasswords()).to.equal(false);
+    // A server that restricts nothing shows them; one whose scope could not
+    // be read, or refused it, does not.
+    expect(new Rights(null, null, false).watchesPasswords()).to.equal(true);
+    expect(new Rights(null, 'down', false).watchesPasswords()).to.equal(false);
+    expect(
+      new Rights(
+        read<Scope>('scopes/admin.json'),
+        null,
+        true,
+        true
+      ).watchesPasswords()
+    ).to.equal(false);
+    // An administrator before ldap-rest 2.10.0, whose scope names no role
+    const admin = read<Scope>('scopes/eric.dubois.json');
+    for (const branch of admin.branches) delete branch.role;
+    expect(new Rights(admin, null, false).watchesPasswords()).to.equal(true);
+  });
+
+  it('should leave the policies to whoever reads them (#426)', () => {
+    // The select of an account's form and the bulk action ask this, with
+    // the right to change the account: neither for a local administrator.
+    expect(of('admin', true).managesPolicies()).to.equal(true);
+    expect(of('eric.dubois').managesPolicies()).to.equal(false);
+    expect(of('henry').managesPolicies()).to.equal(false);
+  });
+
   it('should offer a claim on what waits in transit to whoever writes a branch', () => {
     const waiting = { dn: 'uid=x,ou=users,dc=example,dc=com', label: 'x' };
     expect(of('sophie.martin').claimable(waiting, users)).to.equal(true);

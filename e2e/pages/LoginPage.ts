@@ -33,6 +33,23 @@ export class LoginPage {
     await this.submitButton.click();
   }
 
+  /**
+   * Fails to sign in `times` times with a wrong password, on a page signed in nowhere: each
+   * failure is a bind the directory refuses, which its password policy counts (#426)
+   */
+  async failSignIns(
+    account: Pick<Account, 'uid'>,
+    times: number
+  ): Promise<void> {
+    const refused = this.page.getByText(/invalid username and password/i);
+    await this.page.goto(CONSOLE_PATH);
+    for (let i = 0; i < times; i++) {
+      await expect(this.usernameInput).toBeVisible();
+      await this.submit({ uid: account.uid, password: `wrong-${i}` });
+      await expect(refused).toBeVisible();
+    }
+  }
+
   async expectShown(): Promise<void> {
     await expect(this.page).toHaveURL(/^http:\/\/sso:\d+\//);
     await expect(this.usernameInput).toBeVisible();

@@ -22,6 +22,13 @@ const MAILBOX_TYPE = `ou=twakeMailboxType,ou=nomenclature,${BASE}`;
 export const POLICIES = `ou=policies,${BASE}`;
 /** The seeded default policy, slapd's olcPPolicyDefault */
 export const DEFAULT_POLICY = `cn=default,${POLICIES}`;
+/** The seeded policy locking an account for an hour after five failed sign-ins (#426) */
+export const LOCKOUT_POLICY = { cn: 'lockout', dn: `cn=lockout,${POLICIES}` };
+/** The seeded policy expiring a password a week after it is set, within the 14 days warned of (#426) */
+export const SHORT_EXPIRY_POLICY = {
+  cn: 'short-expiry',
+  dn: `cn=short-expiry,${POLICIES}`,
+};
 /** The mail domains, which DM_AUTHZ_GLOBAL_WRITE_BRANCHES lets admin add and delete */
 export const DOMAINS = `ou=domains,ou=nomenclature,${BASE}`;
 /**
@@ -300,6 +307,28 @@ export class Directory {
     });
     this.track(dn);
     return { id, name, dn };
+  }
+
+  /**
+   * Sets an account's password again, as the directory's administrator: the ppolicy overlay
+   * dates it (`pwdChangedTime`), which its expiry is counted from (#426)
+   */
+  async setPassword(
+    dn: string,
+    password: string = env.password
+  ): Promise<void> {
+    await (
+      await this.#ldap()
+    ).modify(
+      dn,
+      new Change({
+        operation: 'replace',
+        modification: new Attribute({
+          type: 'userPassword',
+          values: [password],
+        }),
+      })
+    );
   }
 
   /** Values of the attributes of an entry, `null` when it does not exist */

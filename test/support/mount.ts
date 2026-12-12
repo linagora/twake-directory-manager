@@ -194,6 +194,14 @@ export async function mountConsole(
     .reply(options.account ? 200 : 404, options.account ?? { error: 'none' });
   // The transit branch and the organizations' top, read by the overview
   server.get(/\/api\/v1\/ldap\/organizations(\/.*)?$/).reply(200, []);
+  // The locked accounts and the passwords expiring soon, read by the
+  // overview too (#426): none
+  server.get('/api/v1/password-policy/locked-accounts').reply(200, {
+    accounts: [],
+  });
+  server
+    .get('/api/v1/password-policy/expiring-soon')
+    .reply(200, { warningDays: 14, users: [] });
 
   const calls: string[] = [];
   // The calls not answered yet, and who waits for them all to be.
