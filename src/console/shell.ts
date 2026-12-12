@@ -12,7 +12,7 @@ import { availableLanguages, languageName, type Translator } from '../i18n';
 import { splitEntities, type Rights } from '../rights';
 import { background, type Reporter } from '../shared/background';
 import { html, render, trusted, type SafeHtml } from '../shared/html';
-import type { AppLink, EntityDescriptor } from '../types';
+import type { AppLink, EntityDescriptor, Scope } from '../types';
 import { appsMarkup, bindApps } from './apps';
 import { overlayMarkup } from './panel';
 import { POLICIES_KEY, TRASH_KEY } from './route';
@@ -188,6 +188,59 @@ export function logoutMarkup(t: FrameText, url?: string): SafeHtml {
   )}</a>`;
 }
 
+/** The roles a branch is held in, in the order the banner lists them. */
+const SCOPE_GROUPS = ['admin', 'helpdesk', 'reader'] as const;
+
+/**
+ * The branches of a scope, grouped by the role the caller holds there (#424),
+ * each group under its own title and its list labelled by it: a helpdesk
+ * administers nothing, and a banner that said so of every branch misled.
+ * A branch with no role, from a server older than ldap-rest 2.10.0, is
+ * administered, its rights told by its flags as before.
+ *
+ * @param t the frame's words
+ * @param branches the branches of the scope
+ * @returns one title and list per role held, none for a role not held
+ */
+function scopeGroups(t: FrameText, branches: Scope['branches']): SafeHtml {
+  const groupOf = (role?: string): (typeof SCOPE_GROUPS)[number] =>
+    role === 'helpdesk' || role === 'reader' ? role : 'admin';
+  const titles = {
+    admin: 'scope.title',
+    helpdesk: 'scope.helpdeskTitle',
+    reader: 'scope.readerTitle',
+  };
+  return html`${SCOPE_GROUPS.map(group => {
+    const held = branches.filter(item => groupOf(item.role) === group);
+    if (!held.length) return '';
+    return html`<span class="dc-scope-label" id="dc-scope-${group}">${t(
+      titles[group]
+    )}</span>
+    <ul class="dc-scope" aria-labelledby="dc-scope-${group}">
+      ${held.map(item => {
+        // A helpdesk writes nothing but passwords, locks and states; a
+        // reader's rights are its title.
+        const rights =
+          group === 'helpdesk'
+            ? t('scope.helpdesk')
+            : group === 'reader'
+              ? ''
+              : [
+                  item.read ? t('scope.read') : '',
+                  item.write ? t('scope.write') : '',
+                  item.delete ? t('scope.delete') : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+        return html`<li title="${item.path || item.dn}">
+            <strong>${item.name || item.dn}</strong>
+            <span class="dc-muted">${rights}</span>
+          </li>`;
+      })}
+    </ul>`;
+  })}`;
+}
+
 /**
  * The branches the caller administers, shown permanently.
  *
@@ -219,22 +272,7 @@ export function scopeMarkup(
     )}</span>`;
   const branch = summary.transit;
   return html`
-    <span class="dc-scope-label">${t('scope.title')}</span>
-    <ul class="dc-scope">
-      ${summary.branches.map(item => {
-        const rights = [
-          item.read ? t('scope.read') : '',
-          item.write ? t('scope.write') : '',
-          item.delete ? t('scope.delete') : '',
-        ]
-          .filter(Boolean)
-          .join(', ');
-        return html`<li title="${item.path || item.dn}">
-            <strong>${item.name || item.dn}</strong>
-            <span class="dc-muted">${rights}</span>
-          </li>`;
-      })}
-    </ul>
+    ${scopeGroups(t, summary.branches)}
           ${
             branch
               ? html`${

@@ -90,15 +90,19 @@ export class EntryView {
     const rights = ctx.rights();
     const transit = rights.transitOf(entity, entry);
     const readOnly = rights.readsReferenceOnly(entity);
-    // A group is judged by the organization it is attached to: a delegated
-    // group's administrator manages its members, not the group itself.
-    // Other entities keep the scope-wide answer.
+    // An entry attached to an organization is judged by it: a delegated
+    // group's administrator manages its members, not the group itself, and
+    // a reader of a branch changes nothing in it while writing another
+    // (#424). Other entities keep the scope-wide answer.
     const canWrite =
       !readOnly &&
       (transit.rights?.write ??
-        (entity.kind === 'group'
+        (entity.kind === 'group' || entity.organizationLink
           ? rights.writes(entity, entry)
           : rights.canWrite()));
+    // The helpdesk of the account's organization: its password, its lock and
+    // its state, nothing else (#424).
+    const canHelp = !canWrite && rights.helps(entity, entry);
     const groups = relations?.groups && entry.dn ? relations.items : undefined;
     // A group's members, managed from its card as an account's groups are
     // from the account's: the whole form was the only way to change one.
@@ -131,6 +135,7 @@ export class EntryView {
       entry,
       translator: ctx.translator(),
       canWrite,
+      canHelp,
       canDelete: !readOnly && rights.deletes(entity, entry),
       notice,
       inTransit: transit.inTransit,
@@ -171,17 +176,17 @@ export class EntryView {
       },
       lock,
       onUnlock:
-        canWrite && dn && ctx.api.passwordPolicy.locks?.unlocks
+        (canWrite || canHelp) && dn && ctx.api.passwordPolicy.locks?.unlocks
           ? (): void =>
               background(
-                () => ctx.unlockAccount(entity, dn, detail.heading()),
+                () => ctx.unlockAccount(entity, dn, detail.heading(), entry),
                 'unlock',
                 ctx.report
               )
           : undefined,
       onResetPassword: (): void => {
         background(
-          () => ctx.resetPassword(entity, id),
+          () => ctx.resetPassword(entity, id, entry),
           'resetPassword',
           ctx.report
         );

@@ -18,6 +18,21 @@ export async function serverDelegatesGroups(page: Page): Promise<boolean> {
 }
 
 /**
+ * The role the server gives the signed-in person on a branch, as the scope reports it:
+ * `admin`, `helpdesk` or `reader` from ldap-rest 2.10.0 (#424), none before it. The suite also
+ * runs against the floor of the range, where the helpdesk and the readers of the seed are named
+ * on the organization and hold nothing.
+ */
+export async function roleOn(
+  page: Page,
+  branch: string
+): Promise<string | undefined> {
+  const answer = await callApi(page, 'GET', '/api/v1/authz/scope');
+  const scope = answer.body as { branches?: { dn: string; role?: string }[] };
+  return scope.branches?.find(item => item.dn === branch)?.role;
+}
+
+/**
  * Calls the console's server from the page, with the page's session cookie, as a person
  * replaying a request from the browser would. Every call gives up after 8 s: an answer that
  * never comes fails the test instead of hanging it.

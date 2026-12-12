@@ -15,7 +15,8 @@ import type { EntityDescriptor, Entry, Scope } from '../src/types';
  * `e2e/tests/record-scopes.spec.ts` (`RECORD_SCOPES=1`). The expectations are
  * the admin guide's (docs/admin-guide/scope.rst): a global administrator on
  * the root, local administrators on Sales (Sophie) and Engineering (Eric),
- * accounts administering nothing (Alice, Grace), and a Transit branch every
+ * accounts administering nothing (Alice, Grace), the helpdesk (Henry) and a
+ * reader (Iris) of Human Resources (#424), and a Transit branch every
  * administrator hands entries over through.
  */
 const FIXTURES = join(__dirname, 'fixtures');
@@ -28,6 +29,7 @@ const FRANCE = `ou=France,${SALES}`;
 const ENGINEERING = `ou=Engineering,${ROOT}`;
 const BACKEND = `ou=Backend,${ENGINEERING}`;
 const TRANSIT = `ou=Transit,${ROOT}`;
+const HUMAN_RESOURCES = `ou=Human Resources,${ROOT}`;
 
 describe('Rights, from the scopes the QA server describes', () => {
   const baseUrl = 'http://rights.test';
@@ -245,6 +247,84 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(
       noTransit.deletes(users, { dn: 'uid=x,ou=users,dc=example,dc=com' })
     ).to.equal(true);
+  });
+
+  it('should make the helpdesk of a branch help its accounts, and nothing more (#424)', () => {
+    // Henry, the helpdesk of Human Resources, as the server reports him:
+    // read, no write, the role `helpdesk`.
+    const henry = of('henry');
+    const erin = person('erin', HUMAN_RESOURCES);
+    expect(henry.administersNothing()).to.equal(false);
+    expect(henry.helps(users, erin)).to.equal(true);
+    expect(henry.writes(users, erin)).to.equal(false);
+    expect(henry.deletes(users, erin)).to.equal(false);
+    expect(henry.canWrite()).to.equal(false);
+    expect(henry.canDelete()).to.equal(false);
+    expect(henry.canCreate(users)).to.equal(false);
+    expect(henry.canCreate(organizations)).to.equal(false);
+    expect(henry.organizationRights(HUMAN_RESOURCES)).to.deep.equal({
+      write: false,
+      delete: false,
+    });
+    // His own account, which the server refuses him; elsewhere, in transit,
+    // or on what is no account: no help
+    expect(henry.helps(users, person('henry', HUMAN_RESOURCES))).to.equal(
+      false
+    );
+    expect(henry.helps(users, person('alice', FRANCE))).to.equal(false);
+    expect(henry.helps(users, person('grace', TRANSIT))).to.equal(false);
+    expect(
+      henry.helps(groups, {
+        dn: 'cn=team,ou=groups,dc=example,dc=com',
+        [groups.organizationLink as string]: HUMAN_RESOURCES,
+      })
+    ).to.equal(false);
+  });
+
+  it('should let a reader read a branch, and help and write nothing (#424)', () => {
+    // Iris, a reader of Human Resources, as the server reports her
+    const iris = of('iris');
+    const erin = person('erin', HUMAN_RESOURCES);
+    expect(iris.administersNothing()).to.equal(false);
+    expect(iris.readsWhole(HUMAN_RESOURCES)).to.equal(true);
+    expect(iris.readsWhole(SALES)).to.equal(false);
+    expect(iris.helps(users, erin)).to.equal(false);
+    expect(iris.writes(users, erin)).to.equal(false);
+    expect(iris.deletes(users, erin)).to.equal(false);
+    expect(iris.canWrite()).to.equal(false);
+    expect(iris.canDelete()).to.equal(false);
+    expect(iris.canCreate(users)).to.equal(false);
+  });
+
+  it('should judge the helpdesk on the narrowest branch holding the account (#424)', () => {
+    // Combinations the QA stack does not seed, as the server reports them:
+    // an administrator of Sales named helpdesk of France is `admin` there,
+    // and a helpdesk of Sales administering France is `admin` of France.
+    const base = read<Scope>('scopes/sophie.martin.json');
+    const as = (branches: Scope['branches']): Rights =>
+      new Rights({ ...base, branches }, null, false);
+    const alice = person('alice', FRANCE);
+    const above = as([
+      { dn: SALES, read: true, write: true, delete: true, role: 'admin' },
+      { dn: FRANCE, read: true, write: true, delete: true, role: 'admin' },
+    ]);
+    expect(above.helps(users, alice)).to.equal(false);
+    expect(above.writes(users, alice)).to.equal(true);
+    const below = as([
+      { dn: SALES, read: true, write: false, delete: false, role: 'helpdesk' },
+      { dn: FRANCE, read: true, write: true, delete: true, role: 'admin' },
+    ]);
+    expect(below.helps(users, alice)).to.equal(false);
+    expect(below.writes(users, alice)).to.equal(true);
+    expect(below.helps(users, person('bob', SALES))).to.equal(true);
+
+    // The administrator of the account's branch, as recorded, needs no
+    // help; nor does whoever a server restricts in nothing; and a server
+    // before the roles names none.
+    expect(of('sophie.martin').helps(users, alice)).to.equal(false);
+    expect(new Rights(null, null, false).helps(users, alice)).to.equal(false);
+    const before = as([{ dn: SALES, read: true, write: false, delete: false }]);
+    expect(before.helps(users, alice)).to.equal(false);
   });
 
   it('should offer a claim on what waits in transit to whoever writes a branch', () => {

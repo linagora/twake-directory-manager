@@ -45,9 +45,19 @@ Conventions).
 - [x] SCOPE-05 (P2) Server holds a local administrator to their branch — `scope.spec.ts` (control on a tenant's group, not sales-team)
 - [x] SCOPE-06 (P1) Server refuses a local administrator any write on an account outside their branch: edit, state, password, move, delete, creation, and pushing an own account out — `scope.spec.ts` (#100; 404 accepted for a move of an entry the caller cannot see)
 
+## Helpdesk and readers of an organization
+
+The seed names henry the helpdesk of Human Resources and iris a reader there (#424); the roles come with ldap-rest 2.10.0, and ROLE-01 to ROLE-04 skip on a server that does not report them.
+
+- [x] ROLE-01 (P1) The helpdesk's banner says what the role allows; on an account of the organization it offers Reset password and Change state… only, the state offering Active and Disabled alone, and both work — `roles.spec.ts`
+- [x] ROLE-02 (P1) The server refuses the helpdesk any other write: an edit, another state, a deletion, the organization itself — `roles.spec.ts`
+- [x] ROLE-03 (P2) The helpdesk changes nothing of the organization (no action on its card, no New user, no Import), nor their own account — `roles.spec.ts`
+- [x] ROLE-04 (P1) A reader reads the organization's accounts and exports a selection, and is offered no change on an account nor on the organization — `roles.spec.ts`
+- [x] ROLE-05 (P2) An administrator names and removes the helpdesk and the readers on the organization's form — `roles.spec.ts`
+
 ## Lists, search and bulk actions
 
-- [x] LIST-01 (P1) Users list: three-character search and List without searching — `list.spec.ts` ("1–10 of 10" only on a stack of its own: the total is checked against the counter)
+- [x] LIST-01 (P1) Users list: three-character search and List without searching — `list.spec.ts` ("1–12 of 12" only on a stack of its own: the total is checked against the counter)
 - [x] LIST-02 (P2) Search scoped to one field — `list.spec.ts`
 - [x] LIST-03 (P2) Groups list and search — `list.spec.ts`
 - [x] LIST-04 (P3) Paging and remembered page size — `list.spec.ts`

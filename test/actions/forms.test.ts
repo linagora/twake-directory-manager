@@ -497,12 +497,15 @@ describe('actions/forms', () => {
         mounted.unmount();
         return said;
       };
+      // Alice's France is written, or there would be no Edit; Sales, where
+      // she goes, is written or not. A writer of Sales writes France too, as
+      // the server reports the union of the grants (#424).
       const restricted = (writes: string): Scope => ({
         user: 'uid=sophie.martin,ou=users,dc=example,dc=com',
         unrestricted: false,
         described: true,
         branches: [
-          { dn: france, read: true, write: writes === france },
+          { dn: france, read: true, write: true },
           { dn: sales, read: true, write: writes === sales },
         ],
         entities: [

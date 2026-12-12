@@ -28,7 +28,13 @@ const mountUrl = (n: number): string => `http://mounted-${n}.test`;
 
 /** The scopes recorded from the QA stack, by the account's name. */
 export type RecordedScope =
-  'admin' | 'sophie.martin' | 'alice' | 'grace' | 'eric.dubois';
+  | 'admin'
+  | 'sophie.martin'
+  | 'alice'
+  | 'grace'
+  | 'eric.dubois'
+  | 'henry'
+  | 'iris';
 
 export interface MountOptions {
   /** Who is signed in: a recorded scope by its name, a scope, or none (a server without the plugin) */
@@ -41,8 +47,9 @@ export interface MountOptions {
   /** Whether the server serves the password policies to this account: `false` is a 403, `true` (the default) none; `answers` sets some */
   policies?: boolean;
   /**
-   * What the server says of its trash (`features.trash`), none by default as
-   * the recorded server did not load it
+   * What the server says of its trash (`features.trash`), none by default,
+   * whatever the recorded server loaded: a test that needs one says what it
+   * is
    */
   trash?: TrashFeature;
   /**
@@ -162,6 +169,7 @@ export async function mountConsole(
   options.answers?.(server);
   const config = read<{ features: Record<string, unknown> }>('config.json');
   if (options.trash) config.features.trash = options.trash;
+  else delete config.features.trash;
   server.get('/api/v1/config').reply(200, config);
   const granted: Scope | null =
     typeof scope === 'string' ? read<Scope>(`scopes/${scope}.json`) : scope;

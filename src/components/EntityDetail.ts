@@ -60,6 +60,8 @@ const ROLE_GROUPS: Record<string, string> = {
   members: 'organization',
   managers: 'organization',
   localAdmins: 'organization',
+  helpdesk: 'organization',
+  readers: 'organization',
   domainLink: 'organization',
   primaryEmail: 'contact',
   emailAliases: 'contact',
@@ -99,6 +101,11 @@ export interface DetailOptions {
    */
   report?: Reporter;
   canWrite: boolean;
+  /**
+   * The caller is the helpdesk of the account: Set password and Change
+   * state… are offered without Edit (#424)
+   */
+  canHelp?: boolean;
   canDelete: boolean;
   onEdit(): void;
   onDelete(): void;
@@ -187,7 +194,14 @@ export function stateLabel(translator: Translator, state: string): string {
 }
 
 /** Attributes naming the accounts or entries an entry is related to */
-const RELATION_ROLES = ['members', 'owners', 'managers', 'localAdmins'];
+const RELATION_ROLES = [
+  'members',
+  'owners',
+  'managers',
+  'localAdmins',
+  'helpdesk',
+  'readers',
+];
 
 export class EntityDetail {
   private readonly options: DetailOptions;
@@ -320,7 +334,7 @@ export class EntityDetail {
       // An everyday action of an organization's card, not a rare one: it
       // stays in the row, after Edit.
       onCreateChild ? button('data-create-child', 'tree.addChild') : '',
-      canWrite && entity.password
+      (canWrite || this.options.canHelp) && entity.password
         ? button('data-password', 'password.title')
         : '',
       lockedByFailures(this.options.lock) && this.options.onUnlock
@@ -605,8 +619,8 @@ export class EntityDetail {
    * arrow key on it was enough to lock a colleague out.
    */
   private statusMarkup(): SafeHtml {
-    const { entity, translator, canWrite } = this.options;
-    if (!canWrite || !entity.accountStatus) return html``;
+    const { entity, translator, canWrite, canHelp } = this.options;
+    if (!(canWrite || canHelp) || !entity.accountStatus) return html``;
     const states = entity.schema.attributes[entity.accountStatus]?.states;
     if (!states || Object.keys(states).length === 0) return html``;
     return html`<button type="button" class="dc-button" data-status>${translator.t(

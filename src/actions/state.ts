@@ -12,6 +12,7 @@ import {
   comparableDn,
   entryValue,
   explainRefusal,
+  helpdeskRefusal,
   parentDn as parentOf,
   pointerLabel,
   rdnValue,
@@ -19,6 +20,9 @@ import {
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
 import type { EntityDescriptor, Entry } from '../types';
+
+/** The states the helpdesk of an account may put it in (#424) */
+const HELPDESK_STATES = ['enabled', 'disabled'];
 
 /**
  * The states an account may be put in, and the panels that put it there.
@@ -78,7 +82,15 @@ export class StateActions {
         ? undefined
         : (pointerLabel(ctx.entities(), String(stored), language) ??
           rdnValue(String(stored)));
-    const offered = Object.keys(states).filter(state => state !== current);
+    // The helpdesk switches an account between Active and Disabled only, as
+    // the server lets it (#424).
+    const rights = ctx.rights();
+    const helpdesk =
+      !rights.writes(entity, entry) && rights.helps(entity, entry);
+    const offered = Object.keys(states).filter(
+      state =>
+        state !== current && (!helpdesk || HELPDESK_STATES.includes(state))
+    );
     const described = await this.descriptions(states);
     const help = (state: string): string | undefined =>
       described[state] ?? known(`status.help.${state}`);
@@ -155,7 +167,7 @@ export class StateActions {
         const state = chosen();
         if (state)
           background(
-            () => this.set(entity, id, state, name, label(state)),
+            () => this.set(entity, id, entry, state, name, label(state)),
             'setStatus',
             ctx.report
           );
@@ -418,6 +430,7 @@ export class StateActions {
   private async set(
     entity: EntityDescriptor,
     id: string,
+    entry: Entry,
     state: string,
     name: string,
     label: string
@@ -429,7 +442,15 @@ export class StateActions {
       ctx.toast(ctx.t('status.changedFor', { name, state: label }));
       await ctx.refresh();
     } catch (err) {
-      ctx.toast(this.refusal(err, entity, name), true);
+      // The helpdesk of the account is told what its refusal means (#424).
+      ctx.toast(
+        helpdeskRefusal(
+          err,
+          ctx.rights().helps(entity, entry),
+          ctx.translator()
+        ) ?? this.refusal(err, entity, name),
+        true
+      );
     }
   }
 

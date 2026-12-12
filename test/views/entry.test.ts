@@ -30,6 +30,15 @@ const aliceUnlisted = (): Entry => {
   delete entry.memberOf;
   return entry;
 };
+/**
+ * Alice moved to Human Resources, where the QA stack seeds a helpdesk (Henry)
+ * and a reader (Iris) whose scopes are recorded (#424).
+ */
+const inHumanResources = (): Entry => ({
+  ...alice,
+  twakeDepartmentLink: 'ou=Human Resources,ou=organization,dc=example,dc=com',
+  twakeDepartmentPath: 'Human Resources',
+});
 
 /** The configuration the ldap-rest tested serves, to be changed by a test. */
 interface Config {
@@ -653,7 +662,8 @@ describe('views/entry', () => {
         status: 200,
         body: { success: true, message: 'Account unlocked' },
       },
-      scope?: Scope
+      scope?: MountOptions['scope'],
+      account: Entry = alice
     ): Promise<Mounted & { unlocked: () => number; asked: string[] }> => {
       let still = true;
       let unlocks = 0;
@@ -661,7 +671,7 @@ describe('views/entry', () => {
       const asked: string[] = [];
       const mounted = await mountConsole({
         hash: 'users/alice',
-        account: alice,
+        account,
         ...(scope ? { scope } : {}),
         answers: server => {
           server.get(at(statusPath)).reply(uri => {
@@ -858,6 +868,38 @@ describe('views/entry', () => {
       expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
     });
 
+    it('should let the helpdesk of her organization unlock her (#424)', async () => {
+      // Henry, the helpdesk of Human Resources, on Alice moved there
+      const { root } = await locked(undefined, 'henry', inHumanResources());
+      expect(root.querySelector('[data-main] [data-unlock]')).to.not.equal(
+        null
+      );
+      expect(root.querySelector('[data-main] [data-edit]')).to.equal(null);
+    });
+
+    it('should tell the helpdesk why the server refused to unlock an account holding a role (#424)', async () => {
+      const { root } = await locked(
+        { status: 403, body: { error: 'Forbidden' } },
+        'henry',
+        inHumanResources()
+      );
+      click(root, '[data-main] [data-unlock]');
+      await until(() => toast(root) !== '');
+      expect(toast(root)).to.equal(
+        'This account holds a role on an organization you do not administer: only its administrators can change it.'
+      );
+    });
+
+    it('should keep the usual refusal for an administrator refused the same way', async () => {
+      const { root } = await locked({
+        status: 403,
+        body: { error: 'Forbidden' },
+      });
+      click(root, '[data-main] [data-unlock]');
+      await until(() => toast(root) !== '');
+      expect(toast(root)).to.not.include('holds a role');
+    });
+
     it('should draw the card as unlocked when the server cannot tell', async () => {
       const { root } = await mountConsole({
         hash: 'users/alice',
@@ -870,5 +912,70 @@ describe('views/entry', () => {
       expect(root.querySelector('[data-main] [data-locked]')).to.equal(null);
       expect(root.querySelector('[data-main] [data-unlock]')).to.equal(null);
     });
+  });
+});
+
+describe('an account’s card, by the caller’s role on its organization (#424)', () => {
+  const sales = 'ou=Sales,ou=organization,dc=example,dc=com';
+  const engineering = 'ou=Engineering,ou=organization,dc=example,dc=com';
+  /** The actions Alice's card offers under this scope. */
+  const offered = async (
+    scope: MountOptions['scope'],
+    account: Entry = alice
+  ): Promise<string[]> => {
+    const { root, idle } = await mountConsole({
+      hash: 'users/alice',
+      account,
+      scope,
+    });
+    await idle();
+    return ['edit', 'password', 'status', 'delete'].filter(
+      action => !!root.querySelector(`[data-main] [data-${action}]`)
+    );
+  };
+
+  it('should offer the helpdesk a password and a state, and nothing else', async () => {
+    // Henry, the helpdesk of Human Resources, as recorded
+    expect(await offered('henry', inHumanResources())).to.deep.equal([
+      'password',
+      'status',
+    ]);
+  });
+
+  it('should offer a reader nothing', async () => {
+    // Iris, a reader of Human Resources, as recorded
+    expect(await offered('iris', inHumanResources())).to.deep.equal([]);
+  });
+
+  it('should offer a reader nothing, even one who administers another branch', async () => {
+    // Sophie, reader of Sales and administrator of Engineering: a scope the
+    // QA stack does not seed
+    expect(
+      await offered({
+        user: 'uid=sophie.martin,ou=users,dc=example,dc=com',
+        unrestricted: false,
+        described: true,
+        branches: [
+          { dn: sales, read: true, write: false, role: 'reader' },
+          {
+            dn: engineering,
+            read: true,
+            write: true,
+            delete: true,
+            role: 'admin',
+          },
+        ],
+        entities: [],
+      })
+    ).to.deep.equal([]);
+  });
+
+  it('should offer the administrator everything', async () => {
+    expect(await offered('admin')).to.deep.equal([
+      'edit',
+      'password',
+      'status',
+      'delete',
+    ]);
   });
 });

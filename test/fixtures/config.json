@@ -1298,6 +1298,21 @@
         }
       ]
     },
+    "trash": {
+      "enabled": true,
+      "retentionDays": 30,
+      "membershipRestore": true,
+      "base": "ou=trash,dc=example,dc=com",
+      "watchedBases": [
+        "ou=users,dc=example,dc=com",
+        "ou=groups,dc=example,dc=com"
+      ],
+      "endpoints": {
+        "list": "/api/v1/trash",
+        "restore": "/api/v1/trash/:id/restore",
+        "purge": "/api/v1/trash/:id"
+      }
+    },
     "ldapGroups": {
       "enabled": true,
       "base": "ou=groups,dc=example,dc=com",
@@ -1703,10 +1718,44 @@
               "fr": "Administrateurs locaux",
               "mn": "Дотоод администраторууд"
             }
+          },
+          "twakeHelpdeskLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=users,dc=example,dc=com"
+              ]
+            },
+            "required": false,
+            "referentialIntegrity": "remove",
+            "role": "helpdesk",
+            "label": {
+              "en": "Helpdesk",
+              "fr": "Assistance",
+              "mn": "Тусламжийн алба"
+            }
+          },
+          "twakeReaderLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=users,dc=example,dc=com"
+              ]
+            },
+            "required": false,
+            "referentialIntegrity": "remove",
+            "role": "readers",
+            "label": {
+              "en": "Readers",
+              "fr": "Lecteurs",
+              "mn": "Уншигчид"
+            }
           }
         }
       },
-      "schemaUrl": "/static/schemas/twake/organizations.json",
+      "schemaUrl": "/static/schemas/qa/organizations.json",
       "endpoints": {
         "getTop": "/api/v1/ldap/organizations/top",
         "get": "/api/v1/ldap/organizations/:dn",

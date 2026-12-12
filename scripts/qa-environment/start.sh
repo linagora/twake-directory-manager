@@ -16,7 +16,8 @@
 #   QA_LDAP_IMAGE=osixia/openldap:1.5.0 scripts/qa-environment/start.sh
 #
 # Accounts (password "secret"): admin administers the whole directory, sophie.martin the Sales
-# organization, eric.dubois Engineering; alice, bob, carol, dave, erin, frank (disabled) and
+# organization, eric.dubois Engineering; henry is the helpdesk of Human Resources and iris a
+# reader there (ldap-rest 2.10.0, #424); alice, bob, carol, dave, erin, frank (disabled) and
 # grace (in transit) administer nothing.
 #
 set -euo pipefail
@@ -274,7 +275,8 @@ cat <<INFO
 
   OpenLDAP: ${ldap_version:-?} ($ldap_flavour), port $QA_LDAP_PORT
   Console: $APP_URL/static/console/  (sign in through Dex, password "secret")
-           admin (whole directory), sophie.martin (Sales), eric.dubois (Engineering)
+           admin (whole directory), sophie.martin (Sales), eric.dubois (Engineering),
+           henry (helpdesk of Human Resources), iris (reader of Human Resources)
   API:     $( grep -q DM_INSTANCES "$GENERATED_DIR/instances.env" && echo "http://localhost:$QA_API_PORT/api  (HMAC, service qa-sync, as admin)" || echo "none: ldap-rest $ldap_rest runs one server")
   Dex:     http://sso:$QA_SSO_PORT  (from a browser on the host: add "127.0.0.1 sso" to /etc/hosts)
 

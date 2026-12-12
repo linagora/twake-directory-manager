@@ -1,0 +1,181 @@
+{
+  "entity": {
+    "label": {
+      "en": "Organizations",
+      "fr": "Organisations",
+      "mn": "Байгууллагууд"
+    },
+    "singularLabel": {
+      "en": "organization",
+      "fr": "organisation",
+      "mn": "байгууллага"
+    }
+  },
+  "strict": true,
+  "attributes": {
+    "objectClass": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "test": "^[a-zA-Z][a-zA-Z0-9-]*$"
+      },
+      "default": ["top", "organizationalUnit", "twakeDepartment"],
+      "required": true,
+      "fixed": true
+    },
+    "ou": {
+      "type": "string",
+      "searchable": true,
+      "test": "^[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 ()&/,.'’_-]{0,254}$",
+      "hint": {
+        "en": "Letters, digits, spaces and ( ) & / , . ' - _, starting with a letter or a digit",
+        "fr": "Lettres, chiffres, espaces et ( ) & / , . ' - _, en commençant par une lettre ou un chiffre",
+        "mn": "Үсэг, тоо, зай болон ( ) & / , . ' - _, үсэг эсвэл тоогоор эхэлнэ"
+      },
+      "required": true,
+      "unique": true,
+      "role": "identifier",
+      "label": {
+        "en": "Name",
+        "fr": "Nom",
+        "mn": "Нэр"
+      }
+    },
+    "description": {
+      "type": "string",
+      "searchable": true,
+      "required": false,
+      "label": {
+        "en": "Description",
+        "fr": "Description",
+        "mn": "Тайлбар"
+      }
+    },
+    "telephoneNumber": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "required": false,
+      "label": {
+        "en": "Phone",
+        "fr": "Téléphone",
+        "mn": "Утас"
+      }
+    },
+    "facsimileTelephoneNumber": {
+      "type": "string",
+      "required": false,
+      "label": {
+        "en": "Fax",
+        "fr": "Fax",
+        "mn": "Факс"
+      }
+    },
+    "l": {
+      "type": "string",
+      "required": false,
+      "label": {
+        "en": "Locality",
+        "fr": "Commune",
+        "mn": "Суурин газар"
+      }
+    },
+    "postalAddress": {
+      "type": "string",
+      "required": false,
+      "label": {
+        "en": "Address",
+        "fr": "Adresse",
+        "mn": "Хаяг"
+      }
+    },
+    "twakeDepartmentPath": {
+      "type": "string",
+      "test": "^[^\\r\\n]{1,4096}$",
+      "required": true,
+      "generated": true,
+      "role": "organizationPath",
+      "label": {
+        "en": "Path",
+        "fr": "Chemin",
+        "mn": "Зам"
+      }
+    },
+    "twakeManagerLink": {
+      "type": "array",
+      "items": {
+        "type": "pointer",
+        "branch": ["ou=users,__LDAP_BASE__"]
+      },
+      "required": false,
+      "referentialIntegrity": "remove",
+      "role": "managers",
+      "label": {
+        "en": "Managers",
+        "fr": "Responsables",
+        "mn": "Хариуцагчид"
+      }
+    },
+    "twakeDomainLink": {
+      "type": "array",
+      "items": {
+        "type": "pointer",
+        "branch": ["ou=domains,ou=nomenclature,__LDAP_BASE__"]
+      },
+      "referentialIntegrity": "restrict",
+      "required": false,
+      "role": "domainLink",
+      "label": {
+        "en": "Mail domains",
+        "fr": "Domaines de messagerie",
+        "mn": "Имэйлийн домэйнууд"
+      }
+    },
+    "twakeLocalAdminLink": {
+      "type": "array",
+      "items": {
+        "type": "pointer",
+        "branch": ["ou=users,__LDAP_BASE__"]
+      },
+      "required": false,
+      "referentialIntegrity": "remove",
+      "role": "localAdmins",
+      "label": {
+        "en": "Local administrators",
+        "fr": "Administrateurs locaux",
+        "mn": "Дотоод администраторууд"
+      }
+    },
+    "twakeHelpdeskLink": {
+      "type": "array",
+      "items": {
+        "type": "pointer",
+        "branch": ["ou=users,__LDAP_BASE__"]
+      },
+      "required": false,
+      "referentialIntegrity": "remove",
+      "role": "helpdesk",
+      "label": {
+        "en": "Helpdesk",
+        "fr": "Assistance",
+        "mn": "Тусламжийн алба"
+      }
+    },
+    "twakeReaderLink": {
+      "type": "array",
+      "items": {
+        "type": "pointer",
+        "branch": ["ou=users,__LDAP_BASE__"]
+      },
+      "required": false,
+      "referentialIntegrity": "remove",
+      "role": "readers",
+      "label": {
+        "en": "Readers",
+        "fr": "Lecteurs",
+        "mn": "Уншигчид"
+      }
+    }
+  }
+}

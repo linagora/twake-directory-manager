@@ -29,6 +29,7 @@ const alice = (
 
 const states = 'ou=twakeAccountStatus,ou=nomenclature,dc=example,dc=com';
 const sales = 'ou=Sales,ou=organization,dc=example,dc=com';
+const humanResources = 'ou=Human Resources,ou=organization,dc=example,dc=com';
 
 /** Alice in another state, or in none: a dangling value is left out. */
 const aliceIn = (state?: string): Entry => {
@@ -87,6 +88,24 @@ describe('actions/state', () => {
       expect(
         body.querySelector('#dc-state-disabled-help')?.textContent
       ).to.equal('Suspended, during a long absence for instance.');
+    });
+
+    it('should offer the helpdesk Active and Disabled only (#424)', async () => {
+      const offered = (body: HTMLElement): string[] =>
+        Array.from(
+          body.querySelectorAll<HTMLInputElement>('input[name="dc-state"]')
+        ).map(radio => radio.value);
+      // Henry, the helpdesk of Human Resources as recorded, on Alice moved
+      // there, in No access
+      const { body } = await card({
+        account: {
+          ...aliceIn('noaccess'),
+          twakeDepartmentLink: humanResources,
+          twakeDepartmentPath: 'Human Resources',
+        },
+        scope: 'henry',
+      });
+      expect(offered(body)).to.deep.equal(['enabled', 'disabled']);
     });
 
     it('should explain a state in the deployment’s own words first', async () => {
@@ -212,6 +231,27 @@ describe('actions/state', () => {
       click(body, 'button[type="submit"]');
       await until(() => toast(root) !== '');
       expect(toast(root)).to.equal('The server refused: Forbidden');
+      expect(panel.hidden).to.be.false;
+    });
+
+    it('should tell the helpdesk why the server refused an account holding a role (#424)', async () => {
+      const { root, body, panel, server } = await card({
+        account: {
+          ...aliceIn('noaccess'),
+          twakeDepartmentLink: humanResources,
+          twakeDepartmentPath: 'Human Resources',
+        },
+        scope: 'henry',
+      });
+      server
+        .post('/api/v1/ldap/users/alice/status')
+        .reply(403, { error: 'Forbidden' });
+      pick(body, 'disabled');
+      click(body, 'button[type="submit"]');
+      await until(() => toast(root) !== '');
+      expect(toast(root)).to.equal(
+        'This account holds a role on an organization you do not administer: only its administrators can change it.'
+      );
       expect(panel.hidden).to.be.false;
     });
 
