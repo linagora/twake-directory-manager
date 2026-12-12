@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+
+import { type Download } from '@playwright/test';
+
 import { AddToGroupsDialog, ConfirmDialog, LoginPage } from '../pages';
 import {
   ADMIN,
@@ -17,6 +21,11 @@ import {
 } from '../support/api';
 import { uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
+
+/** The text of a file the page handed to the browser. */
+async function readDownload(download: Download): Promise<string> {
+  return readFileSync(await download.path(), 'utf8');
+}
 
 test.describe('GROUP groups', () => {
   test('GROUP-01 group card and members', async ({ page }) => {
@@ -408,6 +417,78 @@ test.describe('GROUP groups', () => {
   });
 });
 
+test.describe('GROUP members table (#416)', () => {
+  test('GROUP-14 members table and Export members', async ({
+    page,
+    directory,
+  }) => {
+    // Data of its own, in Human Resources: the seeded groups are shared.
+    const member = await directory.createUser();
+    const nested = await directory.createGroup({
+      prefix: 'qa-nested',
+      mail: `qa-nested-${uniquePart()}@lists.example.com`,
+    });
+    const group = await directory.createGroup({
+      // A nested group is a member like an account: the directory stores DNs.
+      members: [member, nested as unknown as typeof member],
+    });
+    const app = await new LoginPage(page).loginAs(ADMIN, `groups/${group.cn}`);
+    const card = app.entry();
+    const members = card.related('Members');
+    await expect(members.getByRole('heading')).toHaveText('Members (2)');
+
+    const accountRow = members.getByRole('row').filter({ hasText: member.uid });
+    await expect(accountRow.getByRole('cell').nth(0)).toHaveText(
+      member.displayName
+    );
+    await expect(accountRow.getByRole('cell').nth(1)).toHaveText(member.uid);
+    await expect(accountRow.getByRole('cell').nth(2)).toHaveText(member.mail);
+    await expect(accountRow.getByRole('cell').nth(3)).toHaveText('Active');
+    const groupRow = members.getByRole('row').filter({ hasText: nested.cn });
+    await expect(groupRow.getByRole('cell').nth(0)).toContainText('Group');
+    await expect(groupRow.locator('[data-member-kind]')).toHaveText('Group');
+    // The × stays on each row
+    await expect(
+      accountRow.getByRole('button', {
+        name: `Remove ${member.uid} from ${group.cn}`,
+      })
+    ).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      members.getByRole('button', { name: 'Export members' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(`${group.cn}-members.csv`);
+    const rows = (await readDownload(download))
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\r\n');
+    expect(rows[0]).toBe('Identifier,Full name,Email,Kind');
+    expect(rows.slice(1).sort()).toEqual(
+      [
+        `${member.uid},${member.displayName},${member.mail},Account`,
+        `${nested.cn},${nested.cn},${nested.mail ?? ''},Group`,
+      ].sort()
+    );
+  });
+
+  test('GROUP-15 members table pages like the lists', async ({
+    page,
+    directory,
+  }) => {
+    const { users } = await directory.createUsers(26);
+    const group = await directory.createGroup({ members: users });
+    const app = await new LoginPage(page).loginAs(ADMIN, `groups/${group.cn}`);
+    const members = app.entry().related('Members');
+    await expect(members.getByRole('heading')).toHaveText('Members (26)');
+    await expect(members.locator('tbody tr')).toHaveCount(25);
+    await expect(members.locator('.dc-count')).toContainText('26');
+    await members.getByRole('button', { name: 'Next' }).click();
+    await expect(members.locator('tbody tr')).toHaveCount(1);
+    await expect(members.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+});
+
 test.describe('delegated group members', () => {
   // GROUP-11 adds a member to the seeded all-staff and removes it again:
   // in parallel, GROUP-13 could count it.
@@ -479,5 +560,29 @@ test.describe('delegated group members', () => {
     await card.expectName('all-staff');
     await expect(card.relatedLinks('Members')).toHaveCount(8);
     await expect(card.action('Edit')).toBeVisible();
+  });
+  test('GROUP-16 sophie exports the members she sees of all-staff (#416)', async ({
+    page,
+  }) => {
+    const app = await new LoginPage(page).loginAs(SOPHIE, 'groups/all-staff');
+    test.skip(
+      !(await serverDelegatesGroups(page)),
+      'the server delegates no group membership (ldap-rest before 2.2.0)'
+    );
+    const members = app.entry().related('Members');
+    await expect(
+      members.getByRole('row').filter({ hasText: 'alice' }).getByRole('cell')
+    ).toContainText(['Alice Moreau', 'alice', 'alice@example.com', 'Active']);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      members.getByRole('button', { name: 'Export members' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('all-staff-members.csv');
+    const csv = await readDownload(download);
+    // Her own organizations' members, the table's rows and nobody else
+    expect(csv).toContain('alice,Alice Moreau,alice@example.com,Account');
+    expect(csv).toContain('bob,Bob Schneider,bob@example.com,Account');
+    expect(csv).not.toContain('carol');
+    expect(csv).not.toContain('dave');
   });
 });

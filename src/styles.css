@@ -2969,3 +2969,17 @@ textarea.dc-policy-text {
     outline-offset: 2px;
   }
 }
+
+/* A group's members (#416): the identifier and the × stay on one line. */
+.dc-members-table td:first-child {
+  font-weight: 550;
+}
+
+.dc-members-table td.dc-members-action {
+  text-align: right;
+  overflow: visible;
+}
+
+.dc-members-table tbody tr:not([data-href]) {
+  cursor: default;
+}

@@ -122,3 +122,11 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#427).
 - Why: the console shows the schedule only where the task runs, and the e2e suite must see it without the task acting on its data.
 - Scope: `scripts/qa-environment/`, the recorded fixtures.
+
+## 2026-12-12, [UX] A group's members are a table, and can be exported
+
+- Decision: on the card of a group (and of a flat entity holding members, a team mailbox's), _Members (N)_ is a table: _Name_ (the full name, or the group's name with a _Group_ tag for a group nested in it), _Identifier_ (the link to the member's card, as the card always had), _Email_ and _Status_ (the account's state, as the lists say it), and the × of each row the caller may use. _Export members_, beside _Add members…_, downloads `<group>-members.csv` (_Identifier_, _Full name_, _Email_, _Kind_: _Account_ or _Group_; header and kind in the interface's language, a byte-order mark and CRLF as the lists' export) of every direct member the card lists, not of the page shown. The card reads only the rows of the page shown (the first when it opens, another when the page turns), and _Export members_ reads, on demand, the members no page has shown yet, the button busy meanwhile. A member is read through the lists, one call per entity and per batch of 50 names, as an account's groups are (#388), never one GET per member; one the server did not answer keeps its identifier alone, as the card named it. The table pages as the lists do (25, 50, 100 or 200 rows, the choice shared with them), once there are more than 25. A delegated group's reader gets the members the server lists for them, as before (_the other members are hidden_): the table and the export hold those and no other.
+- Decided by: the agent (this PR, #416), 2026-12-12, on the proposal of the feature suggestions of twake-qa; to be confirmed by Xavier Guimard in review.
+- Why: "who receives all-staff?" took copying identifiers and looking each up by hand.
+- Scope: desktop and mobile, the card of a group, ldap-rest's lists of accounts and groups. Opening a card of a large group costs one page's names, as much as 25 to 200 members make; only the export reads all, one call per 50 of them.
+

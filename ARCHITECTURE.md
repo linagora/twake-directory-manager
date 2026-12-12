@@ -66,6 +66,7 @@ src/index.ts                public exports: DirectoryConsole, four components
         │   ├── EntityImport.ts     the CSV import
     │   ├── OrganizationTree.ts the tree, its search and lazy loading
     │   ├── AttachedTables.ts   the people and groups of an organization
+    │   ├── MembersTable.ts     a group's members as a table, its paging and its CSV export
     │   ├── GroupPicker.ts      "Add to a group…" and "Add members…"
     │   ├── choiceFields.ts     the form's selects of known values: yes or no, a reminder's delay
     │   └── PasswordPolicies.ts the policies table and form
@@ -95,6 +96,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── shared/background.ts    background(): work nobody waits for, reported
     ├── shared/dom.ts           escapeHtml and small DOM helpers
     ├── console/shell.ts        the frame: its markup and its listeners (navigation, language, contrast)
+    ├── console/memberRows.ts   what a group's members table says of each member
     ├── console/settings.ts     what the browser remembers: language, reference section, contrast
     ├── console/panel.ts        the overlay (panel, toast region, announcer), what Tab reaches in the panel,
     │                           PanelService: opening, closing, guards, what waits for the panel

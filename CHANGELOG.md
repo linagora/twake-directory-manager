@@ -10,6 +10,16 @@ Built on ldap-rest 2.10.0.
 
 ### Features
 
+- _Group members as a table_: the card of a group lists each member with
+  its full name (a nested group says _Group_), identifier, address and
+  state, the × kept on each row, and pages like the lists over 25.
+  _Export members_ downloads `<group>-members.csv` (_Identifier_, _Full
+  name_, _Email_, _Kind_) of the members the reader sees: a delegated
+  group's reader gets theirs. The card reads the names of the page shown
+  only, through the lists (50 to a call); the export reads the rest when
+  clicked
+  ([README](README.md#group-members), #416)
+
 - _Scheduled disables and deletions_: where the server's task runs
   (ldap-rest 2.10.0's `twake/lifecycleSchedule`, turned on), the
   Overview's _Upcoming_ lists the accounts of your branches to be disabled

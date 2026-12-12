@@ -53,8 +53,14 @@ With the default Twake schemas:
 Managing members
 ----------------
 
-The members of a group are listed on its card, under :guilabel:`Members`; a
-click on a member opens their card. Conversely, the card of an account lists,
+The members of a group are listed on its card, under :guilabel:`Members`, as
+a table: the name (a group nested in the group says *Group*), the identifier,
+the email address and the state of each; a click on a member opens their
+card. Over 25 members the table pages as the lists do. :guilabel:`Export
+members` downloads them as ``<group>-members.csv``, with the columns
+*Identifier*, *Full name*, *Email* and *Kind* (*Account* or *Group*): all the
+direct members you see, not only the page shown. If you administer only some
+of the members of the group, the table and the file hold those. Conversely, the card of an account lists,
 under :guilabel:`Groups`, the groups it belongs to, each with its type
 (*sales-team · Shared mailbox*) — from its ``memberOf`` when the directory
 maintains it (OpenLDAP's ``memberof`` overlay), otherwise by searching the

@@ -5,8 +5,10 @@
  * @module twake-directory-manager/views/entry
  */
 
+import { MembersTable } from '../components/MembersTable';
 import { EntityDetail } from '../components/EntityDetail';
 import type { ConsoleContext } from '../console/context';
+import { readMemberRows } from '../console/memberRows';
 import { dnPath, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
@@ -87,6 +89,11 @@ export class EntryView {
         : undefined,
     ]);
     if (!ctx.current(generation)) return;
+    // A group's members are named, addressed and told apart (#416).
+    if (relations && !relations.groups) {
+      await readMemberRows(ctx, MembersTable.firstPage(relations.items));
+      if (!ctx.current(generation)) return;
+    }
     const rights = ctx.rights();
     const transit = rights.transitOf(entity, entry);
     const readOnly = rights.readsReferenceOnly(entity);
@@ -174,6 +181,7 @@ export class EntryView {
         : undefined,
       pointerLabel: named,
       relations,
+      readMembers: (items): Promise<void> => readMemberRows(ctx, items),
       onEdit: (): void => {
         background(() => ctx.openForm(entity, entry), 'openForm', ctx.report);
       },

@@ -31,29 +31,51 @@ export type GroupList = (
   names: string[]
 ) => Promise<Entry[]>;
 
+/** The entities a DN may belong to: the groups, for a `memberOf`. */
+const isGroup = (entity: EntityDescriptor): boolean => entity.kind === 'group';
+
 /**
- * The groups the given DNs name, read through `list`.
+ * The entity whose branch holds a DN directly.
  *
- * @param dns the groups' DNs, as `memberOf` gives them
- * @param entities entities the console knows: the groups among them are read
- * @param list reads one group entity's entries for the names given
- * @returns the groups the lists answered
+ * @param entities entities the console knows
+ * @param dn the entry
+ * @param accepts the entities to look among
+ * @returns the entity, none when no accepted one has that branch
+ */
+export function entityOfDn(
+  entities: EntityDescriptor[],
+  dn: string,
+  accepts: (entity: EntityDescriptor) => boolean = isGroup
+): EntityDescriptor | undefined {
+  const parent = parentDn(dn);
+  return entities.find(
+    item =>
+      accepts(item) &&
+      !!item.base &&
+      !!parent &&
+      comparableDn(item.base) === comparableDn(parent)
+  );
+}
+
+/**
+ * The entries the given DNs name, read through `list`.
+ *
+ * @param dns the entries' DNs, as `memberOf` or a group's members give them
+ * @param entities entities the console knows: the accepted ones are read
+ * @param list reads one entity's entries for the names given
+ * @param accepts the entities the DNs may belong to: the groups, by default;
+ *   a group's members are accounts and groups alike (#416)
+ * @returns the entries the lists answered
  */
 export async function readGroupEntries(
   dns: string[],
   entities: EntityDescriptor[],
-  list: GroupList
+  list: GroupList,
+  accepts: (entity: EntityDescriptor) => boolean = isGroup
 ): Promise<Entry[]> {
   const byEntity = new Map<EntityDescriptor, Set<string>>();
   for (const dn of dns) {
-    const parent = parentDn(dn);
-    const entity = entities.find(
-      item =>
-        item.kind === 'group' &&
-        !!item.base &&
-        !!parent &&
-        comparableDn(item.base) === comparableDn(parent)
-    );
+    const entity = entityOfDn(entities, dn, accepts);
     const name = rdnValue(dn);
     if (!entity || !FILTER_SAFE_NAME.test(name)) continue;
     const names = byEntity.get(entity) ?? new Set<string>();
