@@ -1,12 +1,18 @@
 /**
  * The frame: the sidebar, the scope banner, the main area, the panel and the
  * brand's footer, and the listeners they carry — navigation, skip link,
- * reference section, language, contrast and the panel's close button.
+ * reference section, language, contrast, the header's search and the
+ * panel's close button.
  *
  * @module twake-directory-manager/console/shell
  */
 
 import { CONSOLE_LOGO, LINAGORA_LOGO } from '../assets';
+import {
+  GlobalSearch,
+  searchShortcut,
+  type SearchSection,
+} from '../components/GlobalSearch';
 import { rdnValue } from '../format';
 import { availableLanguages, languageName, type Translator } from '../i18n';
 import { splitEntities, type Rights } from '../rights';
@@ -303,6 +309,8 @@ export interface FrameOptions {
   sidebar: SafeHtml;
   /** The branches administered and the transit branch */
   scope: SafeHtml;
+  /** Whether the header holds the search box (#414) */
+  search?: boolean;
   /** The Workplace's other applications, none when the deployment lists none */
   apps?: SafeHtml;
   /** The sign-out control, none when the server offers no way out */
@@ -319,14 +327,19 @@ export interface FrameOptions {
  * @returns the `<div class="dc-app">`
  */
 export function frameMarkup(options: FrameOptions): SafeHtml {
-  const { t, contrast, sidebar, scope, apps, logout, overlay } = options;
+  const { t, contrast, sidebar, scope, search, apps, logout, overlay } =
+    options;
   return html`
     <div class="dc-app${contrast ? ' dc-contrast-high' : ''}">
       <a class="dc-skip-link dc-button dc-button-primary" href="#dc-main"
         data-skip>${t('app.skipToContent')}</a>
       ${sidebar}
       <div class="dc-content">
-        <header class="dc-header">${scope}${apps ?? html``}${logout}</header>
+        <header class="dc-header">${scope}${
+          search
+            ? html`<div class="dc-global-search" data-global-search></div>`
+            : ''
+        }${apps ?? html``}${logout}</header>
         <main class="dc-main" id="dc-main" data-main tabindex="-1"></main>
         <a class="dc-powered" href="https://linagora.com" target="_blank"
           rel="noopener noreferrer">
@@ -367,6 +380,8 @@ export interface ShellDeps {
   renderMain(): Promise<void>;
   /** Whether the Deleted items page is offered */
   trash(): boolean;
+  /** What the header's search box looks through: none draws no box (#414) */
+  search(): SearchSection[];
   /** Where work nobody waits for ends when it fails */
   readonly report: Reporter;
 }
@@ -377,8 +392,23 @@ export interface ShellDeps {
  * its main area by the console.
  */
 export class ShellView {
+  /** The header's search box, when it is drawn */
+  private search: GlobalSearch | null = null;
+
   /** @param deps the console, as the frame sees it */
   constructor(private readonly deps: ShellDeps) {}
+
+  /**
+   * Bring the focus to the header's search box on `/`, unless the key is
+   * typed into a field (#414).
+   *
+   * @param event a key pressed anywhere in the page
+   */
+  shortcut(event: KeyboardEvent): void {
+    if (!this.search || !searchShortcut(event)) return;
+    event.preventDefault();
+    this.search.focus();
+  }
 
   /**
    * Draw the console again in another language. An open side panel is kept
@@ -426,6 +456,7 @@ export class ShellView {
       ? { primary: [], reference: [] }
       : splitEntities(deps.entities());
     const settings = this.settings(reference);
+    const sections = deps.search();
 
     render(
       container,
@@ -448,6 +479,7 @@ export class ShellView {
           contrast: highContrast(),
         }),
         scope: scopeMarkup(t, deps.rights().summary, deps.transitLabel()),
+        search: sections.length > 0,
         apps: appsMarkup(t('app.apps'), deps.apps()),
         logout: logoutMarkup(t, deps.logoutUrl()),
         overlay: overlayMarkup(t('app.close')),
@@ -499,6 +531,18 @@ export class ShellView {
       ?.addEventListener('click', () => deps.closePanel());
 
     bindApps(container);
+
+    const box = container.querySelector<HTMLElement>('[data-global-search]');
+    this.search = null;
+    if (box) {
+      this.search = new GlobalSearch({
+        translator,
+        sections,
+        go: (path: string): void => deps.go(path),
+        report: deps.report,
+      });
+      this.search.render(box);
+    }
   }
 
   /** Open or close the reference section of the navigation. */

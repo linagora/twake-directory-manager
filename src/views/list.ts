@@ -77,14 +77,20 @@ export class ListsView {
 
   /**
    * Open an entity's list on a search of its own, kept as where the reader
-   * left that list: the hash's change draws it.
+   * left that list: the hash's change draws it. Asked from that list itself,
+   * by the header's search (#414), the address does not change: the list is
+   * drawn again.
    *
    * @param entity the entity listed
    * @param view the search, the cut and the page to open the list on
    */
   open(entity: EntityDescriptor, view: ListView): void {
+    const { ctx } = this;
     this.left.set(entity.key, view);
-    this.ctx.go(entity.key);
+    const here = ctx.route();
+    if (here.view === 'entity' && here.entity === entity.key && !here.id)
+      background(() => ctx.refresh(), 'refresh', ctx.report);
+    else ctx.go(entity.key);
   }
 
   /**

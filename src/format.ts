@@ -1155,3 +1155,19 @@ export function searchableAttributes(
       attr.type !== 'pointer'
   );
 }
+
+/**
+ * What a search of "Every field" is sent against: the attributes searched
+ * together, the department path left out — "Sales" in every field found
+ * every account of the department.
+ *
+ * @param entity entity searched
+ * @returns the comma-separated list the endpoint joins with `|`
+ */
+export function everyFieldScope(entity: EntityDescriptor): string {
+  const path = entity.organizationPath;
+  return searchableAttributes(entity)
+    .map(([name]) => name)
+    .filter(name => name !== path)
+    .join(',');
+}

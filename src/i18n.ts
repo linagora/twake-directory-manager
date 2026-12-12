@@ -80,6 +80,11 @@ const en: Catalogue = {
   'list.searchGuard.other': 'Type at least {count} characters to search',
   'list.empty': 'Nothing to show',
   'list.noMatch': 'No entry matches this search',
+  'search.label': 'Search the directory',
+  'search.results': 'Accounts, groups and organizations found',
+  'search.people': 'People',
+  'search.seeAll': 'See all in {list}',
+  'search.moreOrganizations': 'More organizations match: refine the search.',
   'list.cutTruncated':
     'The directory answered only its first matches: some of {path} may be missing',
   'list.truncated.one':
@@ -806,6 +811,12 @@ const fr: Catalogue = {
     'Saisissez au moins {count} caractères pour rechercher',
   'list.empty': 'Rien à afficher',
   'list.noMatch': 'Aucune entrée ne correspond',
+  'search.label': 'Rechercher dans l’annuaire',
+  'search.results': 'Comptes, groupes et organisations trouvés',
+  'search.people': 'Personnes',
+  'search.seeAll': 'Tout voir dans {list}',
+  'search.moreOrganizations':
+    'D’autres organisations correspondent : précisez la recherche.',
   'list.cutTruncated':
     'L’annuaire n’a renvoyé que ses premières correspondances : une partie de {path} peut manquer',
   'list.truncated.one':
@@ -1551,6 +1562,12 @@ const mn: Catalogue = {
   'list.searchGuard': 'Хайхын тулд дор хаяж {count} тэмдэгт оруулна уу',
   'list.empty': 'Харуулах зүйл алга',
   'list.noMatch': 'Энэ хайлтад тохирох бичлэг алга',
+  'search.label': 'Лавлахаас хайх',
+  'search.results': 'Олдсон бүртгэл, бүлэг, байгууллагууд',
+  'search.people': 'Хүмүүс',
+  'search.seeAll': '{list} хэсэгт бүгдийг харах',
+  'search.moreOrganizations':
+    'Өөр байгууллагууд ч таарч байна: хайлтаа нарийвчилна уу.',
   'list.cutTruncated':
     'Лавлах зөвхөн эхний таарцуудыг буцаасан: {path}-ийн зарим нь дутуу байж болно',
   'list.truncated':

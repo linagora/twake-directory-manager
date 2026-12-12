@@ -6,7 +6,7 @@ The screen is made of four permanent areas.
 .. code-block:: text
 
    ┌────────────────┬─────────────────────────────────────────────┐
-   │ Sidebar        │ Banner: scope                    [Sign out] │
+   │ Sidebar        │ Banner: scope    [Search…]       [Sign out] │
    │                ├─────────────────────────────────────────────┤
    │ Overview       │                                             │
    │ Users          │                                             │
@@ -46,6 +46,38 @@ the deployment uses a transit organization, it is shown there too, as a link
 
 The :guilabel:`Sign out` button sits at the right of the banner (see
 :doc:`signing-in`).
+
+.. _search-the-directory:
+
+Searching the directory
+-----------------------
+
+The :guilabel:`Search the directory` box, in the banner, looks for a text in
+the accounts, the groups and the organizations at once: there is no need to
+know which of them “Moreau” is. :kbd:`/`, pressed anywhere but in a field,
+takes the cursor there.
+
+From three characters, a list opens under the box, with up to five results
+under each heading, :guilabel:`People`, :guilabel:`Groups` and
+:guilabel:`Organizations`: a person's full name and address, a group's name
+and address (or its organization's path), an organization's name and path.
+People and groups are the first the directory finds, not a selection of
+the best: when there are more, :guilabel:`See all in Users` (or
+:guilabel:`Groups`) opens that list on the same search. Organizations are
+the first five by path; when more match, :guilabel:`More organizations
+match: refine the search.` says so. A heading with nothing found is left out;
+:guilabel:`No entry matches this search` says that nothing was found at all.
+
+A click on a result, or :kbd:`Enter` on the one the arrow keys reached,
+opens its card. :kbd:`Escape` closes the list and, when :kbd:`/` brought the
+cursor there, gives it back to where it was; a click elsewhere closes it too.
+
+Like the lists, the search finds only what one may read: a local
+administrator finds the accounts, groups and organizations of their own
+organizations. If one kind cannot be searched, its heading says why, and the
+others still show what they found. Team mailboxes are found under
+:guilabel:`Groups` when the deployment keeps them as groups; reference data
+is not searched here: open its lists.
 
 The overview
 ------------

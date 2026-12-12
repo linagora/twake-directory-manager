@@ -163,6 +163,20 @@ carries at most 4000 characters of names, so its URL stays under the 8 KB a
 reverse proxy commonly accepts. Members a call fails to read keep their
 identifier, and the card says so.
 
+### Searching the directory
+
+_Search the directory_, in the header (`/` from anywhere but a field), looks
+for the text in the accounts, the groups and the organizations at once, from
+three characters: up to five of each kind, each opening its card. Accounts
+and groups are the first the directory finds, with _See all in Users_ (or
+_Groups_) opening the list on the same search when there are more;
+organizations are the first five by path, and the section says when more
+match. One request per kind, in parallel, limited by the server to what the
+caller reads. The accounts are asked for six; ldap-rest 2.11.0 reads the
+groups whole, whatever the limit, so they are asked for the shown attributes
+only (name, address, path), no member lists. Team mailboxes kept as groups
+are found under _Groups_; reference data stays in its lists.
+
 ### Exporting a list
 
 _Export all (N)_, next to the count of every list, downloads the whole result

@@ -698,12 +698,16 @@ export class ConsoleApiClient {
    *
    * A group list answers its name and members only, unless `attributes` asks
    * for more: the schema's attributes are asked for, or the table's email
-   * column, its CSV export and a pointer's labels would stay empty.
+   * column, its CSV export and a pointer's labels would stay empty. A caller
+   * showing a few of them names the ones it shows (`fields`): a broad match
+   * then brings no member lists.
    *
    * @param entity entity to list
    * @param search substring to look for
    * @param attribute attribute the substring applies to
    * @param limit most entries to ask for
+   * @param fields for a group list, the attributes to ask for in place of
+   *   the schema's
    * @returns the entries, keyed by their identifier, and whether the server
    *   left some out
    */
@@ -711,7 +715,8 @@ export class ConsoleApiClient {
     entity: EntityDescriptor,
     search?: string,
     attribute?: string,
-    limit?: number
+    limit?: number,
+    fields?: string[]
   ): Promise<EntryList> {
     const params = new URLSearchParams();
     if (search && attribute) {
@@ -720,9 +725,11 @@ export class ConsoleApiClient {
     }
     if (limit) params.set('limit', String(limit));
     if (entity.kind === 'group') {
-      const attributes = Object.entries(entity.schema.attributes)
-        .filter(([, attr]) => !attr.neverReturn)
-        .map(([name]) => name);
+      const attributes =
+        fields ??
+        Object.entries(entity.schema.attributes)
+          .filter(([, attr]) => !attr.neverReturn)
+          .map(([name]) => name);
       if (attributes.length) params.set('attributes', attributes.join(','));
     }
     const query = params.toString();

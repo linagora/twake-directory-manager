@@ -48,6 +48,10 @@ export class ConsolePage {
   readonly errorToast: Locator;
   /** The plain notice of an account that administers nothing */
   readonly nothingToManage: Locator;
+  /** The header's search of the accounts, groups and organizations (#414) */
+  readonly search: Locator;
+  /** Its drop-down: a group of matches per kind, under its heading */
+  readonly searchResults: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -70,6 +74,10 @@ export class ConsolePage {
     this.panel = page.getByRole('dialog');
     this.toast = page.locator('[data-toast]');
     this.errorToast = page.locator('[data-toast].dc-toast-error');
+    this.search = this.banner.getByRole('combobox', {
+      name: 'Search the directory',
+    });
+    this.searchResults = this.banner.getByRole('listbox');
     this.nothingToManage = this.main.getByText(
       'You administer no branch: there is nothing here for you to manage.',
       { exact: true }
@@ -141,6 +149,21 @@ export class ConsolePage {
     return this.scopeBranches.filter({
       has: this.page.getByText(name, { exact: true }),
     });
+  }
+
+  /** The matches of one kind in the header's search: People, Groups, Organizations */
+  searchSection(heading: string): Locator {
+    return this.searchResults.getByRole('group', {
+      name: heading,
+      exact: true,
+    });
+  }
+
+  /** Types into the header's search and waits for what it finds */
+  async searchDirectory(text: string): Promise<void> {
+    await this.search.fill(text);
+    await expect(this.searchResults).toBeVisible();
+    await expect(this.searchResults).not.toContainText('Searching…');
   }
 
   // ------------------------------------------------------------------ overview

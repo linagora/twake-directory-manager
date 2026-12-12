@@ -446,6 +446,64 @@
   font-weight: 600;
 }
 
+/* The search of the directory (#414), pushed to the end of the header with
+   the applications and Sign out, which then follow it. */
+.dc-global-search {
+  position: relative;
+  margin-left: auto;
+  width: 280px;
+  max-width: 100%;
+}
+
+.dc-global-search + .dc-apps,
+.dc-global-search + .dc-logout {
+  margin-left: 0;
+}
+
+.dc-global-search input[type='search'] {
+  width: 100%;
+}
+
+/* Anchored to the box's right edge, wider than it, so that it never runs
+   past the window: more specific than the pickers' own, which hold it on
+   both edges. */
+.dc-global-search .dc-global-search-results {
+  left: auto;
+  right: 0;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  max-height: min(480px, 70vh);
+}
+
+.dc-global-search-group + .dc-global-search-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.dc-global-search-heading {
+  padding: 6px 10px 2px;
+  color: var(--dc-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dc-global-search-name,
+.dc-global-search-detail {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc-global-search-detail {
+  color: var(--dc-muted);
+  font-size: 12px;
+}
+
+.dc-global-search-all {
+  font-weight: 600;
+}
+
 /* Whatever the scope banner holds, signing out stays at the far end. */
 .dc-logout {
   margin-left: auto;
@@ -2729,6 +2787,22 @@ textarea.dc-policy-text {
   .dc-search input[type='search'] {
     min-width: 0;
     width: 100%;
+  }
+
+  .dc-global-search {
+    width: 100%;
+  }
+
+  /* The box takes a row of its own: what follows it starts the next row,
+     and stays at its far end. */
+  .dc-global-search + .dc-apps,
+  .dc-global-search + .dc-logout {
+    margin-left: auto;
+  }
+
+  .dc-global-search .dc-global-search-results {
+    width: auto;
+    left: 0;
   }
 
   .dc-split {
