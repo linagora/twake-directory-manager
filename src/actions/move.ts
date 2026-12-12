@@ -191,7 +191,8 @@ export class MoveActions {
 
   /**
    * Move each entry kept, counting them in the panel, then say how many
-   * went and list those refused in place of the form.
+   * went and list those not moved, refused or not reached, in place of the
+   * form.
    *
    * @param entity the entity listed
    * @param kept the entries the caller may move
@@ -244,8 +245,9 @@ export class MoveActions {
       }
       count(done);
     } catch {
-      // The console failed, not a move: the entries not reached are said not
-      // moved, rather than leave the progress held on screen.
+      // The console failed, rather than a move: the entries not reached are
+      // said not moved, refused or not, rather than leave the progress held
+      // on screen.
       for (const [id] of kept.slice(done))
         refused.push(`${id}: ${t('app.error')}`);
     } finally {
@@ -264,7 +266,7 @@ export class MoveActions {
       body,
       {
         leftOut,
-        heading: t('bulk.refusedEntries', { count: refused.length }),
+        heading: t('bulk.notMoved', { count: refused.length }),
         close: t('app.close'),
       },
       refused,

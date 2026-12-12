@@ -147,9 +147,9 @@ const en: Catalogue = {
   'bulk.leftOutEntries.other':
     '{count} entries you do not administer are left out.',
   'bulk.leftOutMove.one':
-    '{count} entry is left out: you do not administer it, or it is waiting in transit.',
+    '{count} entry left out: you do not administer it, or it is in transit.',
   'bulk.leftOutMove.other':
-    '{count} entries are left out: you do not administer them, or they are waiting in transit.',
+    '{count} entries left out: you do not administer them, or they are in transit.',
   'bulk.stateDone.one': '{count} account is now {state}',
   'bulk.stateDone.other': '{count} accounts are now {state}',
   'bulk.refused.one': '{count} account was refused:',
@@ -161,8 +161,8 @@ const en: Catalogue = {
   'bulk.moveNoTarget': 'You write in no organization they could go into',
   'bulk.progressEntries.one': '{done} of {count} entry',
   'bulk.progressEntries.other': '{done} of {count} entries',
-  'bulk.refusedEntries.one': '{count} entry was refused:',
-  'bulk.refusedEntries.other': '{count} entries were refused:',
+  'bulk.notMoved.one': '{count} entry was not moved:',
+  'bulk.notMoved.other': '{count} entries were not moved:',
   'bulk.moved.one': '{count} entry moved to {organization}',
   'bulk.moved.other': '{count} entries moved to {organization}',
   'groups.add': 'Add to a group…',
@@ -787,9 +787,9 @@ const fr: Catalogue = {
   'bulk.leftOutEntries.other':
     '{count} entrées que vous n’administrez pas sont laissées de côté.',
   'bulk.leftOutMove.one':
-    '{count} entrée est laissée de côté : vous ne l’administrez pas, ou elle est en transit.',
+    '{count} entrée écartée : vous ne l’administrez pas, ou elle est en transit.',
   'bulk.leftOutMove.other':
-    '{count} entrées sont laissées de côté : vous ne les administrez pas, ou elles sont en transit.',
+    '{count} entrées écartées : vous ne les administrez pas, ou elles sont en transit.',
   'bulk.stateDone.one': '{count} compte est maintenant {state}',
   'bulk.stateDone.other': '{count} comptes sont maintenant {state}',
   'bulk.refused.one': '{count} compte a été refusé :',
@@ -802,8 +802,8 @@ const fr: Catalogue = {
     'Vous n’écrivez dans aucune organisation où les déplacer',
   'bulk.progressEntries.one': '{done} sur {count} entrée',
   'bulk.progressEntries.other': '{done} sur {count} entrées',
-  'bulk.refusedEntries.one': '{count} entrée a été refusée :',
-  'bulk.refusedEntries.other': '{count} entrées ont été refusées :',
+  'bulk.notMoved.one': '{count} entrée n’a pas été déplacée :',
+  'bulk.notMoved.other': '{count} entrées n’ont pas été déplacées :',
   'bulk.moved.one': '{count} entrée déplacée vers {organization}',
   'bulk.moved.other': '{count} entrées déplacées vers {organization}',
   'groups.add': 'Ajouter à un groupe…',
@@ -1426,7 +1426,7 @@ const mn: Catalogue = {
   'bulk.moveNone': 'Байгууллага сонгоогүй',
   'bulk.moveNoTarget': 'Тэдгээрийг шилжүүлэх байгууллагад танд бичих эрх алга',
   'bulk.progressEntries': '{count}-с {done} бүртгэл',
-  'bulk.refusedEntries': '{count} бүртгэлийг татгалзсан:',
+  'bulk.notMoved': '{count} бүртгэлийг шилжүүлээгүй:',
   'bulk.moved': '{count} бүртгэлийг {organization} руу шилжүүллээ',
   'groups.add': 'Бүлэгт нэмэх…',
   'members.add': 'Гишүүд нэмэх…',

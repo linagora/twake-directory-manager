@@ -210,7 +210,7 @@ describe('actions/move', () => {
       'Sales / Germany',
     ]);
     expect(body.textContent).to.include(
-      '2 entries are left out: you do not administer them, or they are waiting in transit.'
+      '2 entries left out: you do not administer them, or they are in transit.'
     );
   });
 
@@ -223,7 +223,7 @@ describe('actions/move', () => {
     const { root, body, title, server, calls } = mounted;
     expect(title.textContent).to.equal('Move 1 entry');
     expect(body.textContent).to.include(
-      '1 entry is left out: you do not administer it, or it is waiting in transit.'
+      '1 entry left out: you do not administer it, or it is in transit.'
     );
     server.post('/api/v1/ldap/users/carol/move').reply(200, {});
     choose(body, humanResources);
@@ -241,7 +241,7 @@ describe('actions/move', () => {
     });
     expect(panel.hidden).to.be.true;
     expect(toast(root)).to.equal(
-      '1 entry is left out: you do not administer it, or it is waiting in transit.'
+      '1 entry left out: you do not administer it, or it is in transit.'
     );
     expect(calls.some(call => call.startsWith('move('))).to.be.false;
   });
@@ -260,7 +260,7 @@ describe('actions/move', () => {
     click(body, 'button[type="submit"]');
     await until(() => !!body.querySelector('[data-close]'));
     expect(toast(root)).to.equal('1 entry moved to Sales / France');
-    expect(body.textContent).to.include('1 entry was refused:');
+    expect(body.textContent).to.include('1 entry was not moved:');
     const refused = body.querySelectorAll('.dc-confirm-items li');
     expect(refused).to.have.length(1);
     expect(refused[0].textContent).to.equal(
@@ -269,6 +269,31 @@ describe('actions/move', () => {
     expect(reads(calls, 'users')).to.equal(1);
     click(body, '[data-close]');
     expect(panel.hidden).to.be.true;
+    await until(() => reads(calls, 'users') === 2);
+  });
+
+  it('should close once every entry moved, though the console failed after', async () => {
+    // The last count drawn fails: every entry was reached, none is said
+    // not moved.
+    const { root, body, panel, server, calls } = await selection('users', {
+      carol: account('carol', sales),
+      dave: account('dave', sales),
+    });
+    server.post('/api/v1/ldap/users/carol/move').reply(200, {});
+    server.post('/api/v1/ldap/users/dave/move').reply(() => {
+      const progress = body.querySelector<HTMLElement>('[data-bulk-progress]');
+      if (progress)
+        progress.querySelector = (): never => {
+          throw new Error('drawn wrong');
+        };
+      return [200, {}];
+    });
+    choose(body, france);
+    click(body, 'button[type="submit"]');
+    await until(() => toast(root) !== '');
+    expect(toast(root)).to.equal('2 entries moved to Sales / France');
+    await until(() => panel.hidden);
+    // Settled, as changed: the list is read again.
     await until(() => reads(calls, 'users') === 2);
   });
 
