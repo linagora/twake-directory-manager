@@ -100,7 +100,8 @@ describe('actions/transit', () => {
       account: Entry = alice,
       answers?: (server: nock.Scope) => void,
       delegated = false,
-      addressed = true
+      addressed = true,
+      bases?: string[]
     ): Promise<Mounted> => {
       // The scenario is a group Sophie does not write: keep the delegation
       // out of it, as a server before it answered none.
@@ -108,6 +109,10 @@ describe('actions/transit', () => {
       if (!delegated) delete scope.delegatedGroups;
       // A server keeping no address for a hand-over, before ldap-rest 2.10.0.
       if (!addressed) scope.transitAddress = null;
+      // Where any sender finds the addressee: as recorded unless given; `[]`
+      // where the deployment names no base.
+      if (bases && scope.transitAddress)
+        scope.transitAddress.targetBases = bases;
       const mounted = await mountConsole({
         hash: 'users/alice',
         scope,
@@ -458,23 +463,30 @@ describe('actions/transit', () => {
       });
 
       it('should hand it over to an organization of the whole tree, with the note', async () => {
-        const { root, calls, server } = await handingOver(alone, answer => {
-          noGroups(answer);
-          searchedTop('eng', [
-            {
-              dn: backend,
-              ou: 'Backend',
-              twakeDepartmentPath: 'Engineering / Backend',
-            },
-            // The transit branch is no organization to hand over to.
-            { dn: transit, ou: 'Transit', twakeDepartmentPath: 'Transit' },
-            {
-              dn: engineering,
-              ou: 'Engineering',
-              twakeDepartmentPath: 'Engineering',
-            },
-          ])(answer);
-        });
+        // The deployment names no base: the sender searches the tree.
+        const { root, calls, server } = await handingOver(
+          alone,
+          answer => {
+            noGroups(answer);
+            searchedTop('eng', [
+              {
+                dn: backend,
+                ou: 'Backend',
+                twakeDepartmentPath: 'Engineering / Backend',
+              },
+              // The transit branch is no organization to hand over to.
+              { dn: transit, ou: 'Transit', twakeDepartmentPath: 'Transit' },
+              {
+                dn: engineering,
+                ou: 'Engineering',
+                twakeDepartmentPath: 'Engineering',
+              },
+            ])(answer);
+          },
+          false,
+          true,
+          []
+        );
         const { body } = panelOf(root);
         const { input, results, note } = fieldsOf(body);
         type(input, 'eng');
@@ -483,6 +495,7 @@ describe('actions/transit', () => {
         expect(callsOf(calls, 'organizationSearchRead')).to.deep.equal([
           'organizationSearchRead(eng)',
         ]);
+        expect(callsOf(calls, 'transitTargets')).to.deep.equal([]);
         expect(suggestions(results)).to.deep.equal([
           'Engineering',
           'Engineering / Backend',
@@ -509,16 +522,22 @@ describe('actions/transit', () => {
       });
 
       it('should send the note alone, and go back to any administrator once the choice is removed', async () => {
-        const { root, server } = await handingOver(alone, answer => {
-          noGroups(answer);
-          searchedTop('eng', [
-            {
-              dn: engineering,
-              ou: 'Engineering',
-              twakeDepartmentPath: 'Engineering',
-            },
-          ])(answer);
-        });
+        const { root, server } = await handingOver(
+          alone,
+          answer => {
+            noGroups(answer);
+            searchedTop('eng', [
+              {
+                dn: engineering,
+                ou: 'Engineering',
+                twakeDepartmentPath: 'Engineering',
+              },
+            ])(answer);
+          },
+          false,
+          true,
+          []
+        );
         const { body } = panelOf(root);
         const { input, results, note } = fieldsOf(body);
         type(input, 'eng');
@@ -539,6 +558,57 @@ describe('actions/transit', () => {
         await until(() => toast(root) !== '');
         expect(refused(root)).to.be.false;
         expect(toast(root)).to.equal('alice (Sales / France) is in transit');
+      });
+
+      it('should find the addressee where the deployment lets any sender search (#906)', async () => {
+        // As recorded: the whole tree named, where Sophie, who reads Sales
+        // only, finds Engineering.
+        const { root, calls, server } = await handingOver(alone, answer => {
+          noGroups(answer);
+          answer
+            .get('/api/v1/authz/transit-targets')
+            .query({ q: 'eng' })
+            .reply(200, {
+              organizations: [
+                {
+                  dn: backend,
+                  name: 'Backend',
+                  path: 'Engineering / Backend',
+                },
+                { dn: engineering, name: 'Engineering', path: 'Engineering' },
+              ],
+              truncated: true,
+            });
+        });
+        const { body } = panelOf(root);
+        const { input, results } = fieldsOf(body);
+        type(input, 'eng');
+        await until(() => suggestions(results).length > 0);
+        expect(callsOf(calls, 'transitTargets')).to.deep.equal([
+          'transitTargets(eng)',
+        ]);
+        expect(callsOf(calls, 'organizationSearchRead')).to.deep.equal([]);
+        expect(suggestions(results)).to.deep.equal([
+          'Engineering',
+          'Engineering / Backend',
+        ]);
+        // More matched than the server answers: said, as the tree's search.
+        expect(body.textContent).to.include(
+          'Only the first organizations found are shown'
+        );
+        press('Enter');
+        server
+          .post('/api/v1/ldap/users/alice/move', {
+            targetOrgDn: transit,
+            transitTarget: engineering,
+          })
+          .reply(200, {});
+        click(body, '[data-confirm]');
+        await until(() => toast(root) !== '');
+        expect(refused(root)).to.be.false;
+        expect(toast(root)).to.equal(
+          'alice (Sales / France) is in transit for Engineering'
+        );
       });
 
       it('should ask as before on a server that keeps no address', async () => {

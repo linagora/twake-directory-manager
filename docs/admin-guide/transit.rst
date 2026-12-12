@@ -124,6 +124,14 @@ administrator, by default, does not find another department there, and
 cannot address an entry to it, unless the deployment lets them search other
 organizations: ask the operations team.
 
+.. note::
+
+   From ldap-rest 2.11.0, the operations team names where any sender
+   searches the addressee (``DM_AUTHZ_TRANSIT_TARGET_BASES``, the whole
+   organization tree in a single company's directory). :guilabel:`To` then
+   finds every organization there by its name or path, whether you see it or
+   not, and nothing else of it.
+
 Entries attached to no organization
 -----------------------------------
 

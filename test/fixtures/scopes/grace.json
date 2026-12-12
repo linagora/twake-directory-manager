@@ -12,7 +12,9 @@
     "targetAttribute": "twakeTransitTarget",
     "noteAttribute": "twakeTransitNote",
     "noteMaxLength": 500,
-    "targetBases": []
+    "targetBases": [
+      "ou=organization,dc=example,dc=com"
+    ]
   },
   "linksAnyDomain": false,
   "passwordPolicies": false,

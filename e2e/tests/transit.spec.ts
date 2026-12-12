@@ -403,8 +403,7 @@ test.describe('TRANSIT handed over to an organization, with a note (#421)', () =
     directory,
     tenant,
   }) => {
-    // admin finds Engineering: the server lets a local administrator search only their own
-    // branches (ldap-rest 2.10.0), though the hand-over itself may name any organization
+    // admin finds Engineering in the tree; a local administrator's case is TRANSIT-10
     const user = await directory.createUser({ org: tenant.org });
     const app = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
     test.skip(
@@ -434,6 +433,43 @@ test.describe('TRANSIT handed over to an organization, with a note (#421)', () =
     await expect(card.transitTag).toHaveText('In transit');
     await expect(card.transitFor).toHaveText('For Engineering');
     await expect(card.transitNote).toHaveText(note);
+  });
+
+  test('TRANSIT-10 a local administrator addresses a hand-over to an organization they do not read', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    // The tenant's administrator reads their own organization only: Engineering is found
+    // through the addressee search the stack turns on (DM_AUTHZ_TRANSIT_TARGET_BASES,
+    // linagora/ldap-rest#906)
+    const user = await directory.createUser({ org: tenant.org });
+    const app = await new LoginPage(page).loginAs(
+      tenant.admin,
+      `users/${user.uid}`
+    );
+    const card = app.entry();
+    await card.perform('Hand over');
+    const confirm = new ConfirmDialog(page);
+    await confirm.expectOpen(`Hand ${user.displayName} over?`);
+    const searched = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/authz/transit-targets?q=') &&
+        response.ok()
+    );
+    await confirm.handOverTo('Engineering');
+    await searched;
+    await confirm.confirm();
+    await app.expectToast(
+      `${user.uid} (${tenant.org.path}) is in transit for Engineering`
+    );
+    expect(await directory.values(user.dn, 'twakeDepartmentLink')).toEqual([
+      ORG.transit,
+    ]);
+    expect(await directory.values(user.dn, 'twakeTransitTarget')).toEqual([
+      ORG.engineering,
+    ]);
+    await expect(card.transitFor).toHaveText('For Engineering');
   });
 
   test('TRANSIT-09 Engineering counts it and claims it; Sales neither', async ({

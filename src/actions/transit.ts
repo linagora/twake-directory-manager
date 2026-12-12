@@ -471,8 +471,9 @@ export class TransitActions {
   /**
    * The fields of a hand-over the server keeps an address for (#421): _To_,
    * any administrator unless an organization is chosen, found among every
-   * organization of the tree as Claim… finds the caller's, and a note for
-   * its administrators.
+   * organization of the tree as Claim… finds the caller's, or, where the
+   * deployment names where any sender searches, among the organizations
+   * there, and a note for its administrators.
    *
    * @param address what the fields hold, kept up to date as they change
    * @returns the fields, for the question asked before the hand-over
@@ -497,9 +498,13 @@ export class TransitActions {
       },
       // Every organization the server finds from the top of the tree, the
       // transit branch and what it holds left out: an entry is handed over
-      // to an organization, on which the sender needs no right.
+      // to an organization, on which the sender needs no right. A local
+      // administrator finds there only those they read, unless the
+      // deployment names where any sender searches (#906).
       search: async (query: string): Promise<GroupAnswer> => {
-        const found = await ctx.api.organizationSearchRead(query);
+        const found = ctx.rights().transitAddress?.targetBases.length
+          ? await ctx.api.transitTargets(query)
+          : await ctx.api.organizationSearchRead(query);
         const choices = found.organizations
           .filter(item => !(transit && withinDn(item.dn, transit)))
           .sort((a, b) =>

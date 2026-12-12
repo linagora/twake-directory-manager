@@ -80,6 +80,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#424); to be confirmed by the designer.
 - Why: under the one title _You administer_, a helpdesk or a reader was told they administered a branch where they change nothing or almost nothing.
 - Scope: desktop and mobile, the scope banner.
+- From ldap-rest 2.11.0: the scope reports on a branch the strongest role held on it or on an enclosing one ([linagora/ldap-rest#905](https://github.com/linagora/ldap-rest/issues/905)), so a helpdesk of an organization named reader of a sub-organization sees it under _You are the helpdesk of_, and is offered its accounts' password, unlock and state there. The console reads the role reported on the narrowest branch holding an account and no longer works it out from the enclosing branches, as it did for ldap-rest 2.10.0, which reported `reader` there. Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
 
 ## 2026-12-12, [UX] A helpdesk refused on an account holding a role is told why
 
@@ -101,6 +102,7 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#421).
 - Why: the server accepts any organization as addressee, but a sender cannot name one they cannot find.
 - Scope: _Hand over_'s _To_; ldap-rest's organization search.
+- From ldap-rest 2.11.0: the deployment names where any sender searches the addressee (`DM_AUTHZ_TRANSIT_TARGET_BASES`, off by default), and the scope lists it (`transitAddress.targetBases`). When it names one, _To_ searches there through `GET /api/v1/authz/transit-targets`, which answers each organization's DN, name and path only, the transit branch left out, and a local administrator finds an organization they do not read; when it names none, _To_ searches from the top organization as before, among the organizations the caller reads. The QA stack names the whole tree, as a single company's directory would. Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
 
 ## 2026-12-12, [UX] What is scheduled shows on the Overview and on the account's card
 

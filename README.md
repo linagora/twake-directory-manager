@@ -239,6 +239,11 @@ DM_AUTHZ_READER_ATTRIBUTE=twakeReaderLink
 Without the schema, the roles are set directly in the directory; without the
 two variables, the fields are shown and grant nothing.
 
+The roles of an organization apply to its sub-organizations: a helpdesk named
+only reader of a sub-organization is still its helpdesk there, and from
+ldap-rest 2.11.0 the banner lists it under _You are the helpdesk of_
+([linagora/ldap-rest#905](https://github.com/linagora/ldap-rest/issues/905)).
+
 ### Addressed hand-overs
 
 Off by default. _Hand over_ can name the organization an entry is for and
@@ -261,9 +266,19 @@ Neither the console nor ldap-rest sends mail: ldap-rest publishes a
 consumer to act on
 ([lifecycle events](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/integrations/lifecycle-events.md#hand-overs)).
 
-A local administrator finds in _To_ only the organizations the server lets
-them search, which ldap-rest 2.10.0 limits to those they read, until
-[linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906).
+A local administrator finds in _To_ only the organizations they read, unless
+the deployment names where any sender searches (ldap-rest 2.11.0,
+[linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906)):
+
+```
+DM_AUTHZ_TRANSIT_TARGET_BASES=ou=organization,dc=example,dc=com
+```
+
+Several bases are separated by `;`. _To_ then searches the organizations
+under them by name and path, all the server answers of them. Off by default:
+it shows every organization's name there to every local administrator,
+harmless in one company's directory, a leak between the tenants of a shared
+one, which names a base per tenant, or none.
 
 ### Scheduled disables and deletions
 

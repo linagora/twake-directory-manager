@@ -237,4 +237,49 @@ test.describe('ROLE helpdesk and readers of an organization (#424)', () => {
     expect(await directory.values(org.dn, 'twakeHelpdeskLink')).toEqual([]);
     expect(await directory.values(org.dn, 'twakeReaderLink')).toEqual([]);
   });
+
+  test('ROLE-06 a helpdesk named reader of a sub-organization is its helpdesk there', async ({
+    page,
+    directory,
+  }) => {
+    // An organization of the test's own, its helpdesk named reader of a sub-organization:
+    // the server lets the helpdesk act on the sub-organization's accounts
+    const org = await directory.createOrganization();
+    const child = await directory.createOrganization({ parent: org.dn });
+    const helpdesk = await directory.createUser({ org, prefix: 'desk' });
+    await directory.addValues(org.dn, 'twakeHelpdeskLink', [helpdesk.dn]);
+    await directory.addValues(child.dn, 'twakeReaderLink', [helpdesk.dn]);
+    const user = await directory.createUser({ org: child });
+    const app = await new LoginPage(page).loginAs(
+      helpdesk,
+      `users/${user.uid}`
+    );
+    // The server reports the enclosing role on the sub-organization (linagora/ldap-rest#905),
+    // and the banner lists it under the helpdesk's title, not under Read only
+    expect(await roleOn(page, child.dn)).toBe('helpdesk');
+    await expect(app.banner).toContainText('You are the helpdesk of');
+    await expect(app.banner).not.toContainText('Read only');
+    await expect(app.scopeBranches).toHaveCount(2);
+    await expect(
+      app.scopeBranches.filter({ hasText: child.name })
+    ).toContainText('passwords, unlocking and Active or Disabled');
+
+    // The card offers what the server allows, and the server takes it
+    const card = app.entry();
+    await card.expectName(user.displayName);
+    await expect(card.actions()).toHaveText([
+      'Reset password',
+      'Change state…',
+    ]);
+    const dialog = new ResetPasswordDialog(page);
+    await card.action('Reset password').click();
+    await dialog.expectOpen();
+    await dialog.passwordInput.fill('H3lpd3sk-Ch1ld-Passw0rd!');
+    await dialog.forceChange.uncheck();
+    await dialog.confirmButton.click();
+    await app.expectToast('Password changed');
+    expect(await directory.binds(user.dn, 'H3lpd3sk-Ch1ld-Passw0rd!')).toBe(
+      true
+    );
+  });
 });

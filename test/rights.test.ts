@@ -381,14 +381,30 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(below.writes(users, alice)).to.equal(true);
     expect(below.helps(users, person('bob', SALES))).to.equal(true);
 
-    // The scope does not raise a child branch's role for an enclosing
-    // helpdesk, yet the server lets that helpdesk act on the child's accounts
-    // it does not write; a helpdesk of the child only does not help above it.
-    const parent = as([
+    // A helpdesk of Sales named reader of France: the server lets that
+    // helpdesk act on France's accounts it does not write, and reports France
+    // `helpdesk` (linagora/ldap-rest#905). The console reads the role the
+    // scope gives the narrowest branch, and no longer works it out from the
+    // enclosing ones: a child reported `reader` is read only.
+    const raised = as([
+      { dn: SALES, read: true, write: false, delete: false, role: 'helpdesk' },
+      { dn: FRANCE, read: true, write: false, delete: false, role: 'helpdesk' },
+    ]);
+    expect(raised.helps(users, alice)).to.equal(true);
+    expect(raised.writes(users, alice)).to.equal(false);
+    const readOnly = as([
       { dn: SALES, read: true, write: false, delete: false, role: 'helpdesk' },
       { dn: FRANCE, read: true, write: false, delete: false, role: 'reader' },
     ]);
-    expect(parent.helps(users, alice)).to.equal(true);
+    expect(readOnly.helps(users, alice)).to.equal(false);
+    expect(readOnly.helps(users, person('bob', SALES))).to.equal(true);
+    // A reader of both helps nowhere.
+    const reader = as([
+      { dn: SALES, read: true, write: false, delete: false, role: 'reader' },
+      { dn: FRANCE, read: true, write: false, delete: false, role: 'reader' },
+    ]);
+    expect(reader.helps(users, alice)).to.equal(false);
+    // A helpdesk of the child only does not help above it.
     const child = as([
       { dn: SALES, read: true, write: false, delete: false, role: 'reader' },
       { dn: FRANCE, read: true, write: false, delete: false, role: 'helpdesk' },
@@ -500,6 +516,8 @@ describe('Rights, from the scopes the QA server describes', () => {
         target: 'twakeTransitTarget',
         note: 'twakeTransitNote',
         noteMaxLength: 500,
+        // The QA stack lets any sender search the whole tree (#906).
+        targetBases: [ROOT],
       });
       // Nothing for whom the scope restricts nothing, nor without a transit
       // branch: nothing is handed over.
