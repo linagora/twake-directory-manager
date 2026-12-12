@@ -47,9 +47,13 @@ test.describe('TRANSIT hand over and claim', () => {
     const confirm = new ConfirmDialog(page);
     await card.perform('Hand over');
     await confirm.expectOpen(`Hand ${user.displayName} over?`);
+    // Where the server keeps an address, the question says addressing it
+    // keeps it for the addressee's administrators (#421).
     await expect(confirm.paragraphs).toHaveText([
       `${user.displayName} leaves ${tenant.org.path} for Transit.`,
-      'Every administrator will see this entry and may claim it; you will no longer manage it.',
+      (await serverAddressesHandOvers(page))
+        ? 'Every administrator will see this entry. Any of them may claim it, unless you address it to an organization below: then only its administrators may. You will no longer manage it.'
+        : 'Every administrator will see this entry and may claim it; you will no longer manage it.',
     ]);
     await expect(confirm.cancelButton).toBeFocused();
     await expect(confirm.confirmButton).toHaveText('Hand over');

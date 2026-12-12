@@ -25,7 +25,9 @@ Handing an entry over
 #. Open :guilabel:`More`, then click :guilabel:`Hand over`.
 #. Click :guilabel:`Hand over` in the confirmation. It names the entry and
    the organization it leaves, and reminds that every administrator will see
-   the entry and may claim it, and that one will no longer manage it.
+   the entry and may claim it — unless, where :guilabel:`To` is offered, it is
+   addressed to an organization, whose administrators alone may then — and
+   that one will no longer manage it.
 
 Two optional fields come before the confirmation, where the deployment
 keeps them (see below):
