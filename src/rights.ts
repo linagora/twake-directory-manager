@@ -661,12 +661,20 @@ export class Rights {
    * leaves, here, and on the one it goes to, which Move to… only offers
    * among those the caller writes.
    *
+   * An entry waiting in transit is nobody's to move, the global
+   * administrator's included: it arrives through Claim…, which offers first
+   * the organization it is handed over to and shows the note left with it
+   * (#421), and a move would take it past both.
+   *
    * @param entity entity the entry belongs to
    * @param entry the entry, as listed
    */
   moves(entity: EntityDescriptor, entry: Entry): boolean {
     return (
-      this.movesSelection(entity) && !!entry.dn && this.writes(entity, entry)
+      this.movesSelection(entity) &&
+      !!entry.dn &&
+      !this.transitOf(entity, entry).inTransit &&
+      this.writes(entity, entry)
     );
   }
 

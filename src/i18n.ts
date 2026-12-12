@@ -146,6 +146,10 @@ const en: Catalogue = {
   'bulk.leftOutEntries.one': '{count} entry you do not administer is left out.',
   'bulk.leftOutEntries.other':
     '{count} entries you do not administer are left out.',
+  'bulk.leftOutMove.one':
+    '{count} entry you do not administer, or waiting in transit, is left out.',
+  'bulk.leftOutMove.other':
+    '{count} entries you do not administer, or waiting in transit, are left out.',
   'bulk.stateDone.one': '{count} account is now {state}',
   'bulk.stateDone.other': '{count} accounts are now {state}',
   'bulk.refused.one': '{count} account was refused:',
@@ -782,6 +786,10 @@ const fr: Catalogue = {
     '{count} entrée que vous n’administrez pas est laissée de côté.',
   'bulk.leftOutEntries.other':
     '{count} entrées que vous n’administrez pas sont laissées de côté.',
+  'bulk.leftOutMove.one':
+    '{count} entrée que vous n’administrez pas, ou en transit, est laissée de côté.',
+  'bulk.leftOutMove.other':
+    '{count} entrées que vous n’administrez pas, ou en transit, sont laissées de côté.',
   'bulk.stateDone.one': '{count} compte est maintenant {state}',
   'bulk.stateDone.other': '{count} comptes sont maintenant {state}',
   'bulk.refused.one': '{count} compte a été refusé :',
@@ -1409,9 +1417,11 @@ const mn: Catalogue = {
   'bulk.progress': '{count}-с {done} бүртгэл',
   'bulk.leftOut': 'Таны удирдахгүй {count} бүртгэлийг орхилоо.',
   'bulk.leftOutEntries': 'Таны удирдахгүй {count} бүртгэлийг орхилоо.',
+  'bulk.leftOutMove':
+    'Таны удирдахгүй эсвэл дамжуулалтад байгаа {count} бүртгэлийг орхилоо.',
   'bulk.stateDone': '{count} бүртгэл одоо {state} төлөвтэй боллоо',
   'bulk.refused': '{count} бүртгэлийг татгалзсан:',
-  'bulk.moveTo': 'Шилжүүлэх…',
+  'bulk.moveTo': 'Байгууллага руу шилжүүлэх…',
   'bulk.move': '{count} бүртгэл шилжүүлэх',
   'bulk.moveNone': 'Байгууллага сонгоогүй',
   'bulk.moveNoTarget': 'Тэдгээрийг шилжүүлэх байгууллагад танд бичих эрх алга',

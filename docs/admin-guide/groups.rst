@@ -124,8 +124,8 @@ time. To move several groups together, with the team they belong to:
 The groups move one after the other; a message says how many moved, the list
 is read again with their new :guilabel:`Department path`, and those the
 server refused are listed by name, with the reason. Their members are not
-affected. Selected groups you do not administer are left out, and the panel
-says how many. Towards an organization you do not manage, hand the group
+affected. Selected groups you do not administer, or waiting in transit (they
+are claimed), are left out, and the panel says how many. Towards an organization you do not manage, hand the group
 over instead (see :doc:`transit`).
 
 Deleting a group

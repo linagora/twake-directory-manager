@@ -15,8 +15,9 @@ Built on ldap-rest 2.10.0.
   offers them, through the same server route, one entry after the other
   with the panel counting them; the toast says how many moved, the list
   shows their new _Department path_, and those refused are listed by
-  identifier with why. Entries you do not administer are left out; a
-  helpdesk or a reader is not offered it
+  identifier with why. Entries you do not administer, and those waiting in
+  transit, which are claimed, are left out; a helpdesk or a reader is not
+  offered it
   ([admin guide](docs/admin-guide/users.rst), #417)
 
 - _Scheduled disables and deletions_: where the server's task runs

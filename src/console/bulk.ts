@@ -77,8 +77,8 @@ export function bulkDeletable(
 /**
  * The entries selected that the caller may move to another organization
  * (#417), and how many others were left out: those of a branch the caller
- * does not write, an entry in transit included unless they write above it,
- * as they would be refused.
+ * does not write, which the server would refuse, and those waiting in
+ * transit, which are claimed (see `Rights.moves`).
  *
  * @param rights what the caller may do
  * @param translator the words of the sentence saying who was left out
@@ -95,7 +95,7 @@ export function bulkMovable(
     translator,
     selected,
     entry => rights.moves(entity, entry),
-    'bulk.leftOutEntries'
+    'bulk.leftOutMove'
   );
 }
 

@@ -125,7 +125,8 @@ const selection = async (
   );
   if (index >= 0) {
     click(root, `[data-main] [data-bulk-action="${index}"]`);
-    await until(() => !parts.panel.hidden);
+    // The panel, or the toast saying the whole selection was left out.
+    await until(() => !parts.panel.hidden || toast(root) !== '');
     await settled(root);
   }
   return { ...mounted, ...parts };
@@ -209,8 +210,40 @@ describe('actions/move', () => {
       'Sales / Germany',
     ]);
     expect(body.textContent).to.include(
-      '2 entries you do not administer are left out.'
+      '2 entries you do not administer, or waiting in transit, are left out.'
     );
+  });
+
+  it('should leave out, for the global administrator too, an entry waiting in transit', async () => {
+    // It is claimed, with whom it is for and the note (#421), not moved.
+    const mounted = await selection('users', {
+      carol: account('carol', sales),
+      grace: account('grace', transit),
+    });
+    const { root, body, title, server, calls } = mounted;
+    expect(title.textContent).to.equal('Move 1 entry');
+    expect(body.textContent).to.include(
+      '1 entry you do not administer, or waiting in transit, is left out.'
+    );
+    server.post('/api/v1/ldap/users/carol/move').reply(200, {});
+    choose(body, humanResources);
+    click(body, 'button[type="submit"]');
+    await until(() => toast(root) !== '');
+    expect(calls.filter(call => call.startsWith('move('))).to.deep.equal([
+      `move(users, carol, ${humanResources})`,
+    ]);
+    expect(toast(root)).to.equal('1 entry moved to Human Resources');
+  });
+
+  it('should only say so when every entry selected waits in transit', async () => {
+    const { root, panel, calls } = await selection('users', {
+      grace: account('grace', transit),
+    });
+    expect(panel.hidden).to.be.true;
+    expect(toast(root)).to.equal(
+      '1 entry you do not administer, or waiting in transit, is left out.'
+    );
+    expect(calls.some(call => call.startsWith('move('))).to.be.false;
   });
 
   it('should list by identifier the entries refused, with why', async () => {

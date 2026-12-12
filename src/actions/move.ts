@@ -39,7 +39,8 @@ export class MoveActions {
    * The organizations offered are Claim…'s (see {@link moveTargets}): those
    * the caller writes, the transit branch left out. Moving an entry out of
    * the caller's organizations is a hand-over, which says whom it is for;
-   * the server would refuse it here.
+   * the server would refuse it here. An entry waiting in transit is left
+   * out: it is claimed (see `Rights.moves`).
    *
    * @param entity the entity listed
    * @param selected the entries selected, by identifier
@@ -216,15 +217,12 @@ export class MoveActions {
         );
     };
     const refused: string[] = [];
-    // An entry taken out of transit changes what the banner counts there.
-    let fromTransit = false;
     let done = 0;
     try {
-      for (const [id, entry] of kept) {
+      for (const [id] of kept) {
         count(done);
         try {
           await ctx.api.move(entity, id, into.dn);
-          fromTransit ||= ctx.rights().transitOf(entity, entry).inTransit;
         } catch (err) {
           // The entries were kept for being the caller's: a refusal of
           // rights is about the organization chosen, as for Claim….
@@ -244,8 +242,6 @@ export class MoveActions {
     const moved = total - refused.length;
     if (moved)
       ctx.toast(t('bulk.moved', { count: moved, organization: into.label }));
-    if (fromTransit)
-      background(() => ctx.readTransit(), 'readTransit', ctx.report);
     // The panel was taken meanwhile, by another opened over it: a page left
     // does not close work under way (bulkPanel's guard).
     if (!action.own() || !body) return;

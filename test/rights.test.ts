@@ -308,13 +308,16 @@ describe('Rights, from the scopes the QA server describes', () => {
       dn: `cn=${cn},ou=groups,dc=example,dc=com`,
       [groups.organizationLink as string]: organization,
     });
-    // The global administrator moves accounts and groups anywhere, those
-    // waiting in transit included, which he writes from above.
+    // The global administrator moves accounts and groups anywhere, but
+    // not what waits in transit, which he writes from above yet claims:
+    // Claim… carries whom it is for and the note (#421).
     const admin = of('admin');
     expect(admin.movesSelection(users)).to.equal(true);
     expect(admin.movesSelection(groups)).to.equal(true);
     expect(admin.moves(users, person('carol', FRANCE))).to.equal(true);
-    expect(admin.moves(users, person('dave', TRANSIT))).to.equal(true);
+    expect(admin.writes(users, person('dave', TRANSIT))).to.equal(true);
+    expect(admin.moves(users, person('dave', TRANSIT))).to.equal(false);
+    expect(admin.moves(groups, team('old', TRANSIT))).to.equal(false);
     expect(admin.moves(groups, team('team', HUMAN_RESOURCES))).to.equal(true);
     // Organizations are moved in the tree, reference data hangs from none.
     expect(admin.movesSelection(organizations)).to.equal(false);

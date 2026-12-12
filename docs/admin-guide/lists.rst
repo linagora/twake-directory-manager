@@ -94,7 +94,8 @@ appears:
    one after the other, the panel counting them; those the server refuses
    are then listed by identifier with the reason (see
    :ref:`moving-accounts`). Selected entries you do not administer are left
-   out, as above.
+   out, as above, and so are those waiting in transit, which are claimed,
+   even by a global administrator.
 
 :guilabel:`Delete selection`
    Offered only with the delete right. The confirmation lists the first five
