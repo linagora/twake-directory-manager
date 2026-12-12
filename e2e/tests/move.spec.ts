@@ -107,7 +107,13 @@ test.describe('LIST Move to… on a selection', () => {
 
     const move = new MoveDialog(page);
     await move.expectOpen('Move 1 entry');
-    await expect(move.targets()).toHaveText([tenant.org.path, unit.path]);
+    // The tenant's organization first, then what it holds, whatever else it
+    // may come to hold: nothing outside it.
+    const paths = await move.targets().allTextContents();
+    expect(paths[0]).toBe(tenant.org.path);
+    expect(paths).toContain(unit.path);
+    for (const path of paths)
+      expect(path.startsWith(tenant.org.path), path).toBe(true);
     await move.moveInto(unit.path);
     await app.expectToast(`1 entry moved to ${unit.path}`);
     await expect(move.dialog).toBeHidden();

@@ -165,11 +165,12 @@ The accounts the server refused are listed by identifier, with the reason.
 Selected accounts you do not administer are left out, and so are those
 waiting in transit, even for a global administrator: they are claimed (see
 :doc:`transit`), which offers the organization they are handed over to and
-shows the note left with them. The panel says how many were left out. The move changes the account's
-:guilabel:`Department` as the form does: its groups, its position and its
-roles stay as they are. Towards an organization you do not manage, hand the
-accounts over instead (see :doc:`transit`). A helpdesk or a reader is not
-offered :guilabel:`Move to…`.
+shows the note left with them. The panel says how many were left out.
+
+The move changes the account’s :guilabel:`Department` as the form does: its
+groups, its position and its roles stay as they are. Towards an
+organization you do not manage, hand the accounts over instead (see
+:doc:`transit`). A helpdesk or a reader is not offered :guilabel:`Move to…`.
 
 Changing an account’s status
 ----------------------------

@@ -210,7 +210,7 @@ describe('actions/move', () => {
       'Sales / Germany',
     ]);
     expect(body.textContent).to.include(
-      '2 entries you do not administer, or waiting in transit, are left out.'
+      '2 entries are left out: you do not administer them, or they are waiting in transit.'
     );
   });
 
@@ -223,7 +223,7 @@ describe('actions/move', () => {
     const { root, body, title, server, calls } = mounted;
     expect(title.textContent).to.equal('Move 1 entry');
     expect(body.textContent).to.include(
-      '1 entry you do not administer, or waiting in transit, is left out.'
+      '1 entry is left out: you do not administer it, or it is waiting in transit.'
     );
     server.post('/api/v1/ldap/users/carol/move').reply(200, {});
     choose(body, humanResources);
@@ -241,7 +241,7 @@ describe('actions/move', () => {
     });
     expect(panel.hidden).to.be.true;
     expect(toast(root)).to.equal(
-      '1 entry you do not administer, or waiting in transit, is left out.'
+      '1 entry is left out: you do not administer it, or it is waiting in transit.'
     );
     expect(calls.some(call => call.startsWith('move('))).to.be.false;
   });
@@ -270,6 +270,46 @@ describe('actions/move', () => {
     click(body, '[data-close]');
     expect(panel.hidden).to.be.true;
     await until(() => reads(calls, 'users') === 2);
+  });
+
+  it('should name no organization in a refusal of rights, which does not say which one', async () => {
+    // The organization left or the one chosen: either may be refused.
+    const { body, server } = await selection('users', {
+      carol: account('carol', sales),
+    });
+    server.post('/api/v1/ldap/users/carol/move').reply(403, {
+      error: 'Permission denied on this branch',
+      code: 'forbidden',
+    });
+    choose(body, france);
+    click(body, 'button[type="submit"]');
+    await until(() => !!body.querySelector('[data-close]'));
+    expect(
+      Array.from(body.querySelectorAll('.dc-confirm-items li')).map(
+        item => item.textContent
+      )
+    ).to.deep.equal([
+      'carol: The server refused: Permission denied on this branch',
+    ]);
+  });
+
+  it('should say when there is nowhere to move to, and settle once closed', async () => {
+    // A server that names no top organization, and no scope: no tree.
+    const { root, body, panel } = await selection(
+      'users',
+      { carol: account('carol', sales) },
+      { scope: null, answers: () => undefined }
+    );
+    expect(body.querySelector('.dc-empty')?.textContent).to.equal(
+      'You write in no organization they could go into'
+    );
+    press('Escape');
+    expect(panel.hidden).to.be.true;
+    // Settled: the selection stays, and the action opens again.
+    await settled(root);
+    const index = bulkLabels(root).indexOf('Move to…');
+    click(root, `[data-main] [data-bulk-action="${index}"]`);
+    await until(() => !panel.hidden);
   });
 
   it('should move a group selected the same way', async () => {

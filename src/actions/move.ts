@@ -156,6 +156,9 @@ export class MoveActions {
     const action = bulkPanel(ctx.panel);
     const body = ctx.panel.parts().body;
     const form = body?.querySelector('form');
+    // No organization to offer: the panel says so and holds no work, so its
+    // close settles the action (bulkPanel's `whenClosed`), nothing having
+    // changed.
     if (!body || !form) return action.settled;
     const submit = form.querySelector<HTMLButtonElement>(
       'button[type="submit"]'
@@ -218,28 +221,36 @@ export class MoveActions {
     };
     const refused: string[] = [];
     let done = 0;
+    let moved = 0;
     try {
       for (const [id] of kept) {
         count(done);
         try {
           await ctx.api.move(entity, id, into.dn);
+          moved++;
         } catch (err) {
-          // The entries were kept for being the caller's: a refusal of
-          // rights is about the organization chosen, as for Claim….
+          // Unlike Claim…, whose entry leaves the transit branch, a refusal
+          // here does not say whether the organization the entry leaves or
+          // the one chosen was refused, both found the caller's when the
+          // panel opened: no organization is named, and the server's words
+          // are said.
           refused.push(
             `${id}: ${
-              explainRefusal(err, entity.schema, ctx.translator(), into.label)
-                .message
+              explainRefusal(err, entity.schema, ctx.translator()).message
             }`
           );
         }
         done++;
       }
       count(done);
+    } catch {
+      // The console failed, not a move: the entries not reached are said not
+      // moved, rather than leave the progress held on screen.
+      for (const [id] of kept.slice(done))
+        refused.push(`${id}: ${t('app.error')}`);
     } finally {
-      action.finish(done > refused.length);
+      action.finish(moved > 0);
     }
-    const moved = total - refused.length;
     if (moved)
       ctx.toast(t('bulk.moved', { count: moved, organization: into.label }));
     // The panel was taken meanwhile, by another opened over it: a page left

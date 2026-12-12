@@ -658,8 +658,10 @@ export class Rights {
    * Whether the caller may move this entry to another organization (#417).
    * ldap-rest judges a move as the change of the entry's organization link
    * that editing its Department field makes: write on the organization it
-   * leaves, here, and on the one it goes to, which Move to… only offers
-   * among those the caller writes.
+   * leaves and on the one it goes to. This judges the first only. The
+   * destination is not known here: it rests on what Move to… offers, the
+   * organizations of the branches the caller writes (`moveTargets`), and on
+   * the server, which refuses any other.
    *
    * An entry waiting in transit is nobody's to move, the global
    * administrator's included: it arrives through Claim…, which offers first

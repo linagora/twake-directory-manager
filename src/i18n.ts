@@ -147,9 +147,9 @@ const en: Catalogue = {
   'bulk.leftOutEntries.other':
     '{count} entries you do not administer are left out.',
   'bulk.leftOutMove.one':
-    '{count} entry you do not administer, or waiting in transit, is left out.',
+    '{count} entry is left out: you do not administer it, or it is waiting in transit.',
   'bulk.leftOutMove.other':
-    '{count} entries you do not administer, or waiting in transit, are left out.',
+    '{count} entries are left out: you do not administer them, or they are waiting in transit.',
   'bulk.stateDone.one': '{count} account is now {state}',
   'bulk.stateDone.other': '{count} accounts are now {state}',
   'bulk.refused.one': '{count} account was refused:',
@@ -787,9 +787,9 @@ const fr: Catalogue = {
   'bulk.leftOutEntries.other':
     '{count} entrées que vous n’administrez pas sont laissées de côté.',
   'bulk.leftOutMove.one':
-    '{count} entrée que vous n’administrez pas, ou en transit, est laissée de côté.',
+    '{count} entrée est laissée de côté : vous ne l’administrez pas, ou elle est en transit.',
   'bulk.leftOutMove.other':
-    '{count} entrées que vous n’administrez pas, ou en transit, sont laissées de côté.',
+    '{count} entrées sont laissées de côté : vous ne les administrez pas, ou elles sont en transit.',
   'bulk.stateDone.one': '{count} compte est maintenant {state}',
   'bulk.stateDone.other': '{count} comptes sont maintenant {state}',
   'bulk.refused.one': '{count} compte a été refusé :',

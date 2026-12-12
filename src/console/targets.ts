@@ -47,6 +47,8 @@ export type MoveTargets =
  */
 export async function moveTargets(ctx: ConsoleContext): Promise<MoveTargets> {
   const rights = ctx.rights();
+  // Only a scope that restricts names a transit branch: one that restricts
+  // nothing has none to leave out, and offers the whole tree.
   const transit = rights.transit ? comparableDn(rights.transit) : undefined;
   const roots = rights.restricted ? rights.claimRoots() : undefined;
   const searches = ctx.api.searchesOrganizations;

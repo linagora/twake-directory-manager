@@ -106,9 +106,10 @@ export class ClaimDialog {
 }
 
 /**
- * Move to…, in the side panel, on a list's selection (#417): the organization to move the
- * entries into, as Claim… offers it — a select over a small tree, a search over a wider one —
- * and the progress while they move.
+ * Move to…, in the side panel, on a list's selection (#417): the
+ * organization to move the entries into, as Claim… offers it — a select
+ * over a small tree, a search over a wider one — and the progress while
+ * they move.
  */
 export class MoveDialog {
   readonly page: Page;
