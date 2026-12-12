@@ -22,6 +22,7 @@ import {
   resolveText,
   rdnValue,
 } from '../format';
+import { stateName, withoutState } from '../components/stateField';
 import { forgetDraft, takeDraft, type Draft } from '../session';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
@@ -87,6 +88,7 @@ export class FormActions {
     // Read once for the form, however many addresses it completes.
     const domains = ctx.api.mailDomains(ctx.entities());
     const form = new EntityForm({
+      entities: ctx.entities(),
       report: ctx.report,
       announce: ctx.announce,
       entity,
@@ -162,11 +164,16 @@ export class FormActions {
             ctx.panel.close(true);
             await ctx.refresh();
           } else {
-            const created = await ctx.api.create(entity, values);
+            const { values: sent, state } = withoutState(entity, values);
+            const created = await ctx.api.create(entity, sent);
             forgetDraft();
             counted();
             const createdId = createdEntryId(entity, created, values);
-            ctx.toast(this.createdToast(entity, values, createdId));
+            const unapplied = state
+              ? await this.setState(entity, createdId, values, state)
+              : undefined;
+            if (unapplied) ctx.toast(unapplied, true);
+            else ctx.toast(this.createdToast(entity, values, createdId));
             // Created from an organization's card, the entry joins its table
             // there: the next one is often created right after it.
             const next = (): void => {
@@ -793,6 +800,40 @@ export class FormActions {
    * @param values what the form sent
    * @param id the entry's main attribute value; empty when unknown
    */
+  /**
+   * Put an account just created in the state chosen, which the server does
+   * not take at creation. When that fails the account exists: the message
+   * says so, and what is not applied, and the card opened next offers
+   * Change state….
+   *
+   * @returns what to tell, when the state could not be set
+   */
+  private async setState(
+    entity: EntityDescriptor,
+    id: string,
+    values: Record<string, string | string[]>,
+    state: string
+  ): Promise<string | undefined> {
+    const { ctx } = this;
+    try {
+      // The server named no account: there is none to put in a state.
+      if (!id) throw new Error('no identifier');
+      await ctx.api.setStatus(entity, id, state);
+      return undefined;
+    } catch (err) {
+      const name = ctx.submittedName(entity, values, id) || id;
+      return ctx.t('create.stateFailed', {
+        name,
+        state: stateName(entity, state, {
+          translator: ctx.translator(),
+          entities: ctx.entities(),
+        }),
+        reason: explainRefusal(err, entity.schema, ctx.translator(), name)
+          .message,
+      });
+    }
+  }
+
   private createdToast(
     entity: EntityDescriptor,
     values: Record<string, string | string[]>,

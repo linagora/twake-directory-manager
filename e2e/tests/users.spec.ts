@@ -195,6 +195,61 @@ test.describe('USER user accounts', () => {
     await expect(app.list().row(uid)).toBeVisible();
   });
 
+  test('USER-18 an account is created, then put in the state chosen on the form', async ({
+    page,
+    directory,
+  }) => {
+    const unique = uniquePart();
+    const uid = `feat-14-user.${unique}`;
+    const dn = directory.trackUser(uid);
+    const app = await new LoginPage(page).loginAs(ADMIN, 'users');
+    const writes: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST')
+        writes.push(new URL(request.url()).pathname);
+    });
+
+    await app.list().newButton.click();
+    const form = app.form();
+    await form.expectOpen('New user');
+    // Active unless told otherwise, each state said in a line under the select
+    await expect(await form.field('Status')).toHaveValue(/cn=active,/);
+    await expect(form.hint('Status')).toHaveText(
+      'The normal state of an account in use.'
+    );
+    await form.fillAll({
+      'Employee ID': `E-${unique}`,
+      'Last name': `Fourteen${unique}`,
+      'First name': 'Feat',
+      'Full name': `Feat Fourteen${unique}`,
+      Email: `${uid}@example.com`,
+    });
+    await form.pick('Department', 'Human', 'Human Resources');
+    await form.select('Status', 'Disabled');
+    await expect(form.hint('Status')).toHaveText(
+      'Suspended, during a long absence for instance.'
+    );
+    await form.submit();
+
+    await app.expectToast(`Feat Fourteen${unique} created`);
+    await new ResetPasswordDialog(page).closeUncopied();
+    // the server refuses a status in the creation (linagora/ldap-rest#916):
+    // one creation, then one state call after it, before the card opens
+    await expect(app.entry().detail('Status')).toHaveText('Disabled');
+    expect(writes.filter(path => path === '/api/v1/ldap/users')).toHaveLength(
+      1
+    );
+    expect(writes.filter(path => path.endsWith('/status'))).toEqual([
+      `/api/v1/ldap/users/${uid}/status`,
+    ]);
+    expect(writes.indexOf(`/api/v1/ldap/users/${uid}/status`)).toBeGreaterThan(
+      writes.indexOf('/api/v1/ldap/users')
+    );
+    await expect
+      .poll(() => directory.values(dn, 'twakeAccountStatus'))
+      .toEqual([expect.stringMatching(/^cn=disabled,/)]);
+  });
+
   test('USER-03 the form checks the values before sending', async ({
     page,
     directory,

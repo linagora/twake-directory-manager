@@ -523,6 +523,13 @@ export function serverValues(
   return attr.type === 'array' ? sent : sent[0];
 }
 
+/** Read an entry value as a list of strings. */
+export function toList(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (Array.isArray(value)) return value.map(v => String(v));
+  return [String(value)];
+}
+
 /**
  * A directory date as a reader writes it.
  *

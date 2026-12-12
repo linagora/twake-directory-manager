@@ -15,6 +15,19 @@ Creating an account
 
 The console then shows the new account’s card.
 
+An account that must not be usable yet (a hire who starts next month, a
+contractor) is created in the state it will have until then: choose
+:guilabel:`Disabled` in :guilabel:`Status` before :guilabel:`Create`. The
+console creates the account, then sets the state as :guilabel:`Change state…`
+does (see below), before the card opens. The server accepts no state in the
+creation itself (linagora/ldap-rest#916), so the account is :guilabel:`Active`
+for an instant between the two steps. Should the second step fail, a message
+says that the account exists and which state it lacks; the card, opened next,
+offers :guilabel:`Change state…`. The field offers the states the
+deployment's schema declares (:guilabel:`Active`, :guilabel:`Disabled`,
+:guilabel:`No access`, :guilabel:`To delete`) and is absent where the schema
+declares none.
+
 To create many accounts at once, see :doc:`import`.
 
 The fields of an account
@@ -68,6 +81,11 @@ With the default Twake schemas:
      - :guilabel:`Yes` makes the user change their password at their next
        sign-in. A generated password is to be changed unless this says
        :guilabel:`No`.
+   * - :guilabel:`Status`
+     - The state the account is created in, :guilabel:`Active` unless
+       another is chosen, with the line saying what the chosen state is for
+       (see `Creating an account`_). Shown on a new account only: an
+       existing one is moved with :guilabel:`Change state…`.
    * - :guilabel:`Deletion date`
      - The date the account is due to be deleted; not earlier than today.
        Where the deployment schedules deletions, the server deletes the
@@ -86,7 +104,6 @@ Filled automatically, and shown on the card only:
   sign-in name and **cannot be changed afterwards**. The form shows it under
   the :guilabel:`Email` field as soon as the address is complete;
 - the :guilabel:`Department path`;
-- the :guilabel:`Status`, ``Active`` on creation;
 - the :guilabel:`Groups` the account belongs to, each with its type: read
   from ``memberOf`` when the directory maintains it (OpenLDAP's ``memberof``
   overlay), otherwise searched among the groups whose ``member`` holds the

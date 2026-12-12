@@ -365,6 +365,14 @@ names, and a nomenclature nobody loaded leaves its select empty. A deployment
 replacing `DM_LDAP_FLAT_SCHEMA` keeps them in its list. The delivery modes
 (`twake/nomenclature/twakeDeliveryMode.json`) are not loaded: see below.
 
+The New user form offers the account's state (_Status_, Active by default)
+where the user schema's status attribute (role `accountStatus`) declares
+`states`. ldap-rest does not accept a state in the creation (the attribute
+is computed; [linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)
+asks for it), so the console creates the account, then sets the state as
+_Change state…_ does when it is not Active: for an instant between the two
+requests the account is Active. Without `states` the field is absent.
+
 An account's card lists its groups from `memberOf` when the directory
 maintains it — OpenLDAP's `memberof` overlay, set for `groupOfNames` and
 `member`. Otherwise it searches the groups whose `member` holds the
