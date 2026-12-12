@@ -1,14 +1,16 @@
 /**
  * What the list's bulk actions share, Add to a group… in
- * `actions/groups.ts` and Change state… in `actions/state.ts`: the
- * accounts of the selection the caller writes, and the panel an action
- * holds while its work runs (#220).
+ * `actions/groups.ts`, Change state… in `actions/state.ts` and Move to… in
+ * `actions/move.ts`: the entries of the selection the caller may act on,
+ * the panel an action holds while its work runs (#220), and the progress
+ * and refusals it shows there.
  *
  * @module twake-directory-manager/console/bulk
  */
 
 import type { Translator } from '../i18n';
 import type { Rights } from '../rights';
+import { html, render, type SafeHtml } from '../shared/html';
 import type { EntityDescriptor, Entry } from '../types';
 import type { PanelService } from './panel';
 
@@ -68,6 +70,31 @@ export function bulkDeletable(
     translator,
     selected,
     entry => !!entry.dn && rights.deletes(entity, entry),
+    'bulk.leftOutEntries'
+  );
+}
+
+/**
+ * The entries selected that the caller may move to another organization
+ * (#417), and how many others were left out: those of a branch the caller
+ * does not write, an entry in transit included unless they write above it,
+ * as they would be refused.
+ *
+ * @param rights what the caller may do
+ * @param translator the words of the sentence saying who was left out
+ * @param entity the entity listed
+ * @param selected the selection, its entries with their identifiers
+ */
+export function bulkMovable(
+  rights: Rights,
+  translator: Translator,
+  entity: EntityDescriptor,
+  selected: [string, Entry][]
+): { kept: [string, Entry][]; leftOut: string | undefined } {
+  return bulkKept(
+    translator,
+    selected,
+    entry => rights.moves(entity, entry),
     'bulk.leftOutEntries'
   );
 }
@@ -134,4 +161,83 @@ export function bulkPanel(panel: PanelService): BulkPanel {
     },
     settled,
   };
+}
+
+/**
+ * The progress a bulk action shows while it works, hidden until it starts:
+ * a line a screen reader is told, and a bar.
+ *
+ * @param total how many entries the work goes through
+ */
+export function bulkProgressMarkup(total: number): SafeHtml {
+  return html`
+    <div data-bulk-progress hidden>
+      <p class="dc-hint" role="status"></p>
+      <div class="dc-progress" role="progressbar" aria-valuemin="0"
+        aria-valuemax="${total}" aria-valuenow="0">
+        <div class="dc-progress-bar"></div>
+      </div>
+    </div>`;
+}
+
+/**
+ * Count the entries done on the progress of {@link bulkProgressMarkup},
+ * showing it.
+ *
+ * @param body the panel's body holding it
+ * @param line what the line says: `done` of `total`
+ * @param done how many are done
+ * @param total how many the work goes through
+ */
+export function bulkCount(
+  body: HTMLElement,
+  line: string,
+  done: number,
+  total: number
+): void {
+  const progress = body.querySelector<HTMLElement>('[data-bulk-progress]');
+  if (!progress) return;
+  progress.hidden = false;
+  const status = progress.querySelector<HTMLElement>('[role="status"]');
+  if (status) status.textContent = line;
+  progress
+    .querySelector('.dc-progress')
+    ?.setAttribute('aria-valuenow', String(done));
+  const bar = progress.querySelector<HTMLElement>('.dc-progress-bar');
+  if (bar) bar.style.width = `${Math.round((done / total) * 100)}%`;
+}
+
+/**
+ * Those refused, each with why, in place of the action's form, with who was
+ * left out still said; Close settles the action.
+ *
+ * @param body the panel's body
+ * @param words what is said: who was left out, the heading over the
+ *   refusals, and Close
+ * @param refused one line an entry refused
+ * @param close closes the panel
+ */
+export function bulkRefusals(
+  body: HTMLElement,
+  words: { leftOut?: string; heading: string; close: string },
+  refused: string[],
+  close: () => void
+): void {
+  render(
+    body,
+    html`
+      <div class="dc-form">
+        ${words.leftOut ? html`<p class="dc-hint">${words.leftOut}</p>` : ''}
+        <p>${words.heading}</p>
+        <ul class="dc-confirm-items">${refused.map(
+          line => html`<li>${line}</li>`
+        )}</ul>
+        <div class="dc-form-actions">
+          <button type="button" class="dc-button dc-button-primary" data-close>${
+            words.close
+          }</button>
+        </div>
+      </div>`
+  );
+  body.querySelector('[data-close]')?.addEventListener('click', close);
 }

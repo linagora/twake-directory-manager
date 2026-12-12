@@ -63,6 +63,7 @@ import { TransitActions } from './actions/transit';
 import { DeletionActions } from './actions/deletion';
 import { FormActions } from './actions/forms';
 import { GroupActions } from './actions/groups';
+import { MoveActions } from './actions/move';
 import { ToastController } from './ui/toast';
 
 // Kept importable from here, where they were first defined.
@@ -149,6 +150,8 @@ export class DirectoryConsole {
   private forms!: FormActions;
   /** The memberships of groups, made by `init()` with the context: they hold nothing */
   private groups!: GroupActions;
+  /** Move to… on a list's selection, made by `init()` with the context: it holds nothing */
+  private moves!: MoveActions;
   /**
    * The organizations page, made by `init()` with the context and kept
    * between its drawings: it holds the tree, which the next drawing, the
@@ -274,6 +277,7 @@ export class DirectoryConsole {
     this.deletions = new DeletionActions(this.context);
     this.forms = new FormActions(this.context);
     this.groups = new GroupActions(this.context);
+    this.moves = new MoveActions(this.context);
     // A console mounted again keeps the tree it drew, as it did when the
     // tree was its own.
     this.organizationsView = new OrganizationsView(
@@ -436,6 +440,8 @@ export class DirectoryConsole {
         this.states.changeMany(entity, selected),
       addSelectionToGroups: (entity, selected) =>
         this.groups.addMany(entity, selected),
+      moveSelection: (entity, selected) =>
+        this.moves.moveMany(entity, selected),
       createLabel: entity => createLabel(this.translator, entity),
       givePassword: (entity, values, id, next, own) =>
         this.passwords.give(entity, values, id, next, own),

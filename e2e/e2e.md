@@ -73,6 +73,10 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] LIST-14 (P2) The selection joins a group, and changes state, in one action — `list.spec.ts` (#170)
 - [x] LIST-15 (P2) The search ("Search Users"), its scope ("Search in"), the table and each row's box ("Select alice") are named for a screen reader, in French too — `list.spec.ts` (#211; what a load brings and each change of selection are said to a screen reader through the frame's hidden live region, #212)
 - [x] LIST-16 (P2) The keyboard keeps its place when the list is redrawn: List without searching focuses the first row's name, a ticked box and the header's box keep the focus, Per page keeps it, Next keeps it or hands it to Previous at the last page — `list.spec.ts` (#208)
+- [x] LIST-17 (P1) Admin ticks two accounts of a tenant, **Move to…** Human Resources: the toast says 2 entries moved, both rows read Department path "Human Resources", LDAP holds the link and the path — `move.spec.ts` (#417)
+- [x] LIST-18 (P1) sophie.martin's **Move to…** offers only Sales, Sales / France and Sales / Germany, the transit branch left out — `move.spec.ts` (alice and bob only ticked: nothing moves out of Sales, #417)
+- [x] LIST-19 (P2) A group ticked moves the same way, by its organization's local administrator into a sub-organization of theirs — `move.spec.ts` (#417)
+- [x] LIST-20 (P2) The helpdesk and a reader of Human Resources are offered no **Move to…** — `move.spec.ts` (#417; skipped before ldap-rest 2.10.0)
 
 ## User accounts
 

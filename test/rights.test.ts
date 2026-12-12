@@ -303,6 +303,59 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(iris.canCreate(users)).to.equal(false);
   });
 
+  it('should let move a selection only who writes the entries, a helpdesk and a reader nothing (#417)', () => {
+    const team = (cn: string, organization: string): Entry => ({
+      dn: `cn=${cn},ou=groups,dc=example,dc=com`,
+      [groups.organizationLink as string]: organization,
+    });
+    // The global administrator moves accounts and groups anywhere, those
+    // waiting in transit included, which he writes from above.
+    const admin = of('admin');
+    expect(admin.movesSelection(users)).to.equal(true);
+    expect(admin.movesSelection(groups)).to.equal(true);
+    expect(admin.moves(users, person('carol', FRANCE))).to.equal(true);
+    expect(admin.moves(users, person('dave', TRANSIT))).to.equal(true);
+    expect(admin.moves(groups, team('team', HUMAN_RESOURCES))).to.equal(true);
+    // Organizations are moved in the tree, reference data hangs from none.
+    expect(admin.movesSelection(organizations)).to.equal(false);
+    expect(admin.movesSelection(positions)).to.equal(false);
+    // An entry not read whole names no DN to move.
+    expect(
+      admin.moves(users, {
+        [users.organizationLink as string]: FRANCE,
+      })
+    ).to.equal(false);
+
+    // Sophie, of Sales: the entries of her branches only.
+    const sophie = of('sophie.martin');
+    expect(sophie.movesSelection(users)).to.equal(true);
+    expect(sophie.moves(users, person('carol', SALES))).to.equal(true);
+    expect(sophie.moves(users, person('carol', FRANCE))).to.equal(true);
+    expect(sophie.moves(groups, team('sales', FRANCE))).to.equal(true);
+    expect(sophie.moves(users, person('eric', ENGINEERING))).to.equal(false);
+    expect(sophie.moves(users, person('erin', HUMAN_RESOURCES))).to.equal(
+      false
+    );
+    // In transit, an entry is claimed first.
+    expect(sophie.moves(users, person('dave', TRANSIT))).to.equal(false);
+    // What she may move into: her branch, which the walk opens.
+    expect(sophie.claimRoots().map(root => root.dn)).to.deep.equal([SALES]);
+
+    // The helpdesk and the reader of Human Resources write nothing there.
+    for (const uid of ['henry', 'iris']) {
+      const rights = of(uid);
+      expect(rights.movesSelection(users), uid).to.equal(false);
+      expect(rights.movesSelection(groups), uid).to.equal(false);
+      expect(
+        rights.moves(users, person('erin', HUMAN_RESOURCES)),
+        uid
+      ).to.equal(false);
+      expect(rights.moves(groups, team('hr', HUMAN_RESOURCES)), uid).to.equal(
+        false
+      );
+    }
+  });
+
   it('should judge the helpdesk on the narrowest branch holding the account (#424)', () => {
     // Combinations the QA stack does not seed, as the server reports them:
     // an administrator of Sales named helpdesk of France is `admin` there,

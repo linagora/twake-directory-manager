@@ -122,3 +122,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (#427).
 - Why: the console shows the schedule only where the task runs, and the e2e suite must see it without the task acting on its data.
 - Scope: `scripts/qa-environment/`, the recorded fixtures.
+
+## 2026-12-12, [UX] A selection of accounts or groups moves to another organization in one action
+
+- Decision: the users and the groups lists offer _Move to…_ on their selection to whoever writes somewhere (a helpdesk or a reader gets none), opening _Move N entries_ with _Into the organization_, the organizations _Claim…_ offers (those of the branches the caller writes, the transit branch left out, a search over a tree too wide to list), and _Move N entries_. Each entry goes through `POST …/:id/move`, the route of _Claim…_ and _Hand over_, which writes the organization link and its path as the form's _Department_ does, one request an entry, the panel counting them and held while they go; the toast says _N entries moved to {organization path}_, the list is read again, and those refused are listed by identifier, with why. As the other bulk actions, the entries the caller may not change, one waiting in transit included unless they write above it, are left out and the panel says how many, rather than the action be hidden for a selection holding one; the words say _entries_ on both lists. A move out of the caller's organizations stays a hand-over, which says whom it is for: _Move to…_ offers none. Groups, position and roles are left as they are, as when the _Department_ field is edited.
+- Decided by: agent (#417), on the issue's proposal; to be confirmed by Xavier Guimard and the designer.
+- Why: a team moving under another department took an edit of each account and group, ten edits for ten accounts.
+- Scope: desktop and mobile, the users and groups lists' selection; the organizations of _Claim…_, now shared (`src/console/targets.ts`).
