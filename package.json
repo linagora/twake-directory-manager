@@ -72,7 +72,7 @@
     "eslint-plugin-prettier": "^5.5.5",
     "globals": "^14.0.0",
     "happy-dom": "^21.0.4",
-    "ldap-rest": "^2.9.2",
+    "ldap-rest": "^2.10.0",
     "lightningcss": "^1.33.0",
     "mocha": "^12.0.3",
     "nock": "^14.0.10",
@@ -93,7 +93,7 @@
   ],
   "ldapRest": {
     "min": "2.1.0",
-    "tested": "2.9.2"
+    "tested": "2.10.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

@@ -206,6 +206,7 @@
                   "ou=twakeTitle,ou=nomenclature,dc=example,dc=com"
                 ],
                 "referentialIntegrity": "restrict",
+                "role": "personalTitle",
                 "required": false,
                 "label": {
                   "en": "Title",
@@ -938,6 +939,16 @@
               "fr": "Ouverte à tous",
               "mn": "Бүх хүнд нээлттэй"
             },
+            "internalList": {
+              "en": "Internal senders only",
+              "fr": "Réservée aux expéditeurs internes",
+              "mn": "Зөвхөн дотоод илгээгчид"
+            },
+            "domainRestrictedList": {
+              "en": "Senders of the list's domain only",
+              "fr": "Réservée aux expéditeurs du domaine de la liste",
+              "mn": "Зөвхөн жагсаалтын домэйны илгээгчид"
+            },
             "memberRestrictedList": {
               "en": "Members only",
               "fr": "Réservée aux membres",
@@ -980,6 +991,16 @@
                   "en": "Open to all",
                   "fr": "Ouverte à tous",
                   "mn": "Бүх хүнд нээлттэй"
+                },
+                "internalList": {
+                  "en": "Internal senders only",
+                  "fr": "Réservée aux expéditeurs internes",
+                  "mn": "Зөвхөн дотоод илгээгчид"
+                },
+                "domainRestrictedList": {
+                  "en": "Senders of the list's domain only",
+                  "fr": "Réservée aux expéditeurs du domaine de la liste",
+                  "mn": "Зөвхөн жагсаалтын домэйны илгээгчид"
                 },
                 "memberRestrictedList": {
                   "en": "Members only",
@@ -1699,5 +1720,5 @@
       }
     }
   },
-  "version": "2.9.2"
+  "version": "2.10.0"
 }

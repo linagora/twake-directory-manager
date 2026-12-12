@@ -12,11 +12,13 @@
       "read": true,
       "write": true,
       "delete": true,
+      "role": "admin",
       "name": "organization",
       "path": "organization"
     }
   ],
   "transit": "ou=Transit,ou=organization,dc=example,dc=com",
+  "transitAddress": null,
   "linksAnyDomain": true,
   "passwordPolicies": true,
   "entities": [
