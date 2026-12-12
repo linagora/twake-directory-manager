@@ -970,21 +970,35 @@ describe('an account’s card, by the caller’s role on its organization (#424)
     ).to.deep.equal([]);
   });
 
-  it('should offer the helpdesk of another organization nothing, with or without a transit', async () => {
-    // Henry, the helpdesk of Human Resources, on an account of Sales
+  it('should offer the helpdesk of one organization nothing on an account of another it does not write', async () => {
+    // Henry, the helpdesk of Human Resources and here the administrator of
+    // Engineering, on an account of Sales: he writes somewhere, so only the
+    // judgement of the account's own branch keeps Edit off its card.
     const inSales: Entry = {
       ...alice,
       twakeDepartmentLink: sales,
       twakeDepartmentPath: 'Sales',
     };
     const henry = read<Scope>('scopes/henry.json');
-    expect(await offered({ ...henry }, inSales)).to.deep.equal([]);
-    expect(await offered({ ...henry, transit: null }, inSales)).to.deep.equal(
+    const scope: Scope = {
+      ...henry,
+      branches: [
+        ...henry.branches,
+        {
+          dn: engineering,
+          read: true,
+          write: true,
+          delete: true,
+          role: 'admin',
+        },
+      ],
+    };
+    expect(await offered(scope, inSales)).to.deep.equal([]);
+    // Without a transit branch, the account is judged by its link or its
+    // parent: neither is written.
+    expect(await offered({ ...scope, transit: null }, inSales)).to.deep.equal(
       []
     );
-    const noTransit: Scope = { ...henry };
-    delete noTransit.transit;
-    expect(await offered(noTransit, inSales)).to.deep.equal([]);
   });
 
   it('should offer the administrator everything', async () => {
