@@ -275,10 +275,12 @@ DM_AUTHZ_TRANSIT_TARGET_BASES=ou=organization,dc=example,dc=com
 ```
 
 Several bases are separated by `;`. _To_ then searches the organizations
-under them by name and path, all the server answers of them. Off by default:
-it shows every organization's name there to every local administrator,
-harmless in one company's directory, a leak between the tenants of a shared
-one, which names a base per tenant, or none.
+under them by name and path, and the server answers only their DN, name and
+path. Off by default: every sender searches every base named, so every local
+administrator sees the names of all the organizations under them. A single
+company's directory names its top organization. A shared one, several tenants
+in one tree, names one base per tenant only if hand-overs across tenants are
+meant, and none otherwise.
 
 ### Scheduled disables and deletions
 
