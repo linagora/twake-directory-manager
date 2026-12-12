@@ -571,6 +571,68 @@ describe('EntityList sorted and filtered (#409)', () => {
     expect(view.search).to.equal('');
   });
 
+  it('should drop the card’s organization the same way from its field and from Clear filters', async () => {
+    /** The list a card opened, its organization then left one way. */
+    const left = async (
+      leave: (container: HTMLElement) => void
+    ): Promise<{ asked: string[]; shown: string[]; view: ListView }> => {
+      const { container, asked, view } = await drawn({
+        view: {
+          search: 'Sales',
+          searchAttribute: 'twakeDepartmentPath',
+          under: 'Sales',
+        },
+      });
+      expect(rows(container)).to.deep.equal(['sophie']);
+      leave(container);
+      await until(() => asked.length === 2 && rows(container).length === 5);
+      return { asked, shown: rows(container), view };
+    };
+    const emptied = await left(container => organization(container, ''));
+    const cleared = await left(container =>
+      container.querySelector<HTMLElement>('[data-clear-filters]')?.click()
+    );
+    expect(emptied.asked).to.deep.equal(['Sales', '']);
+    expect(cleared).to.deep.equal(emptied);
+    expect(cleared.view.search).to.equal('');
+    expect(cleared.view.under).to.equal(undefined);
+  });
+
+  it('should not send a search shorter than three characters for an organization filtered by', async () => {
+    // "j" in Every field, Engineering kept: no one-letter search.
+    const calls: [string, boolean | undefined][] = [];
+    const listed = (listable: boolean, view: ListView) =>
+      drawn({
+        listable,
+        view,
+        load: (search, _attribute, cut) => {
+          calls.push([search, cut]);
+          return Promise.resolve({ entries: accounts, truncated: false });
+        },
+      });
+    const guarded = await listed(false, {
+      search: 'j',
+      under: 'Engineering',
+    });
+    // A large branch asks for a search, as without the filter.
+    expect(calls).to.deep.equal([]);
+    expect(guarded.container.querySelector('[data-list-all]')).to.not.equal(
+      null
+    );
+    // A branch listed whole is read whole, the letter not sent as a search.
+    const whole = await listed(true, { search: 'j', under: 'Engineering' });
+    expect(calls).to.deep.equal([['j', false]]);
+    expect(rows(whole.container)).to.deep.equal(['carol', 'dave', 'frank']);
+    // The path of a card's organization is searched whatever its length.
+    calls.length = 0;
+    await listed(false, {
+      search: 'IT',
+      searchAttribute: 'twakeDepartmentPath',
+      under: 'IT',
+    });
+    expect(calls).to.deep.equal([['IT', true]]);
+  });
+
   it('should read the branch as List without searching does when a filter is chosen with nothing typed', async () => {
     const { container, asked, view } = await drawn({ listable: false });
     // A large branch asks for a search first, the filters already offered.
@@ -585,12 +647,15 @@ describe('EntityList sorted and filtered (#409)', () => {
 
   it('should say the sort and the filters apply to the entries read when the server left some out', async () => {
     const { container } = await drawn({}, true);
-    choose(container, 'twakeAccountStatus', DISABLED);
-    const notice = container.querySelector('.dc-list-notice')?.textContent;
-    expect(notice).to.include(
-      'Only 5 entries are shown; there are more. Search to find the others.'
+    const notice = (): string | null | undefined =>
+      container.querySelector('.dc-list-notice')?.textContent;
+    // Nothing filtered out: what is shown is what was read.
+    expect(notice()).to.equal(
+      'Only 5 entries are shown; there are more. Search to find the others. Sorting and filters apply to the first 5 entries read.'
     );
-    expect(notice).to.include(
+    // Filtered, two of the five are shown: only what the filters apply to.
+    choose(container, 'twakeAccountStatus', DISABLED);
+    expect(notice()).to.equal(
       'Sorting and filters apply to the first 5 entries read.'
     );
     sortBy(container, 'cn');

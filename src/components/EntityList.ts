@@ -463,8 +463,22 @@ export class EntityList {
   private reads(): boolean {
     return (
       this.listable() ||
-      this.under !== undefined ||
+      this.searchesCut() ||
       this.query.length >= SEARCH_MINIMUM
+    );
+  }
+
+  /**
+   * Whether the search is the path of the department the list is cut to,
+   * as an organization's card opens it: searched whatever its length ("IT").
+   * Any other search shorter than `SEARCH_MINIMUM` is not sent, the
+   * organization filtered by or not.
+   */
+  private searchesCut(): boolean {
+    return (
+      this.under !== undefined &&
+      this.searchAttribute === this.options.entity.organizationPath &&
+      this.query.length > 0
     );
   }
 
@@ -530,7 +544,7 @@ export class EntityList {
         await this.options.load(
           this.query,
           this.searchScope,
-          this.under !== undefined
+          this.searchesCut()
         )
       );
       if (generation !== this.generation) return;
@@ -614,11 +628,13 @@ export class EntityList {
   private truncatedText(): string {
     const { translator } = this.options;
     const count = this.received.length;
-    return `${
-      this.under !== undefined
-        ? translator.t('list.cutTruncated', { path: this.under })
-        : translator.t('list.truncated', { count })
-    } ${translator.t('list.truncatedApplies', { count })}`;
+    const applies = translator.t('list.truncatedApplies', { count });
+    if (this.under !== undefined)
+      return `${translator.t('list.cutTruncated', { path: this.under })} ${applies}`;
+    // Filtered, fewer than the entries read are shown: that is said alone.
+    return this.entries.length < count
+      ? applies
+      : `${translator.t('list.truncated', { count })} ${applies}`;
   }
 
   /** What an empty list says, as shown and to a screen reader. */
@@ -1521,18 +1537,11 @@ export class EntityList {
     const organization = root.querySelector<HTMLInputElement>(
       '[data-filter-organization]'
     );
-    organization?.addEventListener('change', () => {
-      const was = this.under;
-      this.under = organization.value.trim() || undefined;
-      // The path searched for the department left goes with it, and the
-      // branch is read again (an organization's card opens its list so).
-      const searched =
-        was !== undefined &&
-        this.searchAttribute === this.options.entity.organizationPath &&
-        this.query === was;
-      if (searched) this.search = '';
-      this.refilter(searched);
-    });
+    organization?.addEventListener('change', () =>
+      this.refilter(
+        this.leaveOrganization(organization.value.trim() || undefined)
+      )
+    );
     root
       .querySelector<HTMLInputElement>('[data-filter-subtree]')
       ?.addEventListener('change', event => {
@@ -1543,10 +1552,28 @@ export class EntityList {
       .querySelector('[data-clear-filters]')
       ?.addEventListener('click', () => {
         this.filters = {};
-        this.under = undefined;
         this.subOrganizations = true;
-        this.refilter();
+        this.refilter(this.leaveOrganization(undefined));
       });
+  }
+
+  /**
+   * Filter by another organization, or none. The path searched for the one
+   * left goes with it, as an organization's card opens its list on it: the
+   * branch is then read again, the same whether the field is emptied or
+   * Clear filters pressed.
+   *
+   * @param under the organization's path, if any
+   * @returns whether the branch is to be read again
+   */
+  private leaveOrganization(under: string | undefined): boolean {
+    const searched =
+      this.under !== undefined &&
+      this.searchAttribute === this.options.entity.organizationPath &&
+      this.query === this.under;
+    this.under = under;
+    if (searched) this.search = '';
+    return searched;
   }
 
   /**
