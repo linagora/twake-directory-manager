@@ -1,6 +1,7 @@
 export { ConsolePage } from './ConsolePage';
 export {
   AddToGroupsDialog,
+  BulkPasswordsDialog,
   ClaimDialog,
   ConfirmDialog,
   MoveDialog,

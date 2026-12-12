@@ -744,6 +744,37 @@ export class Rights {
   }
 
   /**
+   * Whether a list of this entity offers Reset passwords… on its selection
+   * (#412): its entries have a password, and the caller administers a branch
+   * or is its helpdesk, the callers the Overview's password lists are for
+   * ({@link watchesPasswords}). A reader gets none. The selection is then
+   * narrowed to the accounts the caller may give a password to
+   * ({@link setsPassword}), the others left out and counted, as the other
+   * bulk actions do, rather than the action hidden for a selection holding
+   * one.
+   *
+   * @param entity the entity listed
+   */
+  resetsPasswords(entity: EntityDescriptor): boolean {
+    return !!entity.password && this.watchesPasswords();
+  }
+
+  /**
+   * Whether the caller may give this account a password, as its card offers
+   * Reset password: they write it, or are its helpdesk (#424).
+   *
+   * @param entity entity the entry belongs to
+   * @param entry the account, as listed
+   */
+  setsPassword(entity: EntityDescriptor, entry: Entry): boolean {
+    return (
+      !!entity.password &&
+      !!entry.dn &&
+      (this.writes(entity, entry) || this.helps(entity, entry))
+    );
+  }
+
+  /**
    * Whether the caller may add or remove a group's members.
    *
    * A group the caller writes is managed as before. A group the scope lists

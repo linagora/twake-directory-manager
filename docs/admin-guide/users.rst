@@ -297,6 +297,55 @@ without having clicked :guilabel:`Copy` first asks
 :guilabel:`Close` or :guilabel:`Back`. A typed password ends with the message
 :guilabel:`Password changed` instead.
 
+.. _reset-passwords:
+
+Resetting the passwords of several accounts
+-------------------------------------------
+
+After an import of accounts created without a password, at the start of a
+school year, or when a batch of accounts must get new passwords after an
+incident, the passwords are reset together:
+
+#. In the users list, select the accounts (see :doc:`lists`). After a CSV
+   import, the list shows :guilabel:`Just imported (N)`: select them there.
+#. Click :guilabel:`Reset passwords…` in the action bar. The panel,
+   :guilabel:`Reset the passwords of N accounts`, says that a new password is
+   generated for each account and shown once.
+#. Leave :guilabel:`Require a change at next sign-in` checked (recommended)
+   unless there is a reason not to.
+#. Click :guilabel:`Reset N passwords`.
+
+The accounts are reset one after the other, the panel counting them; the
+server generates each password. The panel, now :guilabel:`New passwords`,
+lists each account’s identifier, full name, email and new password, with:
+
+- :guilabel:`Download as CSV`, which downloads ``passwords.csv``: one row per
+  account, the columns ``uid``, ``displayName``, ``mail`` and ``password`` (the
+  attribute names, as :guilabel:`Export selection` heads its columns), UTF-8
+  with a byte-order mark. The password is written exactly as generated: a
+  password starting with ``=``, ``+``, ``-`` or ``@`` is not prefixed with an
+  apostrophe, as other cells are, since that would change it; a spreadsheet
+  that reads such a cell as a formula shows an error in its place, while the
+  file itself holds the right password;
+- :guilabel:`Copy`, which copies the table, one line per account, the cells
+  separated by tabs (where the browser refuses the clipboard, the table is
+  selected, to copy by hand);
+- the reminder :guilabel:`These passwords are shown once: keep them safe and
+  delete the file once handed out.`
+
+The passwords are shown **only once**. Closing the panel before they were
+downloaded or copied asks :guilabel:`Close? The passwords will not be shown
+again.`, answered with :guilabel:`Close` or :guilabel:`Back`. The accounts the
+server refused are listed under the passwords, by identifier, with the reason;
+the others are reset.
+
+Selected accounts whose password you may not set are left out, and the panel
+says how many: a local administrator resets the accounts of the organizations
+they administer, and the helpdesk of an organization those of the
+organization it helps, for whom :guilabel:`Reset passwords…` is the one
+action of the action bar. A reader is not offered it. Neither the console nor
+the server sends the passwords by mail: hand them over through a safe channel.
+
 .. _password-rules:
 
 What a password must hold

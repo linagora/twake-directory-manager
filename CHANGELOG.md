@@ -10,6 +10,20 @@ Built on ldap-rest 2.10.0.
 
 ### Features
 
+- _Reset passwords…_: the users list resets the passwords of a selection,
+  one generated password an account through the route of _Reset password_,
+  a change at next sign-in required unless unticked, the panel counting
+  them. The passwords are shown once, in one panel (_Identifier_, _Full
+  name_, _Email_, _Password_), with _Download as CSV_ (`passwords.csv`: the
+  attribute names as headings, the password written as generated) and
+  _Copy_; closing them neither downloaded nor copied asks _Close? The
+  passwords will not be shown again._ The accounts refused are listed by
+  identifier with why. Offered to administrators and to the helpdesk, whose
+  one action on a selection it is; the accounts the caller may not give a
+  password to are left out and counted. The import's line on the accounts
+  created without a password now points to it, under _Just imported_. No
+  mail is sent ([admin guide](docs/admin-guide/users.rst), #412)
+
 - _Group members as a table_: the card of a group lists each member with
   its full name (a nested group says _Group_), identifier, address and
   state, the × kept on each row, and pages like the lists over 25.

@@ -432,6 +432,38 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(new Rights(admin, null, false).watchesPasswords()).to.equal(true);
   });
 
+  it('should offer Reset passwords… to administrators and the helpdesk, and narrow it to the accounts they may give a password to (#412)', () => {
+    const erin = person('erin', HUMAN_RESOURCES);
+    const alice = person('alice', FRANCE);
+    const dave = person('dave', ENGINEERING);
+    // The global administrator: every account
+    const admin = of('admin', true);
+    expect(admin.resetsPasswords(users)).to.equal(true);
+    for (const account of [erin, alice, dave])
+      expect(admin.setsPassword(users, account)).to.equal(true);
+    // A local administrator: their branch's accounts, the others left out
+    const sophie = of('sophie.martin');
+    expect(sophie.resetsPasswords(users)).to.equal(true);
+    expect(sophie.setsPassword(users, alice)).to.equal(true);
+    expect(sophie.setsPassword(users, dave)).to.equal(false);
+    expect(sophie.setsPassword(users, erin)).to.equal(false);
+    // The helpdesk: the accounts of the branch they help, not their own
+    const henry = of('henry');
+    expect(henry.resetsPasswords(users)).to.equal(true);
+    expect(henry.setsPassword(users, erin)).to.equal(true);
+    expect(henry.setsPassword(users, alice)).to.equal(false);
+    expect(
+      henry.setsPassword(users, person('henry', HUMAN_RESOURCES))
+    ).to.equal(false);
+    // A reader: nothing
+    const iris = of('iris');
+    expect(iris.resetsPasswords(users)).to.equal(false);
+    expect(iris.setsPassword(users, erin)).to.equal(false);
+    // No password on the entity, or no DN to judge the account by
+    expect(admin.resetsPasswords(groups)).to.equal(false);
+    expect(admin.setsPassword(users, { uid: 'erin' })).to.equal(false);
+  });
+
   it('should leave the policies to whoever reads them (#426)', () => {
     // The select of an account's form and the bulk action ask this, with
     // the right to change the account: neither for a local administrator.

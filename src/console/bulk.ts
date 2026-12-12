@@ -1,7 +1,8 @@
 /**
  * What the list's bulk actions share, Add to a group… in
- * `actions/groups.ts`, Change state… in `actions/state.ts` and Move to… in
- * `actions/move.ts`: the entries of the selection the caller may act on,
+ * `actions/groups.ts`, Change state… in `actions/state.ts`, Move to… in
+ * `actions/move.ts` and Reset passwords… in `actions/bulkPasswords.ts`: the
+ * entries of the selection the caller may act on,
  * the panel an action holds while its work runs (#220), and the progress
  * and refusals it shows there.
  *
@@ -96,6 +97,33 @@ export function bulkMovable(
     selected,
     entry => rights.moves(entity, entry),
     'bulk.leftOutMove'
+  );
+}
+
+/**
+ * The accounts selected the caller may give a password to (#412), and how
+ * many others were left out, those whose card offers no Reset password:
+ * those of a branch the caller only reads, those waiting in transit unless
+ * the caller writes a branch above it, and, for a helpdesk, those of a
+ * branch they do not help, their own account among them (see
+ * `Rights.setsPassword`).
+ *
+ * @param rights what the caller may do
+ * @param translator the words of the sentence saying who was left out
+ * @param entity the entity listed
+ * @param selected the selection, its entries with their identifiers
+ */
+export function bulkPasswordSettable(
+  rights: Rights,
+  translator: Translator,
+  entity: EntityDescriptor,
+  selected: [string, Entry][]
+): { kept: [string, Entry][]; leftOut: string | undefined } {
+  return bulkKept(
+    translator,
+    selected,
+    entry => rights.setsPassword(entity, entry),
+    'bulk.leftOutPasswords'
   );
 }
 

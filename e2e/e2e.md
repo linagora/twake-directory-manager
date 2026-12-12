@@ -76,7 +76,11 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] LIST-17 (P1) Admin ticks two accounts of a tenant, **Move to…** Human Resources: the toast says 2 entries moved, both rows read Department path "Human Resources", LDAP holds the link and the path — `move.spec.ts` (#417)
 - [x] LIST-18 (P1) sophie.martin's **Move to…** offers only Sales, Sales / France and Sales / Germany, the transit branch left out — `move.spec.ts` (alice and bob only ticked: nothing moves out of Sales, #417)
 - [x] LIST-19 (P2) A group ticked moves the same way, by its organization's local administrator into a sub-organization of theirs — `move.spec.ts` (#417)
-- [x] LIST-20 (P2) The helpdesk and a reader of Human Resources are offered no **Move to…** — `move.spec.ts` (#417; skipped before ldap-rest 2.10.0)
+- [x] LIST-20 (P2) The helpdesk and a reader of Human Resources are offered no **Move to…**: the helpdesk's bar holds **Reset passwords…** alone (#412), the reader's nothing — `move.spec.ts` (#417; skipped before ldap-rest 2.10.0)
+- [x] LIST-21 (P1) Admin ticks three accounts of Human Resources, **Reset passwords…**: the panel shows three passwords, each binds in the directory (the old one no longer), `pwdReset` is TRUE, **Download as CSV** downloads `passwords.csv` with the three rows, and one account signs in on Dex with its password — `bulk-passwords.spec.ts` (#412; the change at sign-in is read in LDAP, Dex does not ask for it, #429)
+- [x] LIST-22 (P2) Closing the passwords neither downloaded nor copied asks "Close? The passwords will not be shown again.", Back keeps them, Escape asks again, Close closes — `bulk-passwords.spec.ts` (#412)
+- [x] LIST-23 (P1) The tenant's local administrator ticks an account of their organization and one waiting in transit: **Reset passwords…** is offered, the transit one left out and counted; with two of their organization, both are reset — `bulk-passwords.spec.ts` (#412; the tenant stands for sophie.martin, whose Sales SCOPE cases read whole)
+- [x] LIST-24 (P2) The helpdesk of Human Resources resets two accounts of it, **Reset passwords…** the one action of the bar, no change required: `pwdReset` cleared — `bulk-passwords.spec.ts` (#412; skipped before ldap-rest 2.10.0)
 
 ## User accounts
 

@@ -2101,6 +2101,13 @@ select.dc-input {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* The passwords given to a selection (#412): read whole, in a font that
+   tells l from 1, as a single one is. */
+.dc-bulk-password {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+
 /* Asked in place of a changed form's actions, sticky as they are. */
 .dc-form-leave {
   position: sticky;

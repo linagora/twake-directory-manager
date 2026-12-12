@@ -129,6 +129,20 @@ describe('CSV import', () => {
       expect(table.rows).to.deep.equal([['Doe; Jane', "'=1+1"]]);
     });
 
+    it('should write a column asked verbatim as it is, quoted only (#412)', () => {
+      // A generated password, which an apostrophe would change.
+      expect(
+        writeCsv(
+          [
+            ['uid', 'password'],
+            ['=carol', '=Ab,3'],
+          ],
+          ',',
+          [1]
+        )
+      ).to.equal('﻿uid,password\r\n\'=carol,"=Ab,3"\r\n');
+    });
+
     it('should quote a cell holding the separator in use', () => {
       expect(csvCell('a;b', ';')).to.equal('"a;b"');
       expect(csvCell('a;b', ',')).to.equal('a;b');

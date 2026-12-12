@@ -88,8 +88,10 @@ server** with its message, and, if the import was stopped, those **not
 sent**. :guilabel:`Download the refused rows` downloads the refused rows, to
 correct and import again. Accounts created without a password, a file with no
 Password column or a cell left empty, are counted under the result: each needs
-one given from its card (:guilabel:`Reset password`) before its owner can sign
-in.
+one before its owner can sign in. Select them in the list, which shows
+:guilabel:`Just imported (N)`, and choose :guilabel:`Reset passwords…` (see
+:ref:`reset-passwords`), or give one from a card (:guilabel:`Reset
+password`).
 
 .. note::
 

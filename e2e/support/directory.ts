@@ -4,6 +4,7 @@ import {
   Attribute,
   Change,
   Client,
+  InvalidCredentialsError,
   NoSuchObjectError,
   NotAllowedOnNonLeafError,
 } from 'ldapts';
@@ -329,6 +330,26 @@ export class Directory {
         }),
       })
     );
+  }
+
+  /**
+   * Whether the directory takes this password for the account: a bind as it, what the sign-in
+   * service does with the password typed (#412). A password whose change is required at the next
+   * sign-in still binds: the ppolicy overlay only says so in its answer.
+   */
+  async binds(dn: string, password: string): Promise<boolean> {
+    const client = new Client({
+      url: `ldap://${stack().ldap}:${stack().ldapPort}`,
+    });
+    try {
+      await client.bind(dn, password);
+      return true;
+    } catch (error: unknown) {
+      if (error instanceof InvalidCredentialsError) return false;
+      throw error;
+    } finally {
+      await client.unbind();
+    }
   }
 
   /** Values of the attributes of an entry, `null` when it does not exist */

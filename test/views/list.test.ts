@@ -441,7 +441,7 @@ describe('views/list', () => {
       bob: account('bob', 'Bob Durand'),
     };
 
-    it('should offer Add to a group…, Change state… and Move to… on accounts to whoever writes', async () => {
+    it('should offer Add to a group…, Change state…, Reset passwords… and Move to… on accounts to whoever writes', async () => {
       // Moved from the stub test of test/console/entries.test.ts.
       const writer = await selected(two);
       expect(selecting(writer.root)).to.equal(true);
@@ -450,6 +450,7 @@ describe('views/list', () => {
         'Change state…',
         // The policies read: this caller manages them (#426).
         'Apply a password policy…',
+        'Reset passwords…',
         'Move to…',
       ]);
       writer.unmount();
@@ -511,6 +512,7 @@ describe('views/list', () => {
       expect(offered(flat.root)).to.deep.equal([
         'Change state…',
         'Apply a password policy…',
+        'Reset passwords…',
         'Move to…',
       ]);
       flat.unmount();
@@ -528,6 +530,7 @@ describe('views/list', () => {
       expect(offered(plain.root)).to.deep.equal([
         'Add to a group…',
         'Apply a password policy…',
+        'Reset passwords…',
         'Move to…',
       ]);
     });
@@ -542,6 +545,7 @@ describe('views/list', () => {
       expect(offered(local.root)).to.deep.equal([
         'Add to a group…',
         'Change state…',
+        'Reset passwords…',
         'Move to…',
       ]);
       local.unmount();
@@ -559,8 +563,21 @@ describe('views/list', () => {
       expect(offered(older.root)).to.deep.equal([
         'Add to a group…',
         'Change state…',
+        'Reset passwords…',
         'Move to…',
       ]);
+    });
+
+    it('should offer the helpdesk Reset passwords… alone, and a reader nothing (#412)', async () => {
+      // Henry, the helpdesk of Human Resources, sets passwords there.
+      const helpdesk = await selected(two, { scope: 'henry' });
+      expect(selecting(helpdesk.root)).to.equal(true);
+      expect(offered(helpdesk.root)).to.deep.equal(['Reset passwords…']);
+      helpdesk.unmount();
+      // Iris, a reader of Human Resources, changes nothing there.
+      const reader = await selected(two, { scope: 'iris' });
+      expect(selecting(reader.root)).to.equal(true);
+      expect(offered(reader.root)).to.deep.equal([]);
     });
 
     it('should keep the rows ticked when the interface language changes', async () => {

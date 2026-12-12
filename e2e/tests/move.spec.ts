@@ -141,8 +141,10 @@ test.describe('LIST Move to… on a selection', () => {
       const list = app.list();
       await list.search(ERIN.uid, 'Identifier');
       await list.rowCheckbox(ERIN.uid).check();
+      // The helpdesk sets passwords, a selection's included (#412): nothing else.
       await expect(list.bulkBar.getByRole('button')).toHaveText([
         'Export selection',
+        ...(role === 'helpdesk' ? ['Reset passwords…'] : []),
       ]);
     });
 });

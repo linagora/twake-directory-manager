@@ -466,6 +466,24 @@ administrator writes it otherwise. Which comes first depends on the country:
 `{surname} {givenName}` puts the family name first, as in Mongolia, China or
 Japan.
 
+### Passwords of a selection
+
+_Reset passwords…_, in the action bar of the users list, gives each account
+selected a password the server generates, one request an account through the
+route _Reset password_ takes on a card, a change at next sign-in required by
+default. The passwords are shown once, in one panel, to download as
+`passwords.csv` (the attribute names as headings, `uid`, `displayName`,
+`mail` and `password` on the QA stack, a byte-order mark and CRLF) or copy;
+closing them neither downloaded nor copied asks first. The accounts the server
+refuses are listed with why. It is offered to administrators and to the
+helpdesk, whose one action on a selection it is, and the accounts the caller
+may not give a password to are left out and counted. The password column is
+written as generated, without the apostrophe the console puts before a cell
+opening on `=`, `+`, `-` or `@`, which would change the password: a
+spreadsheet may read such a cell as a formula. No mail is sent: the passwords
+are handed over by whoever reset them
+([admin guide](docs/admin-guide/users.rst), #412).
+
 ### Password rules
 
 A password the directory finds too weak is refused in its own words, in

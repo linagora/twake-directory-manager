@@ -189,24 +189,37 @@ export class ListsView {
   /**
    * What a list of accounts may give its selection at once: Add to a
    * group…, Change state…, for whoever manages the password policies Apply
-   * a password policy… (#426), and Move to…, one action where it took a
-   * visit to each card — forty after an import of forty. A list of groups
-   * gets Move to… (#417): a team moving under another department takes its
-   * groups along.
+   * a password policy… (#426), Reset passwords… (#412) and Move to…, one
+   * action where it took a visit to each card — forty after an import of
+   * forty. A list of groups gets Move to… (#417): a team moving under
+   * another department takes its groups along.
    *
    * @param entity the entity listed
-   * @returns the actions, none for another entity or a caller who writes
-   *   nothing
+   * @returns the actions: none for another entity or a reader, Reset
+   *   passwords… alone for a helpdesk
    */
   private bulkActions(entity: EntityDescriptor): {
     label: string;
     run(selected: [string, Entry][]): Promise<boolean>;
   }[] {
     const { ctx } = this;
+    const t = ctx.t;
     const people = attachedEntity(ctx.entities(), 'people')?.key === entity.key;
     const groups = attachedEntity(ctx.entities(), 'groups')?.key === entity.key;
-    if (!ctx.rights().canWrite() || (!people && !groups)) return [];
-    const t = ctx.t;
+    // A helpdesk sets passwords, and a batch of them is theirs to hand out
+    // as much as an administrator's (#412): they get that one action.
+    const passwords =
+      people && ctx.rights().resetsPasswords(entity)
+        ? [
+            {
+              label: t('bulk.resetPasswords'),
+              run: (selected: [string, Entry][]): Promise<boolean> =>
+                ctx.resetSelectionPasswords(entity, selected),
+            },
+          ]
+        : [];
+    if (!ctx.rights().canWrite()) return passwords;
+    if (!people && !groups) return [];
     const actions: {
       label: string;
       run(selected: [string, Entry][]): Promise<boolean>;
@@ -242,7 +255,7 @@ export class ListsView {
         label: t('bulk.applyPolicy'),
         run: selected => ctx.applySelectionPolicy(entity, selected),
       });
-    return [...actions, ...move];
+    return [...actions, ...passwords, ...move];
   }
 
   /**
