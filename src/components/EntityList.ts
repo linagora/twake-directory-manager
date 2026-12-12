@@ -13,7 +13,15 @@
  * @module twake-directory-manager/components/EntityList
  */
 
-import { csvCell, writeCsv } from '../csv';
+import { csvCell } from '../csv';
+import {
+  downloadCsv,
+  exportColumns,
+  exportFileName,
+  listCsv,
+  type ExportContext,
+  type ExportScope,
+} from '../listExport';
 import type { Translator } from '../i18n';
 import { hasRole, tooBroad } from '../api/ConsoleApiClient';
 import {
@@ -184,6 +192,8 @@ export interface ListOptions {
   ): Promise<Record<string, Entry> | EntryList>;
   /** What separates the organizations of a department path: ` / ` */
   pathSeparator?: string;
+  /** Top of the organization tree, whose own name an export's path leaves out */
+  organizationRoot?: string;
   /** Whether the branch is small enough to show without a search */
   listable: boolean;
   onOpen(id: string): void;
@@ -236,6 +246,7 @@ const KEPT_FOCUS = [
   '[data-page="1"]',
   '[data-page="-1"]',
   '[data-export]',
+  '[data-export-menu]',
   '[data-delete-selected]',
   '[data-list-all]',
   '[data-leave-imported]',
@@ -261,6 +272,8 @@ export class EntityList {
   private root: HTMLElement | null = null;
   private entries: [string, Entry][] = [];
   private selected = new Set<string>();
+  /** Whether the Export all menu is open: kept across a repaint */
+  private exportOpen = false;
   /** A bulk action open: another is not started over it */
   private bulkRunning = false;
   private search = '';
@@ -1090,9 +1103,49 @@ export class EntityList {
     return html`${segments[0]} / … / ${segments[segments.length - 1]}`;
   }
 
-  private footerMarkup(total: number, from: number, shown: number): SafeHtml {
-    if (total === 0) return html``;
+  /**
+   * Export all (N), next to the count: a menu of the two files it can write,
+   * and a word when the server left entries out. Not for the entries of an
+   * import, of which only the pages shown are read; disabled while the
+   * result is empty.
+   */
+  private exportMarkup(total: number): SafeHtml {
     const { translator } = this.options;
+    if (this.imported || !this.loaded) return html``;
+    const label = translator.t('list.exportAll', { count: total });
+    if (total === 0)
+      return html`<button type="button" class="dc-button" disabled>${label}</button>`;
+    const item = (scope: ExportScope, key: string): SafeHtml =>
+      html`<button type="button" role="menuitem" class="dc-menu-item" data-export-all="${scope}">${translator.t(
+        key
+      )}</button>`;
+    return html`<div class="dc-menu dc-menu-up">
+      <button type="button" class="dc-button" data-export-menu aria-haspopup="menu"
+        aria-expanded="${this.exportOpen ? 'true' : 'false'}" aria-controls="dc-export-all">${label}</button>
+      <div class="dc-menu-list" role="menu" id="dc-export-all" ${
+        this.exportOpen ? '' : 'hidden'
+      }>
+        ${item('shown', 'list.exportShown')}
+        ${item('all', 'list.exportFields')}
+        ${
+          this.truncated
+            ? html`<p class="dc-muted dc-menu-note">${
+                this.under !== undefined
+                  ? translator.t('list.cutTruncated', { path: this.under })
+                  : translator.t('list.exportTruncated', { count: total })
+              }</p>`
+            : ''
+        }
+      </div>
+    </div>`;
+  }
+
+  private footerMarkup(total: number, from: number, shown: number): SafeHtml {
+    const { translator } = this.options;
+    if (total === 0)
+      return this.loaded && !this.imported
+        ? html`<div class="dc-list-footer">${this.exportMarkup(0)}</div>`
+        : html``;
     const pages = Math.ceil(total / this.pageSize);
     return html`
       <div class="dc-list-footer">
@@ -1110,6 +1163,7 @@ export class EntityList {
           to: from + shown,
           total,
         })}</span>
+        ${this.exportMarkup(total)}
         <div class="dc-pager">
           <button type="button" class="dc-button" data-page="-1" ${
             this.page === 0 ? 'disabled' : ''
@@ -1223,6 +1277,28 @@ export class EntityList {
       background(() => this.reload(), 'reload', this.options.report);
     });
 
+    root.querySelector('[data-export-menu]')?.addEventListener('click', () => {
+      this.exportOpen = !this.exportOpen;
+      this.draw();
+    });
+    for (const item of Array.from(
+      root.querySelectorAll<HTMLElement>('[data-export-all]')
+    ))
+      item.addEventListener('click', () => {
+        this.exportOpen = false;
+        this.exportResult(item.dataset.exportAll as ExportScope);
+        this.draw();
+        root.querySelector<HTMLElement>('[data-export-menu]')?.focus();
+      });
+    root.querySelector('#dc-export-all')?.addEventListener('keydown', event => {
+      if ((event as KeyboardEvent).key !== 'Escape') return;
+      // The menu closes, not the panel behind it.
+      event.stopPropagation();
+      this.exportOpen = false;
+      this.draw();
+      root.querySelector<HTMLElement>('[data-export-menu]')?.focus();
+    });
+
     root.querySelector('[data-export]')?.addEventListener('click', () => {
       this.exportSelection();
     });
@@ -1283,26 +1359,48 @@ export class EntityList {
       });
   }
 
+  /** How the values of the entries are named in a file. */
+  private exportContext(): ExportContext {
+    return {
+      entity: this.options.entity,
+      language: this.options.translator.language,
+      pointerLabel: this.options.pointerLabel,
+      organizationRoot: this.options.organizationRoot,
+      pathSeparator: this.options.pathSeparator,
+    };
+  }
+
   /**
    * Hand the selection to the browser as a CSV file, written as the import's
    * template is: with a byte-order mark, without which a spreadsheet reads
-   * an accented name as mojibake.
+   * an accented name as mojibake. Its headings and values are those of
+   * Export all, the list's columns.
    */
   private exportSelection(): void {
-    const rows = this.entries
+    const entries = this.entries
       .filter(([id]) => this.selected.has(id))
-      .map(([, entry]) =>
-        this.columns.map(name => text(entryValue(entry, name)))
-      );
-    const blob = new Blob([writeCsv([this.columns, ...rows])], {
-      type: 'text/csv;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${this.options.entity.pluralName}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+      .map(([, entry]) => entry);
+    downloadCsv(
+      `${this.options.entity.pluralName}.csv`,
+      listCsv(this.exportContext(), this.columns, entries)
+    );
+  }
+
+  /**
+   * Hand the whole result — every page, after the search and the cut — to
+   * the browser. It is what the list read: no request is made for a row.
+   *
+   * @param scope the list's columns, or every readable attribute
+   */
+  private exportResult(scope: ExportScope): void {
+    downloadCsv(
+      exportFileName(this.options.entity.pluralName, new Date()),
+      listCsv(
+        this.exportContext(),
+        exportColumns(this.options.entity, this.columns, scope),
+        this.entries.map(([, entry]) => entry)
+      )
+    );
   }
 
   /** Reload after a change made elsewhere. */

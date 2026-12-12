@@ -430,7 +430,8 @@ the plain key.
   controls are the transit branch's.
 - Nothing lists the entries attached to no organization: they are found by a
   search, and ldap-rest has no filter for a missing link.
-- Bulk actions cover export and deletion; assignment is not there yet.
+- Bulk actions cover export and deletion; assignment is not there yet. _Export
+  all_ writes the result the list holds, at most 1000 entries.
 - The exported CSV neutralises a cell a spreadsheet would read as a formula by
   prefixing it with an apostrophe, so such a value comes back with one.
 - A sign-out control shows only when the server advertises one in

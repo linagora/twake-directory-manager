@@ -175,6 +175,7 @@ export class ListsView {
       load: listLoader(ctx.api, entity),
       bulkActions: this.bulkActions(entity),
       pathSeparator: ctx.api.organizationPathSeparator,
+      organizationRoot: ctx.api.organizationRoot,
       canDelete: ctx.rights().canDelete() && !readOnly,
       pointerLabel: named,
       read: (id: string): Promise<Entry> => ctx.api.get(entity, id),

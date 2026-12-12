@@ -1092,6 +1092,19 @@
   box-shadow: var(--dc-shadow-raised);
 }
 
+/* In the footer of a list, at the foot of the page: it opens upward. */
+.dc-menu-up .dc-menu-list {
+  top: auto;
+  bottom: calc(100% + 4px);
+  min-width: 220px;
+}
+
+.dc-menu-note {
+  margin: 4px 12px 8px;
+  max-width: 280px;
+  font-size: 13px;
+}
+
 .dc-menu-list[hidden] {
   display: none;
 }

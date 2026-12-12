@@ -32,6 +32,8 @@ export class ListPage {
   readonly bulkBar: Locator;
   readonly exportButton: Locator;
   readonly deleteSelectionButton: Locator;
+  /** "Export all (N)", next to the count, which opens the menu of the two files */
+  readonly exportAllButton: Locator;
   readonly perPage: Locator;
   /** "1–10 of 10" */
   readonly counter: Locator;
@@ -65,6 +67,9 @@ export class ListPage {
     this.bulkBar = this.main.locator('.dc-bulk');
     this.exportButton = this.bulkBar.getByRole('button').first();
     this.deleteSelectionButton = this.bulkBar.locator('[data-delete-selected]');
+    this.exportAllButton = this.main
+      .locator('.dc-list-footer')
+      .getByRole('button', { name: /^(Export all|Tout exporter) \(\d+\)$/ });
     this.perPage = this.main.locator('[data-page-size]');
     this.counter = this.main.locator('.dc-count');
     this.previousButton = this.main.locator('[data-page="-1"]');

@@ -77,6 +77,9 @@ The seed names henry the helpdesk of Human Resources and iris a reader there (#4
 - [x] LIST-18 (P1) sophie.martin's **Move to…** offers only Sales, Sales / France and Sales / Germany, the transit branch left out — `move.spec.ts` (alice and bob only ticked: nothing moves out of Sales, #417)
 - [x] LIST-19 (P2) A group ticked moves the same way, by its organization's local administrator into a sub-organization of theirs — `move.spec.ts` (#417)
 - [x] LIST-20 (P2) The helpdesk and a reader of Human Resources are offered no **Move to…** — `move.spec.ts` (#417; skipped before ldap-rest 2.10.0)
+- [x] EXPORT-01 (P1) Engineering, Department path: **Export all (N)**, _Columns shown_, writes every row whatever the page size under the list's headings (French ones in French), frank as Disabled, no DN — `export.spec.ts` (#415)
+- [x] EXPORT-02 (P1) 27 accounts on 25-row pages: Export all holds the 27, Export selection the same headings and values — `export.spec.ts` (#415)
+- [x] EXPORT-03 (P1) _All fields_ adds Phone, Title and Mailbox size, no technical name, and Import Users matches the file without manual mapping — `export.spec.ts` (#415)
 
 ## User accounts
 
