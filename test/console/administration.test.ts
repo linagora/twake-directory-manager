@@ -13,8 +13,10 @@ import type nock from 'nock';
 
 import {
   chainSteps,
+  delegatedCut,
   delegatedManagers,
 } from '../../src/console/administration';
+import { DELEGATIONS_LIMIT, type Delegations } from '../../src/api/delegations';
 import type { Entry } from '../../src/types';
 import { until } from '../support/act';
 import { mountConsole, type Mounted } from '../support/mount';
@@ -326,6 +328,32 @@ describe('console/administration', () => {
         [sales, [sophie]],
         [france, [carol]],
       ]);
+    });
+  });
+
+  describe('a delegated organization cut short', () => {
+    it('should be said for its organizations, not for the groups the answer lists', () => {
+      const group = (index: number): Delegations['groups'][number] => ({
+        dn: `cn=g${index},ou=groups,dc=example,dc=com`,
+        organizations: [sales],
+      });
+      const answer = (organizations: number, groups: number): Delegations => ({
+        organizations: Array.from({ length: organizations }, (_, index) => ({
+          dn: `ou=o${index},${sales}`,
+          admins: [],
+          helpdesk: [],
+          readers: [],
+        })),
+        groups: Array.from({ length: groups }, (_, index) => group(index)),
+        enclosing: false,
+        truncated: true,
+      });
+      // The groups reached the limit: no organization was left out.
+      expect(delegatedCut([answer(3, DELEGATIONS_LIMIT)])).to.equal(false);
+      expect(delegatedCut([answer(DELEGATIONS_LIMIT, 0)])).to.equal(true);
+      expect(delegatedCut([{ ...answer(3, 0), truncated: false }])).to.equal(
+        false
+      );
     });
   });
 

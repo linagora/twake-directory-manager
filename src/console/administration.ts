@@ -26,6 +26,7 @@
 import { roleAttribute } from '../api/ConsoleApiClient';
 import {
   DELEGATIONS_LIMIT,
+  organizationsCut,
   ROLES,
   roleOf,
   type DelegatedOrganization,
@@ -186,7 +187,7 @@ async function fill(
     ),
   ]);
   const named = (holder: string): Holder => holderOf(holders, holder);
-  const truncated = delegations.some(answer => answer.truncated);
+  const truncated = delegatedCut(delegations);
   render(
     body,
     html`<div class="dc-who" data-who>
@@ -254,6 +255,19 @@ function groupDelegations(entity: EntityDescriptor, entry: Entry): string[] {
   const attribute = roleAttribute(entity.schema, 'groupAdminOrganizations');
   const value = attribute ? entryValue(entry, attribute) : undefined;
   return (Array.isArray(value) ? value : value ? [value] : []).map(String);
+}
+
+/**
+ * Whether the organizations read under a delegated one may be cut short. An
+ * answer over a subtree also lists the groups delegating within or above it,
+ * and says it was cut when those reach the limit too: only the organizations
+ * count here.
+ *
+ * @param answers what the server answered for each delegated organization
+ * @returns true when one of them may have left organizations out
+ */
+export function delegatedCut(answers: Delegations[]): boolean {
+  return answers.some(answer => organizationsCut(answer, DELEGATIONS_LIMIT));
 }
 
 /**
