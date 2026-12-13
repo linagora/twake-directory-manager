@@ -156,7 +156,8 @@ test.describe('TRANSIT hand over and claim', () => {
       'Change state…',
       'More',
     ]);
-    await expect(card.moreActions()).toHaveText(['Delete']);
+    // A rename keeps it in transit: offered to whoever may delete it there.
+    await expect(card.moreActions()).toHaveText(['Rename…', 'Delete']);
     await expect(card.changeState).toBeVisible();
 
     await card.action('Claim…').click();

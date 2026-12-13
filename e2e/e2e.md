@@ -100,7 +100,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 
 ## User accounts
 
-- [x] USER-01 (P1) Account card: the full name as heading, the identifier and address under it, details grouped under headings, empty fields folded, the mailbox size rounded, Hand over and Delete in a More menu worked from the keyboard (#133), its Groups each with its type (#129) — `users.spec.ts`
+- [x] USER-01 (P1) Account card: the full name as heading, the identifier and address under it, details grouped under headings, empty fields folded, the mailbox size rounded, Rename…, Hand over and Delete in a More menu worked from the keyboard (#133, #410), its Groups each with its type (#129) — `users.spec.ts`
 - [x] USER-02 (P1) Create an account through the form — `users.spec.ts`
 - [x] USER-03 (P2) Form validation before sending — `users.spec.ts`
 - [x] USER-04 (P2) Server rules: unique address and allowed domain — `users.spec.ts` (each said under _Email_ in the console's words, the field invalid and focused, the toast pointing there; the taken address also in French)
@@ -158,7 +158,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 
 - [x] TRANSIT-01 (P1) Hand an account over to transit — `transit.spec.ts` (the confirmation names the person and the organization they leave, #131; the toast names it too, the banner link counts what waits, and the Transit card offers the local administrator neither Edit nor Delete, #127)
 - [x] TRANSIT-02 (P1) Claim an entry into one's own organization — `transit.spec.ts` (the button reads Claim into {organization}, the organization alone, and follows the select, #131)
-- [x] TRANSIT-03 (P3) Admin sees full actions on an entry in transit — `transit.spec.ts` (and keeps Edit and Delete on the Transit card, #127)
+- [x] TRANSIT-03 (P3) Admin sees full actions on an entry in transit, Rename… included (#410) — `transit.spec.ts` (and keeps Edit and Delete on the Transit card, #127)
 - [x] TRANSIT-04 (P2) Hand over and claim a group — `transit.spec.ts` (the toast names the organization it leaves, #127)
 - [x] TRANSIT-05 (P3) Account with no rights to claim into — `transit.spec.ts`
 - [x] TRANSIT-06 (P1) The Overview lists what waits in transit with Claim… on each row, first among its sections, and a claim from there takes the entry off the list without a reload — `transit.spec.ts` (the exact count and the absence of the section with Transit empty are unit-tested: other tests put entries in transit in parallel, #127)
