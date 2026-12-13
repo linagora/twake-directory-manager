@@ -338,3 +338,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
 - Why: `core/ldap/onChange` reads every entry before it is written, a cost a deployment without the History should not pay; off by default, as the trash and the scheduled actions are.
 - Scope: `Dockerfile`, `helm/twake-directory-manager`, `scripts/qa-environment`, README, admin guide.
+
+## 2026-12-13, [Tech] The unit suite lets go of what a test mounted, and has room above the default heap
+
+- Decision: two leaks of the test harness are fixed where they were. happy-dom's `MediaQueryList.addEventListener` drops its options, the signal with them, so the contrast listener of every mounted console (and the window `resize` listener happy-dom adds for it) stayed after `unmount()`, holding the console, its page and its server's answers: `test/support/dom.ts` honours the signal on happy-dom's prototype, as a browser does. `unmountAll()` (`test/support/mount.ts`) removed none of a mount's `nock` interceptors (`removeInterceptor` by host matches only a `GET /`), and `nock` kept each one, the recorded configuration in its body: it now removes each interceptor of the mount's scope. Over `views/entry`, the heap kept after a forced collection went from about 4 MB a test to a bound set by the toasts' 5-second timers. On top of it, `.mocharc.json` gives the mocha process `--max-old-space-size=4096` (`node-option`, which mocha passes to the process it spawns, under `c8 mocha` too).
+- Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
+- Why: the suite reached the 2 GB heap of the Node 24 job on CI (PR #446) and died near its end; the retained heap grew with every mounted console. The larger heap is a margin for a suite that keeps growing, not the fix.
+- Scope: `test/support/`, `.mocharc.json`; the console's code is unchanged.

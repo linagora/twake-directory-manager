@@ -3,5 +3,11 @@
   "extensions": ["ts"],
   "spec": "test/**/*.test.ts",
   "exit": true,
-  "timeout": 30000
+  "timeout": 30000,
+  // The whole suite runs in one process, a DOM and consoles mounted by the
+  // hundred: room above V8's default heap, which some runners set at 2 GB, so
+  // that a suite which grows does not die of it. Mocha passes it to the
+  // process it spawns, under `c8 mocha` too. A leak still shows: see
+  // test/support/dom.ts and mount.ts for what was retained before.
+  "node-option": ["max-old-space-size=4096"]
 }
