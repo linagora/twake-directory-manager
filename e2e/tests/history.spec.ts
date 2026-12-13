@@ -72,6 +72,8 @@ test.describe('HISTORY changes recorded by the server (#419)', () => {
     await editMobile(app, AFTER);
 
     const fold = await cardHistory(app, 'Changed');
+    // First in its card: no separator above its title (#455)
+    await expect(fold).toHaveCSS('border-top-style', 'none');
     const record = fold.locator('[data-history-record]').first();
     await expect(record.locator('.dc-history-changes li')).toContainText([
       `Mobile: ${BEFORE} → ${AFTER}`,

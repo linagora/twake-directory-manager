@@ -1140,6 +1140,8 @@ test.describe('USER user accounts', () => {
       await expect(card.technical.locator('summary')).toHaveText(
         'Technical details'
       );
+      // Separated from the card's attributes above it (#455)
+      await expect(card.technical).toHaveCSS('border-top-style', 'solid');
       await expect(card.dn).toBeHidden();
       await card.showTechnicalDetails();
       await expect(card.dn).toHaveText(dn);

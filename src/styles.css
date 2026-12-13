@@ -1294,6 +1294,15 @@ th[aria-sort='descending'] .dc-sort::after {
   margin: 20px 0 0;
 }
 
+/* A card that is only a disclosure (Services, History) starts with its
+   title, as the Groups card does: no rule nor band above it (#455). The
+   rule stays between the Details card's disclosures. */
+.dc-card > .dc-detail-fold:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
 /* A group's membership rule (#428): one condition a row, wrapping on a
    narrow screen; the field, "is", the value and its ×. */
 .dc-rule-conditions {
