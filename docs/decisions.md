@@ -240,3 +240,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-12 (browser only, over the rows read up to 1000, with a notice when truncated; no server filter for now); the agent (this PR) for the controls, to be confirmed by Xavier Guimard in review.
 - Why: "which accounts are disabled?", "which groups are shared mailboxes?" took scanning every page or exporting to a spreadsheet; the rows are in memory already, and a server-side filter or sort would need ldap-rest changes for a gain only beyond 1000 entries, where a search narrows the list anyway.
 - Scope: desktop and mobile, the lists of every entity (`src/components/EntityList.ts`, `listSort.ts`, `listFilters.ts`): a type filter where the schema has the role (`accountStatus`, `mailboxType`, `writePolicy`), the organization filter where entries carry a path; not the entries of an import.
+
+## 2026-12-13, [Tech] The console requires ldap-rest 2.12.0
+
+- Decision: the supported floor (`ldapRest.min`) moves from 2.11.0 to 2.12.0, the version the image builds on and CI tests (`ldapRest.tested`), as the work that follows calls what 2.12.0 serves without a fallback: who holds a role on the organizations (`authz/delegations`, linagora/ldap-rest#920), the History filters (#929), the in-place and group renames (#922, #923), the organization move whose entries follow (#924, #931). The groups list honours `limit` and sends `X-Result-Truncated` (#925): the header's search and the groups list, which asked for a bound already, are now bounded by the server, and the search keeps asking the groups for the attributes it shows only, so that a broad match brings no member lists.
+- Decided by: Xavier Guimard, 2026-12-13.
+- Why: one leg of e2e, and no second path for older servers that nothing would test.
+- Scope: `package.json` (`ldapRest.min`), the README's _ldap-rest version_ and _Search_, the CHANGELOG; supersedes the floor of 2026-12-12.
+
+## 2026-12-13, [Product] The CSV import creates accounts only, and refuses what it cannot simply create (#411)
+
+- Decision: the import stays a helper to create accounts. A row it cannot create as it stands (an identifier or an address already taken, a value the server refuses) is refused with its reason and the others go on, as today; there is no update mode, no matching of existing accounts, no _Groups_ column. Changing accounts in bulk, or keeping them in step with another source, goes through ldap-rest's SCIM.
+- Decided by: Xavier Guimard, 2026-12-13 ("I prefer a refusal when it gets difficult to solving every problem of an import by making things complicated").
+- Why: the import's code stays simple to keep working; an update mode would need matching, diffs, three modes and membership reconciliation, which SCIM already serves to the tools made for it.
+- Scope: the import (`src/importer.ts`, `src/components/EntityImport.ts`); closes #411 as not planned.

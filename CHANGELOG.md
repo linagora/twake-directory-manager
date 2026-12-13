@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Requires ldap-rest 2.11.0 (was 2.1.0): upgrade the server first.
+Requires ldap-rest 2.12.0 (was 2.1.0): upgrade the server first.
 Built on ldap-rest 2.12.0.
 
 ### Features

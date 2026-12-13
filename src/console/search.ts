@@ -56,9 +56,8 @@ export function searchSections(ctx: ConsoleContext): SearchSection[] {
  * A kind searched as its list searches it, in every field but the
  * department path, asked one more match than shown: a sixth says there are
  * others, for "See all", which opens the list on the same search. The
- * server bounds the accounts; it reads the groups whole (ldap-rest 2.11.0
- * ignores `limit` there), so they are asked for what the drop-down shows
- * only, and a broad match brings no member lists.
+ * groups are asked for what the drop-down shows only, so that a broad match
+ * brings no member lists.
  */
 function listed(
   ctx: ConsoleContext,

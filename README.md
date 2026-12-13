@@ -172,9 +172,8 @@ and groups are the first the directory finds, with _See all in Users_ (or
 _Groups_) opening the list on the same search when there are more;
 organizations are the first five by path, and the section says when more
 match. One request per kind, in parallel, limited by the server to what the
-caller reads. The accounts are asked for six; ldap-rest 2.11.0 reads the
-groups whole, whatever the limit, so they are asked for the shown attributes
-only (name, address, path), no member lists. Team mailboxes kept as groups
+caller reads. Accounts and groups are asked for six, and groups for the
+shown attributes only (name, address, path), no member lists. Team mailboxes kept as groups
 are found under _Groups_; reference data stays in its lists.
 
 ### Exporting a list
@@ -596,9 +595,9 @@ by another application of the Workplace, need their origin in its `img-src`.
 
 ### ldap-rest version
 
-The console requires ldap-rest 2.11.0: that is the floor (`ldapRest.min` in
-`package.json`), and CI tests it as well as 2.12.0, the version the
-`Dockerfile` builds on (`ldapRest.tested`). A fallback for an older server
+The console requires ldap-rest 2.12.0: the floor (`ldapRest.min` in
+`package.json`) and the version the `Dockerfile` builds on and CI tests
+against (`ldapRest.tested`) are both 2.12.0. A fallback for an older server
 is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and `npm run lint`
 refuses it once the floor passes it, until it is removed. The base image is a
 build argument:
@@ -609,9 +608,10 @@ docker build --build-arg LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:<version> \
 ```
 
 An older ldap-rest is neither tested nor supported: the console uses what
-2.11.0 serves without a fallback (the state given at creation, the lists read
-by `ids=`, the addressees of a hand-over, the password lists, the role a
-branch inherits), and misbehaves on a server without it.
+2.11.0 and 2.12.0 serve without a fallback (the state given at creation, the
+lists read by `ids=`, the addressees of a hand-over, the password lists, the
+role a branch inherits, the groups list bounded by `limit`), and misbehaves on
+a server without it.
 
 ### Kubernetes
 
