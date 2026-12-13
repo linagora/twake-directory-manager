@@ -7,7 +7,7 @@ Built on ldap-rest 2.13.0.
 
 ### Features
 
-- _Membership_ of a group: chosen by hand or _From a rule_ the server keeps (organization, position, title, state, mail domain), checked before saving and said on the card; needs ldap-rest's `core/ldap/ruleGroups` and its schema amendment (#428)
+- _Membership_ of a group: chosen by hand or _From a rule_ the server keeps (organization, position, title, state, mail domain), checked before saving (a refused condition highlighted) and said on the card; needs ldap-rest's `core/ldap/ruleGroups` and its schema amendment (#428)
 
 - _Rename…_ on an account's or a group's card and _Move…_ on an organization's,
   memberships and Department paths following; the image loads `core/ldap/departmentSync` (#410)

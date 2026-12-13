@@ -399,6 +399,8 @@ describe('actions/groups', () => {
         answers: server => {
           server.delete(removal).reply(409, {
             error: `The members of ${String(salesTeam.dn)} are computed by the server from its rule`,
+            code: 'ruleGroupMembers',
+            attribute: 'member',
           });
         },
       });
@@ -422,6 +424,8 @@ describe('actions/groups', () => {
           server.get(searchOf('groups')).reply(200, { 'sales-fr': fr });
           server.post('/api/v1/ldap/groups/sales-fr/members').reply(409, {
             error: `The members of ${String(fr.dn)} are computed by the server from its rule`,
+            code: 'ruleGroupMembers',
+            attribute: 'member',
           });
         },
       });
@@ -442,6 +446,8 @@ describe('actions/groups', () => {
         answers: server => {
           server.delete(removal).reply(409, {
             error: `The members of ${String(salesTeam.dn)} are computed by the server from its rule`,
+            code: 'ruleGroupMembers',
+            attribute: 'member',
           });
         },
       });
@@ -769,8 +775,11 @@ describe('actions/groups', () => {
       const { body } = await selection(
         { 'sales-team': held('sales-team', ['']) },
         server => {
+          // The code tells it, whatever the sentence says.
           server.post('/api/v1/ldap/groups/sales-team/members').reply(409, {
-            error: `The members of cn=sales-team,${groupsBase} are computed by the server from its rule`,
+            error: `Hand edits of cn=sales-team,${groupsBase} are refused`,
+            code: 'ruleGroupMembers',
+            attribute: 'member',
           });
         },
         { ruleGroups }

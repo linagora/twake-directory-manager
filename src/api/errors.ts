@@ -31,7 +31,7 @@ export function statusError(
     refusal?: Refusal;
   };
   error.status = status;
-  const { code, attribute, value, domains } = (body ?? {}) as Record<
+  const { code, attribute, value, domains, condition } = (body ?? {}) as Record<
     string,
     unknown
   >;
@@ -41,6 +41,9 @@ export function statusError(
       ...(typeof attribute === 'string' ? { attribute } : {}),
       ...(typeof value === 'string' ? { value } : {}),
       ...(Array.isArray(domains) ? { domains: domains.map(String) } : {}),
+      ...(Number.isInteger(condition) && (condition as number) > 0
+        ? { condition: condition as number }
+        : {}),
     };
   return error;
 }

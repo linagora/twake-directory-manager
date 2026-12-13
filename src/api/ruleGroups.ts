@@ -10,7 +10,7 @@
  */
 
 import { entryValue } from '../format';
-import type { Entry } from '../types';
+import type { Entry, Refusal } from '../types';
 
 /** The fields a condition reads, as the server names them. */
 export const RULE_FIELDS = [
@@ -86,48 +86,57 @@ export function serializeRule(rule: MembershipRule): string {
   });
 }
 
-/** What a failed request carries: its status and the server's words. */
-function failure(err: unknown): { status?: number; message: string } {
-  const { status, message } = (err ?? {}) as {
+/** What a failed request carries: its status, words and refusal. */
+function failure(err: unknown): {
+  status?: number;
+  message: string;
+  refusal?: Refusal;
+} {
+  const { status, message, refusal } = (err ?? {}) as {
     status?: number;
     message?: string;
+    refusal?: Refusal;
   };
-  return { status, message: String(message ?? '') };
+  return { status, message: String(message ?? ''), refusal };
 }
 
 /**
  * Whether a refusal is the server's of a hand edit of a rule group's
- * members: a `409` in ldap-rest's words for it ("The members of … are
- * computed by the server …", which also words a rule sent with members, a
- * write the console never makes). Another `409` of the members (the last
- * member of a group without a placeholder) is not one.
+ * members: a `409` coded `ruleGroupMembers` (ldap-rest 2.13.0). Another
+ * `409` of the members (the last member of a group without a placeholder)
+ * carries no code.
  *
  * @param err what the request threw
  */
 export function ruleConflict(err: unknown): boolean {
-  const { status, message } = failure(err);
-  return status === 409 && / are computed by the server\b/.test(message);
+  return failure(err).refusal?.code === 'ruleGroupMembers';
 }
 
 /**
- * Whether a refusal is the server's of the rule itself: a `400` in
- * ldap-rest's words for an invalid rule, or for one that would leave the
- * group empty; or one naming the rule's attribute, as the server's checks of
- * an attribute do (`Attribute "twakeMembershipRule" is read-only…`,
- * `twakeMembershipRule holds one rule`).
+ * The server's refusal of the rule itself, when it is one: `invalidRule`,
+ * with the condition at fault when it names one, or `ruleMatchesNone` (a rule
+ * selecting no account, for a group that cannot be empty). Or a `400`
+ * naming the rule's attribute, which carries no code: the server's check of
+ * an attribute a deployment declares read-only or computed
+ * (`Attribute "twakeMembershipRule" is read-only and cannot be set`).
  *
  * @param err what the request threw
  * @param attribute the group attribute holding the rule
+ * @returns the condition at fault, counted from 1, if any; none for another
+ *   refusal
  */
-export function ruleInvalid(err: unknown, attribute?: string): boolean {
-  const { status, message } = failure(err);
-  if (status !== 400) return false;
-  if (/^(Invalid membership rule|No account matches the rule)\b/.test(message))
-    return true;
-  if (!attribute) return false;
-  const name = attribute.toLowerCase();
-  const text = message.toLowerCase();
-  return text.startsWith(`${name} `) || text.includes(`"${name}"`);
+export function ruleFault(
+  err: unknown,
+  attribute?: string
+): { condition?: number } | undefined {
+  const { status, message, refusal } = failure(err);
+  if (refusal?.code === 'invalidRule')
+    return refusal.condition ? { condition: refusal.condition } : {};
+  if (refusal?.code === 'ruleMatchesNone') return {};
+  if (refusal || status !== 400 || !attribute) return undefined;
+  return message.toLowerCase().includes(`"${attribute.toLowerCase()}"`)
+    ? {}
+    : undefined;
 }
 
 /** A stored rule read back, or undefined when it is not one. */

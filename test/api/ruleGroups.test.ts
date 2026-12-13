@@ -7,7 +7,7 @@ import { expect } from 'chai';
 import {
   RuleRoutes,
   ruleConflict,
-  ruleInvalid,
+  ruleFault,
   serializeRule,
 } from '../../src/api/ruleGroups';
 
@@ -67,9 +67,22 @@ describe('api/ruleGroups', () => {
     expect(routes.holdsRule({ cn: 'staff' })).to.equal(false);
   });
 
-  it('should take a 409 for a rule group’s refusal only when it speaks of the rule', () => {
-    const error = (status: number, message: string): Error =>
-      Object.assign(new Error(message), { status });
+  it('should take a 409 for a rule group’s refusal only by its code', () => {
+    const error = (status: number, message: string, code?: string): Error =>
+      Object.assign(new Error(message), {
+        status,
+        ...(code ? { refusal: { code, attribute: 'member' } } : {}),
+      });
+    expect(
+      ruleConflict(
+        error(
+          409,
+          'The members of cn=x are computed by the server from its rule',
+          'ruleGroupMembers'
+        )
+      )
+    ).to.equal(true);
+    // The sentence alone is not read.
     expect(
       ruleConflict(
         error(
@@ -77,57 +90,80 @@ describe('api/ruleGroups', () => {
           'The members of cn=x are computed by the server from its rule'
         )
       )
-    ).to.equal(true);
+    ).to.equal(false);
     expect(
       ruleConflict(error(409, 'Cannot remove a, the last member of cn=x'))
     ).to.equal(false);
-    expect(ruleConflict(error(400, 'Invalid membership rule'))).to.equal(false);
     expect(
-      ruleConflict(error(409, 'The rule of cn=x was changed meanwhile'))
+      ruleConflict(error(400, 'Invalid membership rule', 'invalidRule'))
     ).to.equal(false);
     expect(ruleConflict(undefined)).to.equal(false);
   });
 
-  it('should take a 400 for a refusal of the rule only in the server’s words for it', () => {
-    const error = (status: number, message: string): Error =>
-      Object.assign(new Error(message), { status });
+  it('should take a refusal of the rule by its code, with the condition it names', () => {
+    const error = (
+      status: number,
+      message: string,
+      refusal?: Record<string, unknown>
+    ): Error => Object.assign(new Error(message), { status, refusal });
     expect(
-      ruleInvalid(
+      ruleFault(
+        error(400, 'Invalid membership rule: "nowhere" is not a domain name', {
+          code: 'invalidRule',
+          condition: 2,
+          field: 'mailDomain',
+          value: 'nowhere',
+        })
+      )
+    ).to.deep.equal({ condition: 2 });
+    expect(
+      ruleFault(
+        error(400, 'twakeMembershipRule holds one rule', {
+          code: 'invalidRule',
+          attribute: 'twakeMembershipRule',
+        })
+      )
+    ).to.deep.equal({});
+    expect(
+      ruleFault(
         error(
           400,
-          'Invalid membership rule: "conditions" must be a non-empty array'
+          'No account matches the rule, and a group cannot be empty without --group-dummy-user',
+          { code: 'ruleMatchesNone' }
         )
       )
-    ).to.equal(true);
+    ).to.deep.equal({});
+    // The sentence alone is not read.
     expect(
-      ruleInvalid(
-        error(
-          400,
-          'No account matches the rule, and a group cannot be empty without --group-dummy-user'
-        )
-      )
-    ).to.equal(true);
-    expect(ruleInvalid(error(400, 'Password rule not met'))).to.equal(false);
-    const computed = (name: string): Error =>
-      error(
-        400,
-        `Attribute "${name}" is computed by the server and cannot be set`
+      ruleFault(error(400, 'Invalid membership rule: x'), 'twakeMembershipRule')
+    ).to.equal(undefined);
+    expect(ruleFault(error(409, 'x', { code: 'ruleGroupMembers' }))).to.equal(
+      undefined
+    );
+    expect(ruleFault(undefined)).to.equal(undefined);
+  });
+
+  it('should take a 400 naming the rule’s attribute, which carries no code', () => {
+    const computed = (name: string, refusal?: Record<string, unknown>): Error =>
+      Object.assign(
+        new Error(
+          `Attribute "${name}" is computed by the server and cannot be set`
+        ),
+        { status: 400, refusal }
       );
     expect(
-      ruleInvalid(computed('twakeMembershipRule'), 'twakeMembershipRule')
-    ).to.equal(true);
+      ruleFault(computed('twakeMembershipRule'), 'twakeMembershipRule')
+    ).to.deep.equal({});
+    expect(ruleFault(computed('twakeMembershipRule'))).to.equal(undefined);
+    expect(ruleFault(computed('mail'), 'twakeMembershipRule')).to.equal(
+      undefined
+    );
+    // A coded refusal is what its code says.
     expect(
-      ruleInvalid(
-        error(400, 'twakeMembershipRule holds one rule'),
+      ruleFault(
+        computed('twakeMembershipRule', { code: 'unique' }),
         'twakeMembershipRule'
       )
-    ).to.equal(true);
-    expect(ruleInvalid(computed('twakeMembershipRule'))).to.equal(false);
-    expect(ruleInvalid(computed('mail'), 'twakeMembershipRule')).to.equal(
-      false
-    );
-    expect(ruleInvalid(error(409, 'Invalid membership rule: x'))).to.equal(
-      false
-    );
+    ).to.equal(undefined);
   });
 });

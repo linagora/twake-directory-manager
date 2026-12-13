@@ -8,7 +8,7 @@
 
 import { roleAttribute } from '../api/ConsoleApiClient';
 import {
-  ruleInvalid,
+  ruleFault,
   serializeRule,
   type RuleCondition,
   type RuleField,
@@ -233,8 +233,9 @@ export class RuleSection {
 
   /**
    * Say under the rule a refusal that is about it: the server's words for
-   * an invalid one (`400`), and, when the caller writes the group itself, a
-   * `403` as the rule being beyond what they may save.
+   * an invalid one (`400`), the condition it names marked, and, when the
+   * caller writes the group itself, a `403` as the rule being beyond what
+   * they may save.
    *
    * @param err what the save threw
    * @param after the group as it would have been saved
@@ -246,14 +247,15 @@ export class RuleSection {
       status?: number;
       message?: string;
     };
+    const fault = ruleFault(err, this.ctx.api.rules.attribute);
     let said: string | undefined;
-    if (ruleInvalid(err, this.ctx.api.rules.attribute)) said = String(message);
+    if (fault) said = String(message);
     // The server judges the group and the rule apart (ADR 0009), with the
     // same 403: when the caller writes the group, the rule is what it refused.
     else if (status === 403 && this.ctx.rights().writes(this.entity, after))
       said = this.ctx.t('rule.forbidden');
     if (!said) return false;
-    this.editor.refuse(said);
+    this.editor.refuse(said, fault?.condition);
     this.ctx.toast(this.ctx.t('refusal.seeField'), true);
     return true;
   }

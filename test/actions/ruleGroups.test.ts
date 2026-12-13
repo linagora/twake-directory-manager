@@ -20,7 +20,7 @@ const groupsBase = 'ou=groups,dc=example,dc=com';
 const users = 'ou=users,dc=example,dc=com';
 const attribute = 'twakeMembershipRule';
 
-/** What ldap-rest 2.12.0 advertises with the QA stack's options. */
+/** What ldap-rest 2.13.0 advertises with the QA stack's options. */
 const feature: RuleGroupsFeature = {
   enabled: true,
   attribute,
@@ -378,9 +378,16 @@ describe('groups whose members follow a rule (#428)', () => {
 
     it('should show the server’s refusal of a rule as it comes, on Check and on Save', async () => {
       const message = 'Invalid membership rule: "nowhere" is not a domain name';
+      const refusal = {
+        error: message,
+        code: 'invalidRule',
+        condition: 1,
+        field: 'mailDomain',
+        value: 'nowhere',
+      };
       const { root, server } = await newGroup();
-      server.post(feature.endpoints!.preview!).reply(400, { error: message });
-      server.post('/api/v1/ldap/groups').reply(400, { error: message });
+      server.post(feature.endpoints!.preview!).reply(400, refusal);
+      server.post('/api/v1/ldap/groups').reply(400, refusal);
       await fromRule(root);
       choose(
         rows(root)[0].querySelector<HTMLSelectElement>('[data-rule-field]'),
@@ -406,6 +413,69 @@ describe('groups whose members follow a rule (#428)', () => {
       await until(() => toast(root) === 'Not saved: see the highlighted field');
       expect(error()).to.equal(message);
       expect(panelOf(root).panel.hidden).to.equal(false);
+    });
+
+    it('should mark the condition the server refuses, on Check and on Save', async () => {
+      const message = `Invalid membership rule: ${engineering} does not exist`;
+      const refusal = {
+        error: message,
+        code: 'invalidRule',
+        condition: 2,
+        field: 'organization',
+        value: engineering,
+      };
+      const { root, server } = await newGroup();
+      server.post(feature.endpoints!.preview!).reply(400, refusal);
+      server.post('/api/v1/ldap/groups').reply(400, refusal);
+      await fromRule(root);
+      click(section(root), '[data-rule-add]');
+      await until(() => rows(root).length === 2);
+      const value = (index: number): HTMLSelectElement | null =>
+        rows(root)[index].querySelector<HTMLSelectElement>('[data-rule-value]');
+      await until(
+        () => !!value(1)?.querySelector(`option[value="${engineering}"]`)
+      );
+      choose(value(0), sales);
+      choose(value(1), engineering);
+      const marked = (): boolean[] =>
+        [0, 1].map(
+          index => value(index)?.getAttribute('aria-invalid') === 'true'
+        );
+      click(section(root), '[data-rule-check]');
+      await until(() => marked()[1]);
+      expect(marked()).to.deep.equal([false, true]);
+      expect(value(1)?.getAttribute('aria-describedby')).to.equal(
+        'dc-rule-error'
+      );
+      expect(document.activeElement).to.equal(value(1));
+      value(0)?.focus();
+      save(root);
+      await until(() => toast(root) === 'Not saved: see the highlighted field');
+      expect(
+        section(root).querySelector('[data-rule-error]')?.textContent
+      ).to.equal(message);
+      expect(marked()).to.deep.equal([false, true]);
+      expect(document.activeElement).to.equal(value(1));
+    });
+
+    it('should say under the rule one that selects no account', async () => {
+      const message =
+        'No account matches the rule, and a group cannot be empty without --group-dummy-user';
+      const { root, server } = await newGroup();
+      server
+        .post('/api/v1/ldap/groups')
+        .reply(400, { error: message, code: 'ruleMatchesNone' });
+      await fromRule(root);
+      choose(
+        rows(root)[0].querySelector<HTMLSelectElement>('[data-rule-value]'),
+        sales
+      );
+      save(root);
+      await until(() => toast(root) === 'Not saved: see the highlighted field');
+      expect(
+        section(root).querySelector('[data-rule-error]')?.textContent
+      ).to.equal(message);
+      expect(section(root).querySelector('[aria-invalid]')).to.equal(null);
     });
 
     it('should show under the rule a refusal of its attribute, as it comes', async () => {
