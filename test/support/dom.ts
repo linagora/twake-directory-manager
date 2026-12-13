@@ -43,6 +43,33 @@ GlobalRegistrator.register({
 
 Object.assign(globalThis, node);
 
+// happy-dom's `MediaQueryList` drops the options of `addEventListener`, the
+// signal with them: a console's listener of the system's contrast stayed on
+// the window when the console was unmounted, and with it the whole console,
+// its page and its server's answers — a few megabytes a mount, which
+// exhausted the heap over the suite. The signal is honoured here, as a
+// browser does.
+const mediaQueryList = Object.getPrototypeOf(
+  window.matchMedia('all')
+) as MediaQueryList;
+const addMediaListener = mediaQueryList.addEventListener;
+mediaQueryList.addEventListener = function (
+  this: MediaQueryList,
+  type: string,
+  listener: EventListenerOrEventListenerObject,
+  options?: boolean | AddEventListenerOptions
+): void {
+  const signal =
+    options && typeof options === 'object' ? options.signal : undefined;
+  if (signal?.aborted) return;
+  addMediaListener.call(this, type, listener, options);
+  signal?.addEventListener(
+    'abort',
+    () => this.removeEventListener(type, listener),
+    { once: true }
+  );
+} as typeof mediaQueryList.addEventListener;
+
 // No test reaches the network: a request nothing mocked is refused at once,
 // in nock's words, rather than sent to whatever listens on the port — or
 // to nothing, and failing late as a connection refused.
