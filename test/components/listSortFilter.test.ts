@@ -448,7 +448,10 @@ describe('EntityList sorted and filtered (#409)', () => {
       )
     ).to.deep.equal(['All', 'Active', 'Disabled']);
     // Named by its label alone, not by the label and the value shown.
-    expect(select?.getAttribute('aria-label')).to.equal('Status');
+    expect(select?.getAttribute('aria-label')).to.equal(
+      select?.closest('label')?.querySelector('span')?.textContent
+    );
+    expect(select?.getAttribute('aria-label')).to.not.equal('');
 
     choose(container, 'twakeAccountStatus', DISABLED);
     expect(rows(container)).to.deep.equal(['frank', 'sophie']);
