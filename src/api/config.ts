@@ -7,6 +7,7 @@
  */
 
 import type { ConsoleFeatures, EntitySchema, LocalizedText } from '../types';
+import type { AccountServicesFeature } from './accountServices';
 import type { AuditFeature } from './audit';
 import type { LifecycleFeature } from './lifecycle';
 import type { TrashFeature } from './trash';
@@ -65,5 +66,7 @@ export interface ConfigResponse {
     lifecycle?: LifecycleFeature;
     /** ldap-rest's `core/ldap/audit` (2.10.0) */
     audit?: AuditFeature;
+    /** ldap-rest's `core/twake/accountServices` (2.10.0) */
+    accountServices?: AccountServicesFeature;
   };
 }

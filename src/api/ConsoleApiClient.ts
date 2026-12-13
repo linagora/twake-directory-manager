@@ -54,6 +54,7 @@ import {
 } from './groupEntries';
 import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
+import { ServiceRoutes } from './accountServices';
 import { AuditRoutes } from './audit';
 import { LifecycleRoutes } from './lifecycle';
 import { RenameRoutes } from './renames';
@@ -385,6 +386,8 @@ export class ConsoleApiClient {
   readonly renames = new RenameRoutes((path, init) => this.call(path, init));
   /** The History of the changes made to the directory (#419) */
   readonly audit = new AuditRoutes((path, init) => this.call(path, init));
+  /** The state of an account's Twake services, set up again (#420) */
+  readonly services = new ServiceRoutes((path, init) => this.call(path, init));
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -546,6 +549,7 @@ export class ConsoleApiClient {
     this.trash.discover(config.features.trash);
     this.lifecycle.discover(config.features.lifecycle);
     this.audit.discover(config.features.audit);
+    this.services.discover(config.features.accountServices);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);
