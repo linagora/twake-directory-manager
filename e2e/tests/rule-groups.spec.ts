@@ -54,8 +54,11 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
       .getByLabel('Department, condition 1')
       .selectOption(tenant.org.dn);
     await expect(rule.getByLabel('Sub-organizations included')).toBeChecked();
+    await rule.getByRole('button', { name: 'Add a condition' }).click();
+    await rule.getByLabel('Field of condition 2').selectOption('state');
+    await rule.getByLabel('Status, condition 2').selectOption('enabled');
     await rule.getByRole('button', { name: 'Check' }).click();
-    // The tenant's administrator and the two accounts made for the test
+    // The tenant's administrator and the two accounts made for the test, active
     await expect(rule.locator('[data-rule-count]')).toHaveText(
       '3 accounts match'
     );
@@ -68,7 +71,7 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
     const card = app.entry();
     await card.expectName(cn);
     await expect(notice(app)).toHaveText(
-      `Members from a rule: Department is ${tenant.org.name}, sub-organizations included`
+      `Members from a rule: Department is ${tenant.org.name}, sub-organizations included; Status is Active`
     );
     const members = card.relatedLinks('Members');
     await expect(members.filter({ hasText: second.uid })).toHaveCount(1);
@@ -81,37 +84,39 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
     ).toHaveCount(0);
     await expect(app.main.locator('[data-add-members]')).toHaveCount(0);
 
-    // An account created afterwards in the organization joins the group...
-    const uid = `late.${uniquePart()}`;
-    directory.trackUser(uid);
-    const created = await callApi(page, 'POST', '/api/v1/ldap/users', {
-      uid,
-      employeeNumber: `L-${uid}`,
-      sn: 'Late',
-      givenName: 'Comer',
-      displayName: 'Comer Late',
-      mail: `${uid}@example.com`,
-      twakeDepartmentLink: tenant.org.dn,
+    // An account of the organization activated afterwards joins the group,
+    // and leaves it once disabled: the server follows the changes made
+    // through it (the account is written to the directory directly, which
+    // it does not follow, then its state changed through the API).
+    const late = await directory.createUser({
+      org: tenant.org,
+      prefix: 'late',
+      status: 'disabled',
     });
-    expect(created.status, 'POST /api/v1/ldap/users').toBeLessThan(300);
+    const setState = async (state: string): Promise<void> => {
+      const answer = await callApi(
+        page,
+        'POST',
+        `/api/v1/ldap/users/${late.uid}/status`,
+        { state }
+      );
+      expect(answer.status, `state ${state}`).toBeLessThan(300);
+    };
     // The server updates the members after it answered: the card is read
     // again until they follow.
-    await expect(async () => {
-      await app.reload();
-      await expect(members.filter({ hasText: uid })).toHaveCount(1, {
-        timeout: 2_000,
-      });
-    }).toPass({ timeout: 30_000 });
-
-    // ...and leaves it once deleted.
-    const deleted = await callApi(page, 'DELETE', `/api/v1/ldap/users/${uid}`);
-    expect(deleted.status, 'DELETE /api/v1/ldap/users').toBeLessThan(300);
-    await expect(async () => {
-      await app.reload();
-      await expect(members.filter({ hasText: uid })).toHaveCount(0, {
-        timeout: 2_000,
-      });
-    }).toPass({ timeout: 30_000 });
+    const followed = async (count: number): Promise<void> => {
+      await expect(async () => {
+        await app.reload();
+        await expect(members.filter({ hasText: late.uid })).toHaveCount(count, {
+          timeout: 2_000,
+        });
+      }).toPass({ timeout: 30_000 });
+    };
+    await expect(members.filter({ hasText: late.uid })).toHaveCount(0);
+    await setState('enabled');
+    await followed(1);
+    await setState('disabled');
+    await followed(0);
     await expect(members.filter({ hasText: second.uid })).toHaveCount(1);
   });
 
