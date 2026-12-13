@@ -564,7 +564,6 @@ export class Rights {
    */
   seesAdministrators(): boolean {
     if (this.scopeSilent || !scopeRestricts(this.scope)) return false;
-    if (this.scope.described === false) return false;
     return this.scope.branches.some(branch => !!branch.role);
   }
 

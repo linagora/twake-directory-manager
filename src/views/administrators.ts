@@ -11,6 +11,9 @@
  */
 
 import {
+  DELEGATIONS_LIMIT,
+  groupsCut,
+  organizationsCut,
   ROLES,
   type DelegatedOrganization,
   type Delegations,
@@ -29,9 +32,9 @@ import { writeCsv } from '../csv';
 import {
   comparableDn,
   dnPath,
+  parentDn,
   readFailure,
   rdnValue,
-  withinDn,
 } from '../format';
 import { downloadCsv, exportFileName } from '../listExport';
 import { html, render, type SafeHtml } from '../shared/html';
@@ -70,28 +73,36 @@ export function administratorRows(
   holders: Map<string, Holder>,
   path: (organization: DelegatedOrganization) => string
 ): AdministratorRow[] {
+  // Each organization's holders by their rank there, strongest first, every
+  // DN normalized once; a role held above is found walking up the parents.
+  const ranks = new Map<string, Map<string, number>>();
+  for (const organization of answer.organizations) {
+    const held = new Map<string, number>();
+    ROLES.forEach((role, rank) => {
+      for (const dn of organization[role]) {
+        const key = comparableDn(dn);
+        if (!held.has(key)) held.set(key, rank);
+      }
+    });
+    ranks.set(comparableDn(organization.dn), held);
+  }
+  const strongest = (organization: string, holder: string): number => {
+    let best: number = ROLES.length;
+    for (let at: string | undefined = organization; at; at = parentDn(at))
+      best = Math.min(best, ranks.get(at)?.get(holder) ?? ROLES.length);
+    return best;
+  };
   const rows: AdministratorRow[] = [];
   for (const organization of answer.organizations) {
-    // The organizations holding this one, itself included, as answered
-    const above = answer.organizations.filter(other =>
-      withinDn(organization.dn, other.dn)
-    );
+    const at = comparableDn(organization.dn);
     for (const named of ROLES)
-      for (const dn of organization[named]) {
-        const key = comparableDn(dn);
-        const role =
-          ROLES.find(strongest =>
-            above.some(other =>
-              other[strongest].some(held => comparableDn(held) === key)
-            )
-          ) ?? named;
+      for (const dn of organization[named])
         rows.push({
           holder: holderOf(holders, dn),
           organization: path(organization),
           named,
-          role,
+          role: ROLES[strongest(at, comparableDn(dn))] ?? named,
         });
-      }
   }
   return rows;
 }
@@ -247,8 +258,10 @@ export class AdministratorsView {
       </div>
       <div data-table></div>
       ${
-        answer.truncated
-          ? html`<p class="dc-muted">${t('administrators.truncated')}</p>`
+        organizationsCut(answer, DELEGATIONS_LIMIT)
+          ? html`<p class="dc-muted">${t('administrators.truncated', {
+              count: DELEGATIONS_LIMIT,
+            })}</p>`
           : ''
       }
       ${named.failed ? html`<p class="dc-muted">${t('who.unread')}</p>` : ''}`
@@ -422,7 +435,13 @@ export class AdministratorsView {
               .join(', ')}</td>
           </tr>`;
         }),
-      })}`
+      })}${
+        groupsCut(answer, DELEGATIONS_LIMIT)
+          ? html`<p class="dc-muted">${t('administrators.groupsTruncated', {
+              count: DELEGATIONS_LIMIT,
+            })}</p>`
+          : ''
+      }`
     );
   }
 }

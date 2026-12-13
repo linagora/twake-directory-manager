@@ -171,7 +171,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] ADMINS-02 (P1) As sophie.martin, then eric.dubois, Administrators lists the holders of their own branch only, neither the other's nor admin's — `administrators.spec.ts`
 - [x] ADMINS-03 (P2) A holder whose account is disabled stands out as "Account not active" — `administrators.spec.ts` (on an organization of the test's own)
 - [x] ADMINS-04 (P1) Who administers this, folded on alice's card: as admin, Sales (Sophie Martin) then the top (Ada Admin), and the caller's own rights; as sophie.martin, Sales only, what lies above said without names — `administrators.spec.ts` (#422)
-- [x] ADMINS-05 (P2) As eric.dubois, all-staff's card says who manages its members from Engineering (Eric Dubois), and that Sales is not his to read — `administrators.spec.ts`
+- [x] ADMINS-05 (P2) As eric.dubois, all-staff's card says who manages its members: Eric Dubois from Engineering, no administrator he can see from Sales (not his to read), never admin, named only above both — `administrators.spec.ts`
 
 ## Scheduled disables and deletions
 

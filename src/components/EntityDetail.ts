@@ -208,9 +208,10 @@ export interface DetailOptions {
   attached?: AttachedTables;
   /**
    * Fill _Who administers this_, folded beside _Technical details_ and read
-   * the first time it is opened (#422); none leaves the fold out
+   * the first time it is opened (#422), settled true once read; none leaves
+   * the fold out
    */
-  administration?: (body: HTMLElement) => Promise<void>;
+  administration?: (body: HTMLElement) => Promise<boolean>;
 }
 
 /** Read an entry value as a list of display strings. */
@@ -478,7 +479,7 @@ export class EntityDetail {
           </details>`;
   }
 
-  /** Fill _Who administers this_ the first time it is opened. */
+  /** Fill _Who administers this_ the first time it is opened and read. */
   private bindAdministration(container: HTMLElement): void {
     const fill = this.options.administration;
     const fold = container.querySelector<HTMLDetailsElement>(
@@ -486,11 +487,23 @@ export class EntityDetail {
     );
     const body = fold?.querySelector<HTMLElement>('[data-administration-body]');
     if (!fill || !fold || !body) return;
-    let read = false;
+    // Read once: a read that failed is tried again on the next opening.
+    let state: 'idle' | 'reading' | 'read' = 'idle';
     fold.addEventListener('toggle', () => {
-      if (!fold.open || read) return;
-      read = true;
-      background(() => fill(body), 'administration', this.options.report);
+      if (!fold.open || state !== 'idle') return;
+      state = 'reading';
+      background(
+        async () => {
+          let read = false;
+          try {
+            read = await fill(body);
+          } finally {
+            state = read ? 'read' : 'idle';
+          }
+        },
+        'administration',
+        this.options.report
+      );
     });
   }
 

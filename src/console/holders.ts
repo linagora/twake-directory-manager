@@ -32,7 +32,11 @@ export interface Holder {
   /** Its identifier, the value of its RDN */
   id: string;
   email: string;
-  /** Its state, by name; empty when not read */
+  /**
+   * Its state, by name; _Unknown_ when the account was not read (the caller
+   * may not read it, or the read failed), rather than nothing, which would
+   * pass for an account in order
+   */
   status: string;
   /** The account is disabled, closed or to be deleted: no role is exercised */
   inactive: boolean;
@@ -90,9 +94,15 @@ export async function readHolders(
       name:
         first(entry, owner && roleAttribute(owner.schema, 'displayName')) || id,
       email: first(entry, owner && roleAttribute(owner.schema, 'primaryEmail')),
-      status: state ? stateLabel(ctx.translator(), state) : value ? value : '',
+      status: !entry
+        ? ctx.t('administrators.stateUnknown')
+        : state
+          ? stateLabel(ctx.translator(), state)
+          : value,
       inactive: inactiveState(state),
-      href: ctx.relationHref(dn, true),
+      // Linked only when read: an account the caller may not read has no
+      // card they could open.
+      href: entry ? ctx.relationHref(dn, true) : undefined,
     });
   }
   return { holders, failed };

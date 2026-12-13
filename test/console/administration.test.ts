@@ -11,7 +11,10 @@ import { join } from 'node:path';
 import { expect } from 'chai';
 import type nock from 'nock';
 
-import { chainSteps } from '../../src/console/administration';
+import {
+  chainSteps,
+  delegatedManagers,
+} from '../../src/console/administration';
 import type { Entry } from '../../src/types';
 import { until } from '../support/act';
 import { mountConsole, type Mounted } from '../support/mount';
@@ -189,6 +192,14 @@ describe('console/administration', () => {
   });
 
   describe('on a group’s card', () => {
+    const carol = `uid=carol,${users}`;
+    const henry = `uid=henry,${users}`;
+    const member = `uid=bob,${users}`;
+    const subtree = (organizations: unknown[]) => ({
+      organizations,
+      groups: [],
+      truncated: false,
+    });
     const shown = (): Promise<Mounted> =>
       mountConsole({
         hash: 'groups/all-staff',
@@ -200,7 +211,7 @@ describe('console/administration', () => {
             twakeDepartmentLink: top,
             twakeDepartmentPath: 'organization',
             twakeGroupAdminOrgLink: [sales, engineering],
-            member: [],
+            member: [member],
           });
           server
             .get('/api/v1/authz/delegations')
@@ -220,40 +231,161 @@ describe('console/administration', () => {
               enclosing: false,
               truncated: false,
             });
+          // Sales and the organizations below it naming someone: Sophie on
+          // Sales, Carol on Sales / France, Henry a helpdesk, who writes
+          // nothing
           server
             .get('/api/v1/authz/delegations')
-            .query({ entry: sales })
-            .reply(200, {
-              organizations: [],
-              groups: [],
-              effective: { admins: [sophie, admin], helpdesk: [], readers: [] },
-              enclosing: false,
-              truncated: false,
-            });
-          // Not read by the caller
+            .query({ base: sales, limit: '1000' })
+            .reply(
+              200,
+              subtree([
+                {
+                  dn: sales,
+                  path: 'Sales',
+                  admins: [sophie],
+                  helpdesk: [henry],
+                  readers: [],
+                },
+                {
+                  dn: france,
+                  path: 'Sales / France',
+                  admins: [carol],
+                  helpdesk: [],
+                  readers: [],
+                },
+              ])
+            );
+          // A subtree the caller does not read answers empty lists
           server
             .get('/api/v1/authz/delegations')
-            .query({ entry: engineering })
-            .reply(404, { error: 'Not found' });
+            .query({ base: engineering, limit: '1000' })
+            .reply(200, subtree([]));
           answerAccounts(server);
         },
       });
 
     it('should say who manages the members from each organization it delegates to, never reading its members', async () => {
       const mounted = await shown();
+      const before = mounted.calls.length;
       const body = await open(mounted.root);
       expect(
         Array.from(body.querySelectorAll('[data-who-delegated]')).map(text)
       ).to.deep.equal([
-        'Sales: Sophie Martin Account not active, Ada Admin',
-        'Engineering: an organization you cannot read',
+        'Sales: Sophie Martin Account not active',
+        'Sales / France: carol',
+        'Engineering: no administrator you can see',
       ]);
+      // The administrator of the top, named above Sales, manages nothing
+      // through the delegation
+      expect(text(body.querySelector('.dc-who-delegated'))).to.not.include(
+        'Ada Admin'
+      );
       expect(
         Array.from(body.querySelectorAll('[data-who-organization]')).map(text)
       ).to.deep.equal(['organization Ada Admin — Administrator']);
       expect(body.querySelector('[data-who-enclosing]')).to.equal(null);
-      // One request for the chain, one for each delegated organization
-      expect(asked(mounted.calls)).to.have.length(3);
+      // One request for the chain, one for each delegated organization's
+      // subtree, the holders' names: the group's member is never asked for
+      const opened = mounted.calls.slice(before);
+      expect(asked(opened)).to.deep.equal([
+        `delegations(${JSON.stringify({ entry: allStaff })})`,
+        `delegations(${JSON.stringify({ base: sales, limit: 1000 })})`,
+        `delegations(${JSON.stringify({ base: engineering, limit: 1000 })})`,
+      ]);
+      expect(opened.filter(call => call.includes(member))).to.deep.equal([]);
+    });
+  });
+
+  describe('a delegating group’s managers', () => {
+    it('should be the administrators named on the organization or below it, for their own members', () => {
+      const carol = `uid=carol,${users}`;
+      const henry = `uid=henry,${users}`;
+      const managers = delegatedManagers(sales, {
+        organizations: [
+          // Named above: nothing through the delegation
+          { dn: top, admins: [admin], helpdesk: [], readers: [] },
+          // A helpdesk writes nothing
+          { dn: sales, admins: [sophie], helpdesk: [henry], readers: [] },
+          { dn: france, admins: [carol], helpdesk: [], readers: [] },
+          // A reader only
+          {
+            dn: `ou=Germany,${sales}`,
+            admins: [],
+            helpdesk: [],
+            readers: [henry],
+          },
+        ],
+        groups: [],
+        enclosing: false,
+        truncated: false,
+      });
+      expect(
+        managers.map(managing => [managing.organization.dn, managing.admins])
+      ).to.deep.equal([
+        [sales, [sophie]],
+        [france, [carol]],
+      ]);
+    });
+  });
+
+  describe('elsewhere', () => {
+    it('should not be offered on reference data, which no organization holds', async () => {
+      const { root } = await mountConsole({
+        hash: 'positions/Administrator',
+        answers: server => {
+          server.get('/api/v1/ldap/positions/Administrator').reply(200, {
+            dn: 'cn=Administrator,ou=positions,dc=example,dc=com',
+            cn: 'Administrator',
+          });
+        },
+      });
+      await until(() => !!root.querySelector('[data-main] [data-detail] h2'));
+      expect(root.querySelector('[data-main] [data-technical]')).to.not.equal(
+        null
+      );
+      expect(fold(root).fold).to.equal(null);
+    });
+
+    it('should read again on the next opening after a failed read', async () => {
+      let asked_ = 0;
+      const { root } = await mountConsole({
+        hash: 'users/alice',
+        account: alice,
+        scope: 'sophie.martin',
+        answers: server => {
+          server
+            .get('/api/v1/authz/delegations')
+            .query({ entry: String(alice.dn) })
+            .reply(() =>
+              ++asked_ === 1
+                ? [500, { error: 'Internal error' }]
+                : [
+                    200,
+                    {
+                      organizations: [],
+                      groups: [],
+                      effective: { admins: [], helpdesk: [], readers: [] },
+                      enclosing: true,
+                      truncated: false,
+                    },
+                  ]
+            );
+          answerAccounts(server);
+        },
+      });
+      const { fold: details, body } = fold(root);
+      if (!details || !body) throw new Error('no fold');
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+      await until(() => !!body.querySelector('.dc-error-block'));
+      // The failure is said with the caller's own rights still
+      expect(body.querySelector('[data-who-own]')).to.not.equal(null);
+      details.open = false;
+      details.dispatchEvent(new Event('toggle'));
+      await open(root);
+      expect(asked_).to.equal(2);
+      expect(body.querySelector('[data-who-none]')).to.not.equal(null);
     });
   });
 

@@ -196,6 +196,8 @@ describe('views/administrators', () => {
   });
 
   it('should list who holds a role on which organization, in one request, by organization', async () => {
+    // The console titles a page after the one it was mounted in
+    document.title = 'Twake Directory Manager';
     const { root, calls } = await page();
     expect(navigation(root)).to.include('Administrators');
     expect(root.querySelector('[data-main] h1')?.textContent).to.equal(
@@ -317,6 +319,42 @@ describe('views/administrators', () => {
       'Name,Identifier,Email,Role,Organization,State',
       'Iris Novak,iris,iris@example.com,Reader,Human Resources,Active',
     ]);
+  });
+
+  it('should say an account it could not read as of unknown state, without a link', async () => {
+    const ghost = `uid=ghost,${users}`;
+    const { root } = await page({
+      organizations: [
+        {
+          dn: sales,
+          path: 'Sales',
+          admins: [ghost],
+          helpdesk: [],
+          readers: [],
+        },
+      ],
+      groups: [],
+      truncated: false,
+    });
+    expect(rows(root)).to.deep.equal([
+      ['ghost', 'Administrator', 'Sales', 'Unknown'],
+    ]);
+    expect(root.querySelector(`[data-administrator="${ghost}"] a`)).to.equal(
+      null
+    );
+  });
+
+  it('should say which list the server cut short', async () => {
+    const cut = await page({ ...answer, truncated: true });
+    // Fewer organizations and groups than the limit: the organizations are
+    // the ones said, the directory having ended the read
+    expect(
+      cut.root.querySelector('[data-main] [data-list]')?.textContent
+    ).to.include('Only the first 1,000 organizations naming someone');
+    expect(
+      cut.root.querySelector('[data-delegated-groups]')?.textContent
+    ).to.not.include('delegated groups are listed');
+    cut.unmount();
   });
 
   it('should say when no one holds a role, and a refusal in words', async () => {

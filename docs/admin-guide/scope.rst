@@ -187,6 +187,9 @@ answers the same question for that entry once opened:
   them their strongest role;
 - when the entry also lies in organizations above what the reader may read,
   a sentence says so, without naming their administrators;
-- for a group delegating the management of its members, who manages them from
-  each organization it names;
+- for a group delegating the management of its members, who manages them:
+  the administrators named on each organization it names, or on an
+  organization below it, each for the members attached under their own
+  organization. An administrator named only above gets nothing from the
+  delegation, nor does a helpdesk or a reader;
 - under :guilabel:`You`, what the reader may do to the entry.

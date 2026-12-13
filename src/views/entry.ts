@@ -147,13 +147,16 @@ export class EntryView {
       report: ctx.report,
       entity,
       entry,
-      // Who administers it, and what the caller may do to it (#422).
-      administration: administration(ctx, entity, entry, {
-        write: canWrite,
-        delete: canDelete,
-        help: canHelp,
-        members: !!members && !canWrite,
-      }),
+      // Who administers it, and what the caller may do to it (#422); not
+      // reference data, which no organization holds.
+      administration: reference
+        ? undefined
+        : administration(ctx, entity, entry, {
+            write: canWrite,
+            delete: canDelete,
+            help: canHelp,
+            members: !!members && !canWrite,
+          }),
       translator: ctx.translator(),
       canWrite,
       canHelp,

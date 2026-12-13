@@ -143,12 +143,16 @@ test.describe('ADMINS who administers what', () => {
     const app = await new LoginPage(page).loginAs(ERIC, 'groups/all-staff');
     const said = await app.entry().showAdministration();
     const delegated = said.locator('[data-who-delegated]');
-    await expect(delegated.filter({ hasText: 'Engineering:' })).toContainText(
-      'Eric Dubois'
+    await expect(
+      delegated.filter({ hasText: /^\s*Engineering:/ })
+    ).toContainText('Eric Dubois');
+    // Sales is not Eric's to read: the server answers it as naming no one
+    await expect(delegated.filter({ hasText: /^\s*Sales:/ })).toContainText(
+      'no administrator you can see'
     );
-    // Sales is not Eric's to read
-    await expect(delegated.filter({ hasText: 'Sales:' })).toContainText(
-      'an organization you cannot read'
+    // admin, named on the top only, gets nothing through the delegation
+    await expect(said.locator('.dc-who-delegated')).not.toContainText(
+      'Ada Admin'
     );
     await expect(said.locator('[data-who-own] li')).toHaveText([
       'You can add and remove its members from your own organizations.',

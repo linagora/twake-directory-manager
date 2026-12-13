@@ -53,6 +53,16 @@ export interface Delegations {
 /** The most organizations the route answers at once. */
 export const DELEGATIONS_LIMIT = 1000;
 
+/**
+ * What to ask: the chain of an `entry`, or a subtree (`base`, the whole tree
+ * the caller reads when none), at most `limit` organizations.
+ */
+export interface DelegationsQuery {
+  entry?: string;
+  base?: string;
+  limit?: number;
+}
+
 /** A list of DNs, whatever the answer held. */
 function dns(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String) : [];
@@ -72,18 +82,22 @@ function holders(value: Partial<Record<Role, unknown>> | undefined): Holders {
  *
  * @param call the client's request
  * @param apiPrefix the API's prefix, as the configuration names it
- * @param query `entry` for the chain of one entry; nothing for the whole
- *   tree the caller reads
+ * @param query `entry` for the chain of one entry; `base` for a subtree,
+ *   the whole tree the caller reads when none is given; `limit`, the most
+ *   organizations answered over a subtree ({@link DELEGATIONS_LIMIT} by
+ *   default)
  * @returns the answer, every list present
  */
 export async function readDelegations(
   call: Call,
   apiPrefix: string,
-  query: { entry?: string } = {}
+  query: DelegationsQuery = {}
 ): Promise<Delegations> {
   const search = query.entry
     ? `entry=${encodeURIComponent(query.entry)}`
-    : `limit=${DELEGATIONS_LIMIT}`;
+    : `${
+        query.base ? `base=${encodeURIComponent(query.base)}&` : ''
+      }limit=${query.limit ?? DELEGATIONS_LIMIT}`;
   const found = await call<{
     organizations?: (Partial<Record<Role, unknown>> & {
       dn: string;
@@ -125,4 +139,31 @@ export function roleOf(holders: Holders, dn: string): Role | undefined {
   return ROLES.find(role =>
     holders[role].some(holder => comparableDn(holder) === wanted)
   );
+}
+
+/**
+ * Whether the organizations an answer lists may be cut short. `truncated`
+ * says more organizations matched, more groups did, or the directory ended
+ * the read: only groups at the limit, the organizations under it, clears
+ * the organizations.
+ *
+ * @param answer what the server answered
+ * @param limit the `limit` asked
+ */
+export function organizationsCut(answer: Delegations, limit: number): boolean {
+  return (
+    answer.truncated &&
+    (answer.organizations.length >= limit || answer.groups.length < limit)
+  );
+}
+
+/**
+ * Whether the groups an answer lists may be cut short: as many as the limit,
+ * and the answer says more matched.
+ *
+ * @param answer what the server answered
+ * @param limit the `limit` asked
+ */
+export function groupsCut(answer: Delegations, limit: number): boolean {
+  return answer.truncated && answer.groups.length >= limit;
 }

@@ -748,9 +748,12 @@ const en: Catalogue = {
   'administrators.noMatch': 'No one matches this filter.',
   'administrators.filter': 'Filter administrators',
   'administrators.truncated':
-    'Only the first 1,000 organizations naming someone are listed.',
+    'Only the first {count} organizations naming someone are listed.',
+  'administrators.groupsTruncated':
+    'Only the first {count} delegated groups are listed.',
   'administrators.export': 'Export ({count})',
   'administrators.inactive': 'Account not active',
+  'administrators.stateUnknown': 'Unknown',
   'administrators.role.admins': 'Administrator',
   'administrators.role.helpdesk': 'Helpdesk',
   'administrators.role.readers': 'Reader',
@@ -774,8 +777,11 @@ const en: Catalogue = {
     'It also lies in organizations above, which you cannot read: their administrators are not named here.',
   'who.unread': 'Some names could not be read: their identifiers are shown.',
   'who.delegated': 'Members managed from other organizations',
-  'who.unreadable': 'an organization you cannot read',
   'who.noManager': 'no administrator you can see',
+  'who.delegatedIntro':
+    'The administrators named on each organization, or on one below it, add and remove the members attached under their own organization.',
+  'who.delegatedTruncated':
+    'Only the first {count} organizations of a delegated one are listed.',
   'who.you': 'You',
   'who.you.write': 'You can change it.',
   'who.you.delete': 'You can delete it.',
@@ -1568,11 +1574,14 @@ const fr: Catalogue = {
   'administrators.noMatch': 'Personne ne correspond à ce filtre.',
   'administrators.filter': 'Filtrer les administrateurs',
   'administrators.truncated':
-    'Seules les 1 000 premières organisations nommant quelqu’un sont listées.',
+    'Seules les {count} premières organisations nommant quelqu’un sont listées.',
+  'administrators.groupsTruncated':
+    'Seuls les {count} premiers groupes délégués sont listés.',
   'administrators.export': 'Exporter ({count})',
   'administrators.inactive': 'Compte inactif',
+  'administrators.stateUnknown': 'Inconnu',
   'administrators.role.admins': 'Administrateur',
-  'administrators.role.helpdesk': 'Support',
+  'administrators.role.helpdesk': 'Assistance',
   'administrators.role.readers': 'Lecteur',
   'administrators.through': '{role} (nommé {named} ici)',
   'administrators.column.name': 'Nom',
@@ -1596,14 +1605,17 @@ const fr: Catalogue = {
   'who.unread':
     'Certains noms n’ont pas pu être lus : leurs identifiants sont affichés.',
   'who.delegated': 'Membres gérés depuis d’autres organisations',
-  'who.unreadable': 'une organisation que vous ne pouvez pas lire',
   'who.noManager': 'aucun administrateur visible pour vous',
+  'who.delegatedIntro':
+    'Les administrateurs nommés sur chaque organisation, ou sur une organisation en dessous, ajoutent et retirent les membres rattachés à leur propre organisation.',
+  'who.delegatedTruncated':
+    'Seules les {count} premières organisations d’une organisation déléguée sont listées.',
   'who.you': 'Vous',
   'who.you.write': 'Vous pouvez le modifier.',
   'who.you.delete': 'Vous pouvez le supprimer.',
   'who.you.holds': 'Vous administrez ce qu’elle contient.',
   'who.you.help':
-    'En tant que support, vous pouvez définir son mot de passe, le déverrouiller et le passer d’Actif à Désactivé ou l’inverse.',
+    'Au titre de l’assistance, vous pouvez définir son mot de passe, le déverrouiller et le passer d’Actif à Désactivé ou l’inverse.',
   'who.you.members':
     'Vous pouvez ajouter et retirer ses membres issus de vos propres organisations.',
   'who.you.read': 'Vous pouvez le lire, pas le modifier.',
@@ -2281,11 +2293,14 @@ const mn: Catalogue = {
   'administrators.noMatch': 'Энэ шүүлтүүрт тохирох хүн алга.',
   'administrators.filter': 'Администраторуудыг шүүх',
   'administrators.truncated':
-    'Хэн нэгнийг томилсон эхний 1000 байгууллагыг л жагсаав.',
+    'Хэн нэгнийг томилсон эхний {count} байгууллагыг л жагсаав.',
+  'administrators.groupsTruncated':
+    'Эхний {count} томилогдсон бүлгийг л жагсаав.',
   'administrators.export': 'Экспортлох ({count})',
   'administrators.inactive': 'Идэвхгүй бүртгэл',
+  'administrators.stateUnknown': 'Тодорхойгүй',
   'administrators.role.admins': 'Администратор',
-  'administrators.role.helpdesk': 'Тусламжийн алба',
+  'administrators.role.helpdesk': 'Дэмжлэг үзүүлэгч',
   'administrators.role.readers': 'Уншигч',
   'administrators.through': '{role} (энд {named} гэж томилсон)',
   'administrators.column.name': 'Нэр',
@@ -2307,14 +2322,17 @@ const mn: Catalogue = {
     'Энэ нь таны унших боломжгүй дээд байгууллагуудад ч багтдаг: тэдгээрийн администраторуудыг энд нэрлээгүй.',
   'who.unread': 'Зарим нэрийг уншиж чадсангүй: тэдгээрийн танигчийг харуулав.',
   'who.delegated': 'Бусад байгууллагаас удирддаг гишүүд',
-  'who.unreadable': 'таны унших боломжгүй байгууллага',
   'who.noManager': 'таны харах боломжтой администратор алга',
+  'who.delegatedIntro':
+    'Байгууллага бүр эсвэл түүний доорх байгууллагад томилогдсон администраторууд өөрийн байгууллагад харьяалагдах гишүүдийг нэмж, хасдаг.',
+  'who.delegatedTruncated':
+    'Томилогдсон байгууллагын эхний {count} байгууллагыг л жагсаав.',
   'who.you': 'Та',
   'who.you.write': 'Та үүнийг өөрчилж болно.',
   'who.you.delete': 'Та үүнийг устгаж болно.',
   'who.you.holds': 'Та түүний агуулгыг удирддаг.',
   'who.you.help':
-    'Тусламжийн албаны хувьд та нууц үгийг нь тохируулж, түгжээг нь тайлж, Идэвхтэй ба Идэвхгүй төлөвийн хооронд шилжүүлж болно.',
+    'Дэмжлэг үзүүлэгчийн хувьд та нууц үгийг нь тохируулж, түгжээг нь тайлж, Идэвхтэй ба Идэвхгүй төлөвийн хооронд шилжүүлж болно.',
   'who.you.members':
     'Та өөрийн байгууллагуудаас түүний гишүүдийг нэмж, хасаж болно.',
   'who.you.read': 'Та үүнийг уншиж болно, өөрчилж болохгүй.',

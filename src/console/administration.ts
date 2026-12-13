@@ -8,23 +8,38 @@
  *
  * Read when the fold is opened, in one request
  * (`GET /authz/delegations?entry=`), one more for each organization a group
- * delegates to, and the holders' names. Everything is read as the caller:
- * the organizations above their reach are said to be there, not named. A
- * group's members are never read: a delegating group grants its members
- * nothing.
+ * delegates to (`base=`), and the holders' names. Everything is read as the
+ * caller: the organizations above their reach are said to be there, not
+ * named. A group's members are never read: a delegating group grants its
+ * members nothing.
+ *
+ * Who manages a delegating group's members, as ldap-rest's `authzLinid1`
+ * rules it: an administrator named on an organization lying in the
+ * delegated one — that one or one below it — adds and removes the members
+ * attached under their own organization. An administrator named only above
+ * it gets nothing through the delegation (they write the group, or not, as
+ * any group), nor do the helpdesk and the readers, who write nothing.
  *
  * @module twake-directory-manager/console/administration
  */
 
 import { roleAttribute } from '../api/ConsoleApiClient';
 import {
+  DELEGATIONS_LIMIT,
   ROLES,
   roleOf,
+  type DelegatedOrganization,
   type Delegations,
   type Holders,
   type Role,
 } from '../api/delegations';
-import { comparableDn, dnPath, entryValue, readFailure } from '../format';
+import {
+  comparableDn,
+  dnPath,
+  entryValue,
+  readFailure,
+  withinDn,
+} from '../format';
 import { html, render, type SafeHtml } from '../shared/html';
 import type { EntityDescriptor, Entry } from '../types';
 import type { ConsoleContext } from './context';
@@ -65,14 +80,14 @@ interface Step {
  * @param entity the entry's entity
  * @param entry the entry, as read
  * @param own what the caller may do to it
- * @returns what fills the fold, the first time it is opened
+ * @returns what fills the fold when opened, settled true once read
  */
 export function administration(
   ctx: ConsoleContext,
   entity: EntityDescriptor,
   entry: Entry,
   own: OwnRights
-): ((body: HTMLElement) => Promise<void>) | undefined {
+): ((body: HTMLElement) => Promise<boolean>) | undefined {
   const dn = entry.dn ? String(entry.dn) : '';
   if (!dn || !ctx.rights().seesAdministrators()) return undefined;
   return body => fill(ctx, entity, entry, dn, own, body);
@@ -122,7 +137,7 @@ export function chainSteps(
   return steps;
 }
 
-/** Read what the fold says, and draw it. */
+/** Read what the fold says, and draw it: false when the read failed. */
 async function fill(
   ctx: ConsoleContext,
   entity: EntityDescriptor,
@@ -130,19 +145,20 @@ async function fill(
   dn: string,
   own: OwnRights,
   body: HTMLElement
-): Promise<void> {
+): Promise<boolean> {
   const t = ctx.t;
   render(body, html`<p class="dc-muted">${t('app.loading')}</p>`);
   const delegated = groupDelegations(entity, entry);
   let chain: Delegations;
-  let delegations: (Delegations | null)[];
+  let delegations: Delegations[];
   try {
     [chain, delegations] = await Promise.all([
       ctx.api.delegations({ entry: dn }),
-      // An organization the caller does not read answers 404: said so.
+      // A subtree the caller does not read answers empty lists, as one
+      // naming no administrator: the server tells them apart to nobody.
       Promise.all(
         delegated.map(organization =>
-          ctx.api.delegations({ entry: organization }).catch(() => null)
+          ctx.api.delegations({ base: organization, limit: DELEGATIONS_LIMIT })
         )
       ),
     ]);
@@ -154,15 +170,23 @@ async function fill(
         failure.message
       }</p>${ownMarkup(t, own)}`
     );
-    return;
+    return false;
   }
   const steps = chainSteps(chain, organization => pathOf(ctx, organization));
-  const managers = delegations.map(answer => answer?.effective?.admins ?? []);
+  const managed = delegated.map((organization, index) => ({
+    label: pathOf(ctx, { dn: organization }),
+    managers: delegatedManagers(organization, delegations[index]).map(
+      managing => ({ ...managing, label: pathOf(ctx, managing.organization) })
+    ),
+  }));
   const { holders, failed } = await readHolders(ctx, [
     ...steps.flatMap(step => step.holders.map(holder => holder.dn)),
-    ...managers.flat(),
+    ...managed.flatMap(item =>
+      item.managers.flatMap(managing => managing.admins)
+    ),
   ]);
   const named = (holder: string): Holder => holderOf(holders, holder);
+  const truncated = delegations.some(answer => answer.truncated);
   render(
     body,
     html`<div class="dc-who" data-who>
@@ -190,23 +214,38 @@ async function fill(
       }
       ${failed ? html`<p class="dc-muted">${t('who.unread')}</p>` : ''}
       ${
-        delegated.length
+        managed.length
           ? html`<h4>${t('who.delegated')}</h4>
-            <ul class="dc-who-delegated">${delegated.map(
-              (organization, index) => html`<li data-who-delegated>
-                <span class="dc-who-organization">${pathOf(ctx, {
-                  dn: organization,
-                })}</span>: ${delegatedMarkup(
-                  t,
-                  delegations[index],
-                  managers[index].map(named)
-                )}</li>`
-            )}</ul>`
+            <p class="dc-muted">${t('who.delegatedIntro')}</p>
+            <ul class="dc-who-delegated">${managed.flatMap(item =>
+              item.managers.length
+                ? item.managers.map(
+                    managing => html`<li data-who-delegated>
+                      <span class="dc-who-organization">${managing.label}</span>: ${managersMarkup(
+                        t,
+                        managing.admins.map(named)
+                      )}</li>`
+                  )
+                : [
+                    html`<li data-who-delegated>
+                      <span class="dc-who-organization">${item.label}</span>: <span class="dc-muted">${t(
+                        'who.noManager'
+                      )}</span></li>`,
+                  ]
+            )}</ul>
+            ${
+              truncated
+                ? html`<p class="dc-muted">${t('who.delegatedTruncated', {
+                    count: DELEGATIONS_LIMIT,
+                  })}</p>`
+                : ''
+            }`
           : ''
       }
       ${ownMarkup(t, own)}
     </div>`
   );
+  return true;
 }
 
 /** The organizations a group delegates the management of its members to. */
@@ -217,16 +256,33 @@ function groupDelegations(entity: EntityDescriptor, entry: Entry): string[] {
   return (Array.isArray(value) ? value : value ? [value] : []).map(String);
 }
 
-/** Who manages a delegating group's members from one organization. */
-function delegatedMarkup(
+/**
+ * Who manages a delegating group's members from one organization it names:
+ * the administrators named on it or on an organization below it, each for
+ * the members attached under their own organization. Not an administrator
+ * named only above it, nor a helpdesk or a reader, who write nothing.
+ *
+ * @param delegated the organization the group names
+ * @param answer who holds a role over its subtree
+ * @returns the organizations of the subtree naming an administrator, with them
+ */
+export function delegatedManagers(
+  delegated: string,
+  answer: Delegations
+): { organization: DelegatedOrganization; admins: string[] }[] {
+  return answer.organizations
+    .filter(
+      organization =>
+        organization.admins.length > 0 && withinDn(organization.dn, delegated)
+    )
+    .map(organization => ({ organization, admins: organization.admins }));
+}
+
+/** The administrators managing members from one organization. */
+function managersMarkup(
   t: (key: string) => string,
-  answer: Delegations | null,
   managers: Holder[]
 ): SafeHtml {
-  if (!answer)
-    return html`<span class="dc-muted">${t('who.unreadable')}</span>`;
-  if (!managers.length)
-    return html`<span class="dc-muted">${t('who.noManager')}</span>`;
   return html`${managers.map(
     (holder, index) =>
       html`${index ? ', ' : ''}<span data-who-manager>${holderMarkup(

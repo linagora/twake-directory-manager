@@ -6,8 +6,11 @@ import { expect } from 'chai';
 
 import {
   DELEGATIONS_LIMIT,
+  groupsCut,
+  organizationsCut,
   readDelegations,
   roleOf,
+  type Delegations,
 } from '../../src/api/delegations';
 
 const top = 'ou=organization,dc=example,dc=com';
@@ -100,6 +103,43 @@ describe('api/delegations', () => {
     });
     expect(answer.enclosing).to.equal(true);
     expect(answer.truncated).to.equal(true);
+  });
+
+  it('should ask a subtree, at most as many organizations as told', async () => {
+    const { call, asked } = answering(null);
+    await readDelegations(call, '/api', { base: sales, limit: 50 });
+    expect(asked).to.deep.equal([
+      `/api/v1/authz/delegations?base=${encodeURIComponent(sales)}&limit=50`,
+    ]);
+  });
+
+  it('should tell which list a truncated answer may have cut short', () => {
+    const answer = (organizations: number, groups: number): Delegations => ({
+      organizations: Array.from({ length: organizations }, (_, i) => ({
+        dn: `ou=O${i},${sales}`,
+        admins: [],
+        helpdesk: [],
+        readers: [],
+      })),
+      groups: Array.from({ length: groups }, (_, i) => ({
+        dn: `cn=g${i},ou=groups,dc=example,dc=com`,
+        organizations: [],
+      })),
+      enclosing: false,
+      truncated: true,
+    });
+    // The groups at the limit, the organizations under it: the groups only
+    expect(organizationsCut(answer(1, 2), 2)).to.equal(false);
+    expect(groupsCut(answer(1, 2), 2)).to.equal(true);
+    // The organizations at the limit
+    expect(organizationsCut(answer(2, 0), 2)).to.equal(true);
+    expect(groupsCut(answer(2, 0), 2)).to.equal(false);
+    // Neither at the limit: the directory ended the read, of organizations
+    expect(organizationsCut(answer(1, 0), 2)).to.equal(true);
+    // Not truncated: nothing cut
+    expect(organizationsCut({ ...answer(2, 2), truncated: false }, 2)).to.equal(
+      false
+    );
   });
 
   it('should read an empty answer as no one', async () => {
