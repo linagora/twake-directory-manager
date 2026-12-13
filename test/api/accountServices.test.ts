@@ -76,9 +76,23 @@ describe('api/accountServices', () => {
     ]);
   });
 
-  it('should read an answer that is no list as no service', async () => {
-    expect(await routes({ error: 'odd' }).services.read('alice')).to.deep.equal(
-      []
+  it('should refuse an answer to the list that is no list', async () => {
+    let failed: unknown;
+    await routes({ error: 'odd' })
+      .services.read('alice')
+      .catch(err => {
+        failed = err;
+      });
+    expect((failed as Error).message).to.equal(
+      'The server answered no list of services'
+    );
+  });
+
+  it('should put the service in the setup route before the identifier', async () => {
+    const { services, asked } = routes({ service: 'mail', state: 'ready' });
+    await services.setup('a:service', 'mail');
+    expect(asked[0].path).to.equal(
+      '/dm/v1/users/a%3Aservice/services/mail/setup'
     );
   });
 

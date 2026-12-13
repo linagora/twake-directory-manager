@@ -84,7 +84,9 @@ export class ServiceRoutes {
     const answer = await this.call<unknown>(
       this.list.replace(':id', encodeURIComponent(uid))
     );
-    return Array.isArray(answer) ? answer.filter(isStatus) : [];
+    if (!Array.isArray(answer))
+      throw new Error('The server answered no list of services');
+    return answer.filter(isStatus);
   }
 
   /**
@@ -97,9 +99,10 @@ export class ServiceRoutes {
   async setup(uid: string, service: string): Promise<ServiceStatus> {
     if (!this.setupRoute) throw new Error('The server sets up no service');
     const answer = await this.call<unknown>(
+      // The service first: an identifier holding `:service` stays as it is
       this.setupRoute
-        .replace(':id', encodeURIComponent(uid))
-        .replace(':service', encodeURIComponent(service)),
+        .replace(':service', encodeURIComponent(service))
+        .replace(':id', encodeURIComponent(uid)),
       { method: 'POST' }
     );
     if (!isStatus(answer)) throw new Error('The server answered no status');

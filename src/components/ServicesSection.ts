@@ -52,6 +52,10 @@ export function linkable(url: string): boolean {
 const statusOf = (err: unknown): number | undefined =>
   (err as { status?: number } | null)?.status;
 
+/** What a failure says: the server's words, or what was thrown. */
+const reasonOf = (err: unknown): string =>
+  err instanceof Error ? err.message : String(err);
+
 /** The services of an account, folded on its card. */
 export class ServicesSection {
   /** Read, or being read: opening it again reads nothing */
@@ -120,7 +124,7 @@ export class ServicesSection {
             ? this.t('services.refused')
             : status === 404
               ? this.t('services.notFound')
-              : this.t('services.unread', { reason: (err as Error).message })
+              : this.t('services.unread', { reason: reasonOf(err) })
         }</p>`
       );
       return false;
@@ -218,11 +222,15 @@ export class ServicesSection {
       this.options.toast(this.setupFailure(err, name), true);
       return;
     }
+    // The keyboard stays where it went meanwhile (a panel opened over the
+    // card); still on the row, or lost with nothing focused, it goes on the
+    // button still offered, or on the row once ready, the button gone
+    const active = document.activeElement;
+    const here = !active || active === document.body || row.contains(active);
     render(row, this.rowMarkup(status));
     this.bindRow(row);
-    // Where the keyboard was: on the button still offered, or on the row
-    // once ready, the button gone
-    (row.querySelector<HTMLElement>('[data-service-setup]') ?? row).focus();
+    if (here)
+      (row.querySelector<HTMLElement>('[data-service-setup]') ?? row).focus();
     if (status.state === 'error')
       this.options.toast(
         this.t('services.setupFailed', {
@@ -240,11 +248,12 @@ export class ServicesSection {
       );
   }
 
-  /** Why the server refused a setup, in words. */
+  /**
+   * Why the server refused a setup, in words. A 400 is the server's own:
+   * the account not meant to have the service, or a name it does not know.
+   */
   private setupFailure(err: unknown, service: string): string {
     switch (statusOf(err)) {
-      case 400:
-        return this.t('services.setupNotMeant', { service });
       case 403:
         return this.t('services.setupRefused', { service });
       case 404:
@@ -252,7 +261,7 @@ export class ServicesSection {
       default:
         return this.t('services.setupFailed', {
           service,
-          reason: (err as Error).message,
+          reason: reasonOf(err),
         });
     }
   }

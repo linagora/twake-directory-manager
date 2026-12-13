@@ -253,6 +253,30 @@ describe('views/services (#420)', () => {
     expect(document.activeElement).to.equal(row(root, 'calendar'));
   });
 
+  it('should leave the focus where it went while the setup ran', async () => {
+    const held = gate();
+    const { root } = await mount([[200, statuses]], {
+      answers: (server: nock.Scope) => {
+        server
+          .post('/api/v1/users/alice/services/calendar/setup')
+          .reply(async () => {
+            await held.opened;
+            return [200, { service: 'calendar', state: 'missing' }];
+          });
+      },
+    });
+    await open(root);
+    click(row(root, 'calendar'), '[data-service-setup]');
+    // The reader goes on elsewhere, to Edit, which opens a panel
+    const edit = root.querySelector<HTMLElement>('[data-main] [data-edit]');
+    edit?.focus();
+    expect(document.activeElement).to.equal(edit);
+    held.open();
+    await until(() => toast(root) !== '');
+    expect(toast(root)).to.equal('Calendar was set up again: Not set up.');
+    expect(document.activeElement).to.equal(edit);
+  });
+
   it('should say a setup the service failed, with its reason', async () => {
     const { root } = await mount([[200, statuses]], {
       answers: (server: nock.Scope) => {
@@ -267,7 +291,7 @@ describe('views/services (#420)', () => {
     click(row(root, 'workplace'), '[data-service-setup]');
     await until(() => toast(root) !== '');
     expect(toast(root)).to.equal(
-      'Workplace could not be set up: The provider refused the instance'
+      'Workplace could not be set up (The provider refused the instance)'
     );
     expect(rows(root)[2]).to.deep.equal([
       'Workplace',
@@ -278,21 +302,28 @@ describe('views/services (#420)', () => {
     ]);
   });
 
-  for (const [status, said] of [
-    [403, 'You may not set up this account’s services.'],
-    [400, 'This account does not get Calendar.'],
+  for (const [status, error, said] of [
+    [403, 'Forbidden', 'You may not set up this account’s services.'],
+    // The server's words: it answers 400 for an account not meant to have
+    // the service, and for a name it does not know
+    [
+      400,
+      'alice gets no calendar',
+      'Calendar could not be set up (alice gets no calendar)',
+    ],
     [
       404,
+      'No account alice',
       'Calendar could not be set up: the server finds no such account, or no longer offers this service.',
     ],
-    [502, 'Calendar could not be set up: Bad gateway'],
+    [502, 'Bad gateway', 'Calendar could not be set up (Bad gateway)'],
   ] as const)
     it(`should say a setup the server refused with a ${status}, the row as it was`, async () => {
       const { root } = await mount([[200, statuses]], {
         answers: (server: nock.Scope) => {
           server
             .post('/api/v1/users/alice/services/calendar/setup')
-            .reply(status, { error: 'Bad gateway' });
+            .reply(status, { error });
         },
       });
       await open(root);
@@ -349,7 +380,7 @@ describe('views/services (#420)', () => {
     expect(
       section.querySelector('[data-services-failure].dc-error-block')
         ?.textContent
-    ).to.equal('The services could not be read: James is down');
+    ).to.equal('The services could not be read (James is down)');
     expect(root.querySelector('[data-main] [data-detail] h2')).to.not.equal(
       null
     );

@@ -871,12 +871,11 @@ const en: Catalogue = {
   'services.refused': 'You may not see this account’s services.',
   'services.notFound':
     'The server finds no such account: it may have been renamed or deleted meanwhile.',
-  'services.unread': 'The services could not be read: {reason}',
+  'services.unread': 'The services could not be read ({reason})',
   'services.setup': 'Set up again',
   'services.setupNamed': 'Set up again: {service}',
   'services.setupDone': '{service} was set up again: {state}.',
-  'services.setupFailed': '{service} could not be set up: {reason}',
-  'services.setupNotMeant': 'This account does not get {service}.',
+  'services.setupFailed': '{service} could not be set up ({reason})',
   'services.setupRefused': 'You may not set up this account’s services.',
   'services.setupNotFound':
     '{service} could not be set up: the server finds no such account, or no longer offers this service.',
@@ -1811,13 +1810,12 @@ const fr: Catalogue = {
   'services.refused': 'Vous n’avez pas accès aux services de ce compte.',
   'services.notFound':
     'Le serveur ne trouve pas ce compte : il a peut-être été renommé ou supprimé entre-temps.',
-  'services.unread': 'Les services n’ont pas pu être lus : {reason}',
+  'services.unread': 'Les services n’ont pas pu être lus ({reason})',
   'services.setup': 'Remettre en place',
   'services.setupNamed': 'Remettre en place : {service}',
   'services.setupDone': 'Service {service} remis en place : {state}.',
   'services.setupFailed':
-    'Le service {service} n’a pas pu être mis en place : {reason}',
-  'services.setupNotMeant': 'Ce compte ne reçoit pas le service {service}.',
+    'Le service {service} n’a pas pu être mis en place ({reason})',
   'services.setupRefused':
     'Vous ne pouvez pas mettre en place les services de ce compte.',
   'services.setupNotFound':
@@ -2639,12 +2637,11 @@ const mn: Catalogue = {
   'services.refused': 'Танд энэ бүртгэлийн үйлчилгээг харах эрх байхгүй.',
   'services.notFound':
     'Сервер энэ бүртгэлийг олсонгүй: энэ хооронд нэрийг нь өөрчилсөн эсвэл устгасан байж магадгүй.',
-  'services.unread': 'Үйлчилгээг уншиж чадсангүй: {reason}',
+  'services.unread': 'Үйлчилгээг уншиж чадсангүй ({reason})',
   'services.setup': 'Дахин тохируулах',
   'services.setupNamed': 'Дахин тохируулах: {service}',
   'services.setupDone': '{service}-г дахин тохирууллаа: {state}.',
-  'services.setupFailed': '{service}-г тохируулж чадсангүй: {reason}',
-  'services.setupNotMeant': 'Энэ бүртгэлд {service} олгогддоггүй.',
+  'services.setupFailed': '{service}-г тохируулж чадсангүй ({reason})',
   'services.setupRefused':
     'Танд энэ бүртгэлийн үйлчилгээг тохируулах эрх байхгүй.',
   'services.setupNotFound':
