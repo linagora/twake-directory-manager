@@ -81,6 +81,18 @@ bcl:
   valkey:
     url: ""
 
+# History (#419): ldap-rest records each change made through it in a
+# PostgreSQL database, and the console lists them on its History page and on
+# the cards. Off by default. ldap-rest creates its table in the database.
+audit:
+  enabled: false
+  # Days a record is kept.
+  retentionDays: 365
+  # Carries credentials, so it goes into the Secret. With
+  # secrets.existingSecret, put DM_AUDIT_POSTGRES_URL in that Secret instead.
+  postgres:
+    url: ""
+
 secrets:
   # A Secret holding DM_LDAP_PWD, DM_OIDC_CLIENT_SECRET and
   # DM_OIDC_SESSION_SECRET, and DM_LDAP_DN when ldap.bindDn is left empty.

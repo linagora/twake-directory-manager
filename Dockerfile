@@ -71,6 +71,11 @@ COPY docker/consoleRoot.mjs docker/consoleSettings.mjs /app/plugins/
 # LemonLDAP::NG plugins refuse a change a browser sends from an origin other
 # than DM_BASE_URL's.
 #
+# The History (#419) is off by default: a deployment adds core/ldap/onChange
+# and core/ldap/audit to DM_EXTRA_PLUGINS, and sets DM_AUDIT_ENABLED=true and
+# DM_AUDIT_POSTGRES_URL. The PostgreSQL driver it needs, ldap-rest's optional
+# `pg`, ships in the base image already.
+#
 # Hidden by default, because nothing in the stack acts on them: the "other
 # mailboxes", which no plugin reads, and the delivery mode, which no plugin
 # applies — and its nomenclature with it.

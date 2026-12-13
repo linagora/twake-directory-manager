@@ -39,6 +39,11 @@ data:
   {{- end }}
   {{- end }}
   {{- end }}
+  {{- if .Values.audit.enabled }}
+  {{- $extraPlugins = append $extraPlugins "core/ldap/onChange,core/ldap/audit" }}
+  DM_AUDIT_ENABLED: "true"
+  DM_AUDIT_RETENTION_DAYS: {{ .Values.audit.retentionDays | quote }}
+  {{- end }}
   {{- with .Values.extraEnv.DM_EXTRA_PLUGINS }}
   {{- $extraPlugins = append $extraPlugins . }}
   {{- end }}

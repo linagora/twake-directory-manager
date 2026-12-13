@@ -268,3 +268,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
 - Why: the filters the server serves (linagora/ldap-rest#929), in the words of the rest of the console; a cap keeps an export from reading the whole table of a large deployment in the browser.
 - Scope: desktop and mobile, the History page and the cards' section.
+
+## 2026-12-13, [Infra] The image ships the History off, its driver included (#419)
+
+- Decision: the image does not load the audit plugin by default; a deployment adds `core/ldap/onChange,core/ldap/audit` to `DM_EXTRA_PLUGINS` and sets `DM_AUDIT_ENABLED=true` and `DM_AUDIT_POSTGRES_URL`. The PostgreSQL driver (`pg`, an optional dependency of ldap-rest) is in the ldap-rest 2.12.0 image already, so the Dockerfile adds nothing. The Helm chart takes `audit.enabled`, `audit.retentionDays` and `audit.postgres.url` (into the Secret, as `bcl.postgres.url`). The QA stack runs `postgres:17-alpine` and loads the plugin in both its instances, so that CI's e2e job, which starts that stack, has the History.
+- Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
+- Why: `core/ldap/onChange` reads every entry before it is written, a cost a deployment without the History should not pay; off by default, as the trash and the scheduled actions are.
+- Scope: `Dockerfile`, `helm/twake-directory-manager`, `scripts/qa-environment`, README, admin guide.

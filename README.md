@@ -708,6 +708,10 @@ ldap-rest's
 [Back-Channel Logout](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/auth/back-channel-logout.md)
 and [storage](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/utilities/storage.md).
 
+`audit.enabled=true` turns on the [History](#history), stored in the
+PostgreSQL database of `audit.postgres.url` (into the Secret) for
+`audit.retentionDays` (365 by default).
+
 ## Documentation
 
 - [Administrator's guide](docs/admin-guide/): getting started with the
