@@ -23,7 +23,9 @@ A list of values, such as a group's members, says what was added and what was
 removed. A password is never recorded: the line only says it changed. The
 attributes the deployment hides from the console are left out, as everywhere
 else; a group's rule is said as its card says it, the old rule and the new
-one, under :guilabel:`Membership`.
+one, under :guilabel:`Membership`. The History keeps the first 1024
+characters of a value, by default: a longer rule is said to be too long to
+be recorded whole.
 
 :guilabel:`Show more` reads the older changes. Records are kept for the
 delay the deployment chose, a year by default; the page says it.

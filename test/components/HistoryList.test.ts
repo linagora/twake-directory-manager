@@ -320,6 +320,34 @@ describe('HistoryList', () => {
     ]);
   });
 
+  it('should say a rule the server cut as too long to be recorded (#453)', () => {
+    const cut = `{"all":[${'x'.repeat(1024)}`;
+    const ruling: HistoryNaming = {
+      ...naming(),
+      ruleAttribute: 'twakeMembershipRule',
+      ruleWords: raw => `the rule ${raw.length}`,
+    };
+    const words = describeRecord(
+      {
+        ...changed,
+        dn: `cn=staff,${groups}`,
+        type: 'group',
+        deltas: {
+          twakeMembershipRule: {
+            removed: ['{}'],
+            added: [cut],
+            valueTruncated: true,
+          },
+        },
+      },
+      ruling
+    );
+    // The whole side is said as the card says it, the cut one as cut
+    expect(words.changes).to.deep.equal([
+      'Membership: the rule 2 → a rule too long to be recorded whole',
+    ]);
+  });
+
   it('should mark a value the server cut', () => {
     const long = 'x'.repeat(1024);
     const words = describeRecord(

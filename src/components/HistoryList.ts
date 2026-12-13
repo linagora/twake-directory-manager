@@ -137,21 +137,27 @@ function changeLine(
 
 /**
  * A change of a group's membership rule: _Membership: old → new_, each rule
- * as the group's card says it rather than as its JSON. A value the server cut
- * is not one the console can read, and is said so, as on the card.
+ * as the group's card says it rather than as its JSON. A rule the server cut
+ * is said to be one too long to be recorded whole, not one the console cannot
+ * read: the group's rule may be fine.
  */
 function ruleLine(
   naming: HistoryNaming,
-  words: (raw: string) => string,
+  ruleWords: (raw: string) => string,
   delta: AuditDelta
 ): string {
   const t = naming.translator.t.bind(naming.translator);
-  const said = (values: string[] | undefined): string =>
-    values?.[0] ? words(values[0]) : '—';
+  const ruleText = (values: string[] | undefined): string => {
+    const raw = values?.[0];
+    if (!raw) return '—';
+    return delta.valueTruncated && raw.length >= VALUE_CAP
+      ? t('history.change.ruleCut')
+      : ruleWords(raw);
+  };
   return t('history.change.value', {
     attribute: t('rule.membership'),
-    from: said(delta.removed),
-    to: said(delta.added),
+    from: ruleText(delta.removed),
+    to: ruleText(delta.added),
   });
 }
 
@@ -185,12 +191,13 @@ export function describeRecord(
   // An entry created or deleted lists every value it held: its classes say
   // nothing to the reader.
   const whole = record.operation === 'created' || GONE.has(record.operation);
-  const { ruleAttribute, ruleWords } = naming;
+  const { ruleWords } = naming;
+  const ruleAttribute = naming.ruleAttribute?.toLowerCase();
   const changes = Object.entries(record.deltas ?? {})
     .filter(([name]) => !(whole && name.toLowerCase() === 'objectclass'))
     .filter(([name]) => !naming.hides?.(name))
     .map(([name, delta]) =>
-      ruleWords && name.toLowerCase() === ruleAttribute?.toLowerCase()
+      ruleWords && name.toLowerCase() === ruleAttribute
         ? ruleLine(naming, ruleWords, delta)
         : changeLine(naming, label(name), delta)
     );
