@@ -168,7 +168,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 ## History
 
 - [x] HISTORY-01 (P1) An edit by a local administrator on an account of their branch is on the card's History, opened, with the old and new values, by them and in their organization, and on the History page filtered by _Changed by_, linked to the card — `history.spec.ts` (the tenant stands for sophie.martin; the stack stores the History in its PostgreSQL, skipped without it, #419)
-- [x] HISTORY-02 (P1) eric.dubois's History lists Engineering's changes only: an account of another branch, changed by admin, is not listed — `history.spec.ts`
+- [x] HISTORY-02 (P1) a local administrator's History lists their branches' changes only: admin changes an account in the tenant's branch and one in another; the tenant's administrator lists the first and not the second, eric.dubois neither and only Engineering's — `history.spec.ts`
 - [x] HISTORY-03 (P2) A password reset is recorded as _Password: changed (the value is not recorded)_, the password nowhere — `history.spec.ts`
 - [x] HISTORY-04 (P2) _Export CSV_ saves the records the filters keep, `history-<date>.csv`, the change line in its Details — `history.spec.ts`
 

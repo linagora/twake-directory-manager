@@ -91,21 +91,43 @@ test.describe('HISTORY changes recorded by the server (#419)', () => {
     ).toHaveAttribute('href', `#/users/${encodeURIComponent(user.uid)}`);
   });
 
-  test("HISTORY-02 eric.dubois's History lists Engineering's changes only", async ({
+  test("HISTORY-02 a local administrator's History lists their branches' changes only", async ({
     page,
     directory,
     tenant,
     loginInNewContext,
   }) => {
-    // A change outside Engineering, made by the administrator of the whole directory
-    const user = await directory.createUser({
+    // Two changes made by the administrator of the whole directory: one in the tenant's branch,
+    // one in a branch of its own. Not in Engineering: an entry added there, even for a moment,
+    // would show in what the seeded eric.dubois reads, which other tests list exactly.
+    const inside = await directory.createUser({
       org: tenant.org,
       extra: { mobile: BEFORE },
     });
-    const admin = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
+    const elsewhere = await directory.createUser({
+      org: await directory.createOrganization(),
+      extra: { mobile: BEFORE },
+    });
+    const admin = await new LoginPage(page).loginAs(
+      ADMIN,
+      `users/${elsewhere.uid}`
+    );
+    await editMobile(admin, AFTER);
+    await cardHistory(admin, 'Changed');
+    await admin.open(`users/${inside.uid}`);
     await editMobile(admin, AFTER);
     await cardHistory(admin, 'Changed');
 
+    // The tenant's administrator reads the change in their branch, and not the other one
+    const boss = await loginInNewContext(tenant.admin, 'history');
+    await expect(boss.mainHeading).toHaveText('History');
+    const theirs = boss.main.locator('[data-history-record]');
+    await expect(theirs.filter({ hasText: inside.uid }).first()).toContainText(
+      `Mobile: ${BEFORE} → ${AFTER}`
+    );
+    await expect(theirs.filter({ hasText: elsewhere.uid })).toHaveCount(0);
+
+    // eric.dubois reads neither: each record listed is in Engineering, or moved into or out of it
     const eric = await loginInNewContext(ERIC, 'history');
     await expect(eric.mainHeading).toHaveText('History');
     const listed = eric.main.locator('[data-history-record]');
@@ -113,8 +135,8 @@ test.describe('HISTORY changes recorded by the server (#419)', () => {
     await expect(
       eric.main.locator('[data-list] p.dc-empty', { hasText: /^Loading/ })
     ).toHaveCount(0);
-    await expect(listed.filter({ hasText: user.uid })).toHaveCount(0);
-    // Each one in Engineering, or moved into or out of it
+    await expect(listed.filter({ hasText: inside.uid })).toHaveCount(0);
+    await expect(listed.filter({ hasText: elsewhere.uid })).toHaveCount(0);
     for (const meta of await listed
       .locator('.dc-history-meta')
       .allTextContents())
