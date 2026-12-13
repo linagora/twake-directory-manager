@@ -394,3 +394,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 (#449); the agent (this PR) for the way the harness does it, to be confirmed by Xavier Guimard in review.
 - Why: test-only behaviour belongs to the test harness, not to the console's code; the spurious redraw also let those tests pass whatever redraw won.
 - Scope: `test/support/dom.ts`, `src/actions/rename.ts`, `test/actions/deletion.test.ts`, `test/actions/forms.test.ts`, `test/views/organizations.test.ts`; no change for users.
+
+## 2026-12-13, [Tech] The console requires ldap-rest 2.13.0
+
+- Decision: the supported floor (`ldapRest.min`) and the version the image builds on and CI tests (`ldapRest.tested`) move from 2.12.0 to 2.13.0, as the console tells a rule group's refusals by the `code` 2.13.0 gives them (linagora/ldap-rest#934) rather than by their English sentence. 2.13.0 also leaves the trash out of every lookup of an account by `uid` or address (linagora/ldap-rest#933): an account sharing its `uid` with one waiting in the trash is no longer refused at sign-in as ambiguous, and its _Services_ are its own; the README and the admin guide's troubleshooting stop saying a homonym in the trash counts. The `ldap-rest` devDependency stays `^2.12.0` until 2.13.0 is published, `package-lock.json` holding 2.12.0. The contract fixtures (`test/fixtures/`) are recorded again once the 2.13.0 image is published: until then the contract test holding them to `ldapRest.tested` fails.
+- Decided by: Xavier Guimard, 2026-12-13 (prepare the console for the next ldap-rest release, numbered at the release); the agent for the wording, to be confirmed by Xavier Guimard in review.
+- Why: one leg of e2e and no second path for an older server: reading English sentences broke whenever the server reworded them.
+- Scope: `package.json` (`ldapRest`), `Dockerfile`, README (_ldap-rest version_, _Authentication_), ARCHITECTURE.md, `docs/admin-guide/troubleshooting.rst`, the CHANGELOG; supersedes the floor of the entry _The console requires ldap-rest 2.12.0_.

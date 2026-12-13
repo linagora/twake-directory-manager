@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-Requires ldap-rest 2.12.0 (was 2.1.0): upgrade the server first.
-Built on ldap-rest 2.12.0.
+Requires ldap-rest 2.13.0 (was 2.1.0): upgrade the server first.
+Built on ldap-rest 2.13.0.
 
 ### Features
 
@@ -135,6 +135,10 @@ Built on ldap-rest 2.12.0.
 
 - _Require a change at next sign-in_ says it needs a policy requiring the
   change and an identity provider applying it, which Dex does not (#429)
+
+- An account sharing its `uid` with one waiting in the trash signs in, and
+  its _Services_ are its own, with ldap-rest 2.13.0
+  ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))
 
 - Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the branch holding
   the accounts: from ldap-rest 2.9.0 an account's lock, password expiry and

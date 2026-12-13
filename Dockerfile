@@ -6,8 +6,8 @@
 #
 # The ldap-rest the console is tested against: `ldapRest.tested` in
 # package.json, which `npm run lint` checks this matches. The console
-# requires ldap-rest 2.12.0 (`ldapRest.min`, README, ldap-rest version).
-ARG LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:2.12.0
+# requires ldap-rest 2.13.0 (`ldapRest.min`, README, ldap-rest version).
+ARG LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:2.13.0
 
 # The console builds to JavaScript and CSS, which are the same whatever the
 # target architecture, so this stage runs natively. Left to follow the target

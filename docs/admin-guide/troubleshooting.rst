@@ -17,9 +17,9 @@ The banner reads “Your permissions could not be read”
    team and pass on the error shown between brackets.
 
 Every request is refused right after signing in
-   The directory may hold several accounts with the same identifier — an old
-   account left in a trash branch counts. The server then refuses everything,
-   for safety. Contact the operations team.
+   The directory may hold several accounts with the same identifier (an
+   account waiting in the trash does not count). The server then refuses
+   everything, for safety. Contact the operations team.
 
 The page reloaded by itself and I went through the sign-in page
    The session had expired, or had been ended from another application (see
