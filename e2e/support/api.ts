@@ -116,3 +116,11 @@ export async function servesAccountServices(page: Page): Promise<boolean> {
     answer.body as { features?: { accountServices?: { enabled?: boolean } } }
   ).features?.accountServices?.enabled;
 }
+
+/** Whether the server keeps groups from rules (`features.ruleGroups`, #428). */
+export async function servesRuleGroups(page: Page): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  return !!(
+    answer.body as { features?: { ruleGroups?: { enabled?: boolean } } }
+  ).features?.ruleGroups?.enabled;
+}

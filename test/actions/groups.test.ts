@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { expect } from 'chai';
 import type nock from 'nock';
 
+import type { RuleGroupsFeature } from '../../src/api/ruleGroups';
 import type { Entry, Scope } from '../../src/types';
 import { click, panelOf, press, type, until } from '../support/act';
 import {
@@ -130,6 +131,14 @@ const pickerOf = (body: HTMLElement) => {
 };
 
 describe('actions/groups', () => {
+  /** Rule groups, as a server keeping them advertises them (#428). */
+  const ruleGroups: RuleGroupsFeature = {
+    enabled: true,
+    attribute: 'twakeMembershipRule',
+    fields: { mailDomain: { attribute: 'mail' } },
+    endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+  };
+
   describe('Add to a group… and the × of a group, on an account’s card', () => {
     /** Sophie Martin, who administers Sales. */
     const sophie = 'sophie.martin';
@@ -381,6 +390,88 @@ describe('actions/groups', () => {
       expect(root.querySelector(selector)).to.equal(leave);
       expect(leave?.getAttribute('aria-disabled')).to.equal(null);
     });
+
+    it('should say that a group whose members follow a rule takes no hand edit (#428)', async () => {
+      const removal = path(`/api/v1/ldap/groups/sales-team/members/${aliceDn}`);
+      const { root } = await aliceCard({
+        scope: sophie,
+        ruleGroups,
+        answers: server => {
+          server.delete(removal).reply(409, {
+            error: `The members of ${String(salesTeam.dn)} are computed by the server from its rule`,
+          });
+        },
+      });
+      root
+        .querySelector<HTMLElement>(
+          `[data-main] [data-leave="${String(salesTeam.dn)}"]`
+        )
+        ?.click();
+      await until(() => refused(root));
+      expect(toast(root)).to.equal(
+        'The members of sales-team follow its rule: they cannot be added or removed by hand. Change the rule with Edit.'
+      );
+    });
+
+    it('should say the rule of a group Add to a group… is refused by its server (#428)', async () => {
+      const fr = group('sales-fr', `ou=France,${sales}`);
+      const mounted = await aliceCard({
+        scope: sophie,
+        ruleGroups,
+        answers: server => {
+          server.get(searchOf('groups')).reply(200, { 'sales-fr': fr });
+          server.post('/api/v1/ldap/groups/sales-fr/members').reply(409, {
+            error: `The members of ${String(fr.dn)} are computed by the server from its rule`,
+          });
+        },
+      });
+      const { body } = await adding(mounted);
+      const picker = pickerOf(body);
+      await picker.choose('sales');
+      click(body, '[data-add]');
+      await until(() => picker.error() !== '');
+      expect(picker.error()).to.equal(
+        'The members of sales-fr follow its rule: they cannot be added or removed by hand. Change the rule with Edit.'
+      );
+    });
+
+    it('should keep the server’s words for a rule conflict where the server keeps no rule group', async () => {
+      const removal = path(`/api/v1/ldap/groups/sales-team/members/${aliceDn}`);
+      const { root } = await aliceCard({
+        scope: sophie,
+        answers: server => {
+          server.delete(removal).reply(409, {
+            error: `The members of ${String(salesTeam.dn)} are computed by the server from its rule`,
+          });
+        },
+      });
+      root
+        .querySelector<HTMLElement>(
+          `[data-main] [data-leave="${String(salesTeam.dn)}"]`
+        )
+        ?.click();
+      await until(() => refused(root));
+      expect(toast(root)).to.match(/^The server refused: The members of/);
+    });
+
+    it('should keep the server’s words for another conflict of the members', async () => {
+      const removal = path(`/api/v1/ldap/groups/sales-team/members/${aliceDn}`);
+      const { root } = await aliceCard({
+        scope: sophie,
+        answers: server => {
+          server.delete(removal).reply(409, {
+            error: `Cannot remove ${aliceDn}, the last member of ${String(salesTeam.dn)}: a group needs at least one member`,
+          });
+        },
+      });
+      root
+        .querySelector<HTMLElement>(
+          `[data-main] [data-leave="${String(salesTeam.dn)}"]`
+        )
+        ?.click();
+      await until(() => refused(root));
+      expect(toast(root)).to.match(/^The server refused: Cannot remove/);
+    });
   });
 
   describe('Add members… and the × of a member, on a group’s card', () => {
@@ -590,9 +681,11 @@ describe('actions/groups', () => {
      */
     const selection = async (
       found: Record<string, Entry>,
-      answers?: (server: nock.Scope) => void
+      answers?: (server: nock.Scope) => void,
+      options: Partial<MountOptions> = {}
     ): Promise<Mounted & ReturnType<typeof panelOf>> => {
       const mounted = await mountConsole({
+        ...options,
         hash: 'users',
         scope: 'sophie.martin',
         answers: server => {
@@ -670,6 +763,25 @@ describe('actions/groups', () => {
       await settled(root);
       expect(root.querySelector<HTMLElement>('[data-main] .dc-bulk')?.hidden).to
         .be.true;
+    });
+
+    it('should say the rule of a group the server refuses the accounts of (#428)', async () => {
+      const { body } = await selection(
+        { 'sales-team': held('sales-team', ['']) },
+        server => {
+          server.post('/api/v1/ldap/groups/sales-team/members').reply(409, {
+            error: `The members of cn=sales-team,${groupsBase} are computed by the server from its rule`,
+          });
+        },
+        { ruleGroups }
+      );
+      const picker = pickerOf(body);
+      await picker.choose('grp');
+      click(body, '[data-add]');
+      await until(() => picker.error() !== '');
+      expect(picker.error()).to.equal(
+        'sales-team: The members of sales-team follow its rule: they cannot be added or removed by hand. Change the rule with Edit.'
+      );
     });
 
     it('should say the groups that took the same number in one sentence', async () => {

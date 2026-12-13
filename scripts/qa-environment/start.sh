@@ -66,6 +66,11 @@ done
 # The History (#419): ldap-rest's audit plugin, which reads the changes from core/ldap/onChange,
 # stores them in the stack's PostgreSQL (docker-compose.yaml) and serves them, scoped by
 # authzLinid1, to the console. Both instances record the writes made through them.
+#
+# The rule groups (#428): ldap-rest's ruleGroups plugin, the rule held in twakeMembershipRule
+# (ldap/twake-schema.ldif) and selecting among the users. Both instances keep the members as
+# accounts are written through them; the periodic recompute runs in the console's instance only,
+# at its default interval of a day, never during the e2e suite.
 mkdir -p "$GENERATED_DIR"
 static_schemas=/app/node_modules/ldap-rest/static/schemas
 cat >"$GENERATED_DIR/instances.env" <<ENV
@@ -74,7 +79,7 @@ DM_INSTANCE_API_PORT=8082
 DM_INSTANCE_API_AUTH_PLUGINS=core/auth/hmac,core/auth/authzLinid1
 DM_INSTANCE_API_AUTH_HMAC=qa-sync:qa-hmac-secret-qa-hmac-secret-qa-hmac:admin
 DM_INSTANCE_API_CONSOLE=false
-DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi,core/twake/lifecycleSchedule,core/ldap/onChange,core/ldap/audit
+DM_EXTRA_PLUGINS=core/storage,core/ldap/trashApi,core/twake/lifecycleSchedule,core/ldap/onChange,core/ldap/audit,core/ldap/ruleGroups
 DM_STORAGE_BACKEND=file
 DM_STORAGE_FILE_DIRECTORY=/tmp/ldap-rest-storage
 DM_TRASH_BASE=ou=trash,dc=example,dc=com
@@ -83,6 +88,9 @@ DM_TWAKE_LIFECYCLE_SCHEDULE_ENABLED=true
 DM_INSTANCE_API_TWAKE_LIFECYCLE_SCHEDULE_ENABLED=false
 DM_AUDIT_ENABLED=true
 DM_AUDIT_POSTGRES_URL=postgres://audit:audit@postgres:5432/audit
+DM_RULE_GROUP_ATTRIBUTE=twakeMembershipRule
+DM_RULE_GROUP_ACCOUNTS=users
+DM_INSTANCE_API_RULE_GROUP_RECOMPUTE_INTERVAL=0
 DM_LDAP_FLAT_SCHEMA=$static_schemas/qa/users.json,$static_schemas/twake/positions.json,$static_schemas/twake/nomenclature/twakeTitle.json,$static_schemas/twake/nomenclature/twakeAccountStatus.json,$static_schemas/twake/nomenclature/twakeListType.json,$static_schemas/twake/nomenclature/twakeMailboxType.json,$static_schemas/twake/nomenclature/twakeDomain.json
 ENV
 

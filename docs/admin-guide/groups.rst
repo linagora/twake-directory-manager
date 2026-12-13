@@ -117,6 +117,91 @@ Members can also be changed in the whole form:
 
 A deleted account is removed from the groups it belonged to.
 
+.. _rule-groups:
+
+Groups whose members follow a rule
+----------------------------------
+
+Where the server keeps groups from rules, the form of a group offers
+:guilabel:`Membership`:
+
+- :guilabel:`Chosen by hand`, the default: the members are those added and
+  removed as described above;
+- :guilabel:`From a rule`: the server chooses the members, and keeps them up
+  to date. The :guilabel:`Members` field is then hidden.
+
+A rule is made of conditions, of which the members match
+:guilabel:`all` or :guilabel:`any`. Each condition is a field and a value:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Field
+     - Value
+   * - The organization (:guilabel:`Department` with the Twake schemas)
+     - One of the organizations you administer, with
+       :guilabel:`Sub-organizations included` ticked to take those below it
+       too.
+   * - :guilabel:`Position`, :guilabel:`Title`
+     - One of the positions or titles of the directory.
+   * - The state (:guilabel:`Status`)
+     - :guilabel:`Active`, :guilabel:`Disabled`… as the console names them.
+   * - :guilabel:`Mail domain`
+     - The domain of the account's address, exactly: ``example.com`` does not
+       take ``sub.example.com``.
+
+:guilabel:`Add a condition` adds a row, the :guilabel:`×` of a row takes it
+out. :guilabel:`Check` asks the server how many accounts the rule selects,
+among those you can see, and names the first ones; nothing is saved. A rule
+the server refuses is said under it, in the server's words.
+
+Who may save which rule:
+
+- a rule **confined to organizations** — :guilabel:`all` the conditions with
+  an organization among them, or :guilabel:`any` of organizations only — is
+  saved by whoever administers **every** organization it names;
+- any other rule reaches accounts anywhere in the directory, and only the
+  global administrator may save it. Anyone else is told
+  :guilabel:`You may not save this rule…`.
+
+.. note::
+
+   A rule is a delegation. It takes in the accounts created later that match
+   it, wherever they are created; the server writes them as members with its
+   own rights, and whoever reads the group reads their names.
+
+The card of such a group says the rule in words, such as
+*Members from a rule: Department is Sales, sub-organizations included;
+Status is Active*, and lists the members without the :guilabel:`×` nor
+:guilabel:`Add members…`: the server refuses to add or remove one by hand.
+Where it can still be tried, from :guilabel:`Add to a group…` or the
+:guilabel:`×` of the group on an account's card, the console says why it is
+refused. To change the members, change the rule with :guilabel:`Edit`.
+Choosing :guilabel:`Chosen by hand` and saving turns the group back into an
+ordinary one: it keeps the members it has, which can then be changed by
+hand.
+
+A rule the console cannot show (written through the API in a form it does
+not know, or on a field the server no longer offers) is said so on the card
+and in the form, which keeps it as it is: the group's other fields are saved
+without it, and only :guilabel:`Chosen by hand` changes it.
+
+The accounts a rule may list as *always included* or *never included*,
+which only the API sets, are kept when the rule is changed in the console,
+and counted on the card.
+
+For the operations team: this needs ldap-rest's ``core/ldap/ruleGroups``
+plugin (with ``core/ldap/onChange``), its options
+``DM_RULE_GROUP_ATTRIBUTE=twakeMembershipRule`` and
+``DM_RULE_GROUP_ACCOUNTS=users``, and the directory schema amended with
+ldap-rest's ``twake-membership-rule-schema-amendment.ldif``, which adds the
+``twakeMembershipRule`` attribute to the ``twakeGroup`` and
+``twakeStaticGroup`` classes. Besides the updates made at each change of an
+account, the server recomputes every rule group once a day by default
+(``DM_RULE_GROUP_RECOMPUTE_INTERVAL``, in seconds), catching the changes made
+by other tools.
+
 .. _renaming-a-group:
 
 Renaming a group

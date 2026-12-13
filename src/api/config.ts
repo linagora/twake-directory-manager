@@ -10,6 +10,7 @@ import type { ConsoleFeatures, EntitySchema, LocalizedText } from '../types';
 import type { AccountServicesFeature } from './accountServices';
 import type { AuditFeature } from './audit';
 import type { LifecycleFeature } from './lifecycle';
+import type { RuleGroupsFeature } from './ruleGroups';
 import type { TrashFeature } from './trash';
 
 /** One entity of ldap-rest's `core/ldap/flatGeneric`. */
@@ -68,5 +69,7 @@ export interface ConfigResponse {
     audit?: AuditFeature;
     /** ldap-rest's `core/twake/accountServices` (2.10.0) */
     accountServices?: AccountServicesFeature;
+    /** ldap-rest's `core/ldap/ruleGroups` (2.10.0) */
+    ruleGroups?: RuleGroupsFeature;
   };
 }

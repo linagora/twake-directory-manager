@@ -98,6 +98,12 @@ export interface GroupPickerOptions {
    * Whom a hand-over is for (#421)
    */
   field?: { none: string; onChange(chosen: GroupChoice[]): void };
+  /**
+   * What the ids of the picker's elements start with, `dc-group` by default:
+   * another for each of several pickers on one page, the organizations of a
+   * membership rule's conditions (#428)
+   */
+  id?: string;
 }
 
 export class GroupPicker {
@@ -118,23 +124,24 @@ export class GroupPicker {
     const { translator } = this.options;
     const t = (key: string, values?: Record<string, string | number>): string =>
       translator.t(key, values);
+    const id = this.options.id ?? 'dc-group';
     const field = html`
         <div class="dc-field">
-          <label for="dc-group-search">${
+          <label for="${id}-search">${
             this.options.words?.field ?? t('groups.field')
           }</label>
           <div class="dc-tokens dc-picker">
             <ul class="dc-token-list" data-chosen></ul>
             <div class="dc-picker-box">
-              <input id="dc-group-search" type="search" class="dc-input"
+              <input id="${id}-search" type="search" class="dc-input"
                 autocomplete="off" role="combobox" aria-autocomplete="list"
-                aria-expanded="false" aria-controls="dc-group-results"
-                aria-describedby="dc-group-hint" />
-              <ul class="dc-picker-results" id="dc-group-results"
+                aria-expanded="false" aria-controls="${id}-results"
+                aria-describedby="${id}-hint" />
+              <ul class="dc-picker-results" id="${id}-results"
                 role="listbox" hidden></ul>
             </div>
           </div>
-          <p class="dc-hint" id="dc-group-hint">${
+          <p class="dc-hint" id="${id}-hint">${
             this.options.words?.hint ??
             t('groups.search', { count: SEARCH_MINIMUM })
           }</p>
@@ -174,9 +181,10 @@ export class GroupPicker {
   private bind(container: HTMLElement): void {
     const { translator } = this.options;
     const field = this.options.field;
+    const id = this.options.id ?? 'dc-group';
     const picker = container.querySelector<HTMLElement>('[data-group-picker]');
-    const input = picker?.querySelector<HTMLInputElement>('#dc-group-search');
-    const results = picker?.querySelector<HTMLElement>('#dc-group-results');
+    const input = picker?.querySelector<HTMLInputElement>(`#${id}-search`);
+    const results = picker?.querySelector<HTMLElement>(`#${id}-results`);
     const tokens = picker?.querySelector<HTMLElement>('[data-chosen]');
     const error = picker?.querySelector<HTMLElement>('[data-error]');
     const add = picker?.querySelector<HTMLButtonElement>('[data-add]');
@@ -253,7 +261,7 @@ export class GroupPicker {
         results,
         html`${candidates.map(
           (candidate, index) => html`
-        <li id="dc-group-option-${index}" role="option"
+        <li id="${id}-option-${index}" role="option"
           class="dc-picker-option${index === active ? ' dc-active' : ''}"
           aria-selected="${index === active ? 'true' : 'false'}"
           data-candidate="${index}" title="${candidate.dn}">${
@@ -268,11 +276,11 @@ export class GroupPicker {
       results.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       if (active < 0) return;
-      input.setAttribute('aria-activedescendant', `dc-group-option-${active}`);
+      input.setAttribute('aria-activedescendant', `${id}-option-${active}`);
       // The arrows walk past what the list shows: the option they reach is
       // brought into it.
       results
-        .querySelector<HTMLElement>(`#dc-group-option-${active}`)
+        .querySelector<HTMLElement>(`#${id}-option-${active}`)
         ?.scrollIntoView?.({ block: 'nearest' });
     };
     const held = (dn: string): boolean =>

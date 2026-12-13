@@ -7,7 +7,12 @@
  */
 
 import { readAppList } from '../console/apps';
-import type { AppLink, ConsoleFeatures, LocalizedText } from '../types';
+import type {
+  AppLink,
+  ConsoleFeatures,
+  LocalizedText,
+  SchemaAttribute,
+} from '../types';
 
 /** The deployment's settings; none until the configuration is read. */
 export class ConsoleSettings {
@@ -54,11 +59,17 @@ export class ConsoleSettings {
 
   /**
    * Whether the deployment hides an attribute from the forms, cards, lists
-   * and CSV files (`DM_CONSOLE_HIDDEN_ATTRIBUTES`).
+   * and CSV files (`DM_CONSOLE_HIDDEN_ATTRIBUTES`). A group's membership
+   * rule is left out of them too: a JSON document no one types, which the
+   * group's form and card show their own way (#428).
    *
    * @param name the attribute, in any case
+   * @param attr its schema, when known
    */
-  hides(name: string): boolean {
-    return this.hidden.has(name.toLowerCase());
+  hides(name: string, attr?: SchemaAttribute): boolean {
+    return (
+      this.hidden.has(name.toLowerCase()) ||
+      [attr?.role ?? []].flat().includes('membershipRule')
+    );
   }
 }

@@ -177,6 +177,40 @@ carries at most 4000 characters of names, so its URL stays under the 8 KB a
 reverse proxy commonly accepts. Members a call fails to read keep their
 identifier, and the card says so.
 
+### Groups from a rule
+
+Off by default. Turned on, a group's form offers _Membership_: _Chosen by
+hand_, as before, or _From a rule_, whose members the server keeps: _all_ or
+_any_ of conditions on the accounts' organization (with its
+sub-organizations or not), position, title, state or mail domain, the fields
+the server advertises. _Check_ says how many accounts the rule selects and
+names the first ones. The group's card says the rule in words (_Members from
+a rule: Department is Sales, sub-organizations included; Status is Active_)
+and lists the members without the × nor _Add members…_: the server refuses a
+hand edit of them, and where one can still be tried (the × of a group on an
+account's card, _Add to a group…_) the console says why it is refused. _Chosen by hand_ again
+turns it back into an ordinary group, which keeps its members.
+
+A rule is a delegation: it takes in the accounts created later that match it.
+The server lets a local administrator save a rule naming only organizations
+they administer; any other rule (naming none, or _any_ mixing an organization
+with another field) is the global administrator's. It needs ldap-rest's
+`core/ldap/ruleGroups`, and the directory's schema the attribute holding the
+rule (ldap-rest's `twake-membership-rule-schema-amendment.ldif`, adding
+`twakeMembershipRule` to `twakeGroup` and `twakeStaticGroup`):
+
+```
+DM_EXTRA_PLUGINS=core/ldap/onChange,core/ldap/ruleGroups
+DM_RULE_GROUP_ATTRIBUTE=twakeMembershipRule
+DM_RULE_GROUP_ACCOUNTS=users
+DM_RULE_GROUP_RECOMPUTE_INTERVAL=86400      # the default, in seconds
+```
+
+The console edits neither the _always included_ nor the _never included_
+accounts a rule may hold through the API: it keeps them, and the card counts
+them. See ldap-rest's
+[rule groups](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/rule-groups.md).
+
 ### Renaming and moving
 
 _Rename…_, in the _More_ menu of an account's or a group's card, gives it a

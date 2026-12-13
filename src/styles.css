@@ -1294,6 +1294,47 @@ th[aria-sort='descending'] .dc-sort::after {
   margin: 20px 0 0;
 }
 
+/* A group's membership rule (#428): one condition a row, wrapping on a
+   narrow screen; the field, "is", the value and its ×. */
+.dc-rule-conditions {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.dc-rule-condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 0;
+}
+
+.dc-rule-condition > .dc-input {
+  width: auto;
+  max-width: 100%;
+}
+
+.dc-rule-value {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dc-rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.dc-rule-names {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
 /* Change state: each state a radio, with what it means under its name. */
 .dc-state-choice {
   display: grid;

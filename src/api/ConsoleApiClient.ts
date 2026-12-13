@@ -20,7 +20,6 @@ import type {
   OrganizationNode,
   PasswordPolicies,
   PasswordPolicy,
-  Refusal,
   Scope,
   SchemaAttribute,
   TransitAddressAttributes,
@@ -52,12 +51,14 @@ import {
   readMemberEntries,
   type MemberEntries,
 } from './groupEntries';
+import { statusError, tooBroad } from './errors';
 import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
 import { ServiceRoutes } from './accountServices';
 import { AuditRoutes } from './audit';
 import { LifecycleRoutes } from './lifecycle';
 import { RenameRoutes } from './renames';
+import { RuleRoutes } from './ruleGroups';
 import { TrashRoutes } from './trash';
 import { readTransitTargets, type TransitTargets } from './transitTargets';
 import {
@@ -68,6 +69,7 @@ import {
 import { mailDomainLookup, type MailDomains } from './mailDomains';
 
 export type { MailDomains } from './mailDomains';
+export { tooBroad } from './errors';
 
 /** Tell whether an attribute carries a role, single or among several. */
 export function hasRole(
@@ -291,63 +293,6 @@ function toValues(value: string | string[] | undefined): string[] {
   return Array.isArray(value) ? value.map(String) : [String(value)];
 }
 
-/**
- * An `Error` carrying the status the answer came with. The status is what
- * tells an endpoint the server does not serve from one it refused, so it is
- * attached whatever the body turned out to hold. A refusal ldap-rest
- * describes (see {@link Refusal}) is attached too, for the console to say it
- * in its own words.
- *
- * @param message message to show
- * @param status HTTP status of the answer
- * @param body the answer, when it was JSON
- * @returns the error to throw
- */
-function statusError(
-  message: string,
-  status: number,
-  body?: unknown
-): Error & { status: number; refusal?: Refusal } {
-  const error = new Error(message) as Error & {
-    status: number;
-    refusal?: Refusal;
-  };
-  error.status = status;
-  const { code, attribute, value, domains } = (body ?? {}) as Record<
-    string,
-    unknown
-  >;
-  if (typeof code === 'string')
-    error.refusal = {
-      code,
-      ...(typeof attribute === 'string' ? { attribute } : {}),
-      ...(typeof value === 'string' ? { value } : {}),
-      ...(Array.isArray(domains) ? { domains: domains.map(String) } : {}),
-    };
-  return error;
-}
-
-/**
- * Whether a failure is one a search too broad for the directory ends in.
- *
- * `422` is ldap-rest saying so, and `502` or `504` a proxy giving up on the
- * unbounded search before the server did. The last two have other causes
- * too, which is why what is said about them stays hedged — but each is
- * worth trying something narrower after.
- *
- * Not `500`. ldap-rest 0.12.0 reported the same refusal that way, and this
- * read every `500` as too broad for it; on a current server a `500` is a
- * failure of the server's own, and advising a narrower search hid it — a
- * pointer search even passed it off as an answer cut short.
- *
- * @param err what a request threw
- * @returns true for those three statuses
- */
-export function tooBroad(err: unknown): boolean {
-  const status = (err as { status?: number } | null)?.status;
-  return status === 422 || status === 502 || status === 504;
-}
-
 export class ConsoleApiClient {
   private readonly origin: string;
   private apiPrefix = '/api';
@@ -388,6 +333,8 @@ export class ConsoleApiClient {
   readonly audit = new AuditRoutes((path, init) => this.call(path, init));
   /** The state of an account's Twake services, set up again (#420) */
   readonly services = new ServiceRoutes((path, init) => this.call(path, init));
+  /** The groups whose members follow a rule (#428) */
+  readonly rules = new RuleRoutes((path, init) => this.call(path, init));
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -550,6 +497,7 @@ export class ConsoleApiClient {
     this.lifecycle.discover(config.features.lifecycle);
     this.audit.discover(config.features.audit);
     this.services.discover(config.features.accountServices);
+    this.rules.discover(config.features.ruleGroups);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);
@@ -652,7 +600,7 @@ export class ConsoleApiClient {
         ...entity.schema,
         attributes: Object.fromEntries(
           Object.entries(entity.schema.attributes).filter(
-            ([name]) => !this.settings.hides(name)
+            ([name, attr]) => !this.settings.hides(name, attr)
           )
         ),
       },
