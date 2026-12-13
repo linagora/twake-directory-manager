@@ -279,6 +279,9 @@ lock and change the state (see :doc:`scope`).
 
 #. Leave :guilabel:`Require a change at next sign-in` checked (recommended)
    unless there is a reason not to.
+   The console marks the account in the directory (``pwdReset``); whether
+   the user is asked for a new password depends on the password policy and
+   the identity provider (see :ref:`force-change`).
 #. Click :guilabel:`Reset password`.
 
 A generated password is shown **only once**, in the same panel, now titled
@@ -289,6 +292,24 @@ without having clicked :guilabel:`Copy` first asks
 :guilabel:`Close without copying the password?`, answered with
 :guilabel:`Close` or :guilabel:`Back`. A typed password ends with the message
 :guilabel:`Password changed` instead.
+
+.. _force-change:
+
+Who asks for the change at next sign-in
+---------------------------------------
+
+:guilabel:`Require a change at next sign-in` sets ``pwdReset`` on the
+account. The user is asked for a new password only when both hold:
+
+- the account's password policy requires it: :guilabel:`Change required
+  after a reset` (``pwdMustChange``) under :guilabel:`Changes` (see
+  :doc:`password-policies`). Without it the directory ignores ``pwdReset``;
+- the identity provider reads the password policy control the directory
+  answers the sign-in with. LemonLDAP::NG does once its LDAP password policy
+  control is enabled; Dex does not, and signs the user in as usual.
+
+Otherwise, give the user the password through a safe channel and ask them to
+change it themselves.
 
 .. _reset-passwords:
 
@@ -306,6 +327,9 @@ incident, the passwords are reset together:
    generated for each account and shown once.
 #. Leave :guilabel:`Require a change at next sign-in` checked (recommended)
    unless there is a reason not to.
+   The console marks the account in the directory (``pwdReset``); whether
+   the user is asked for a new password depends on the password policy and
+   the identity provider (see :ref:`force-change`).
 #. Click :guilabel:`Reset N passwords`.
 
 The accounts are reset one after the other, the panel counting them; the

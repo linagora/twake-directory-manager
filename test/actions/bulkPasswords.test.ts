@@ -150,6 +150,13 @@ describe('actions/bulkPasswords', () => {
     expect(
       body.querySelector('label[for="dc-bulk-force-change"]')?.textContent
     ).to.equal('Require a change at next sign-in');
+    // Whether the change is asked is the policy's and the identity provider's doing (#429).
+    expect(
+      body.querySelector(`#${force?.getAttribute('aria-describedby')}`)
+        ?.textContent
+    ).to.equal(
+      'Asked at sign-in only if the account’s password policy requires a change after a reset, and the identity provider applies it.'
+    );
     expect(body.querySelector('button[type="submit"]')?.textContent).to.equal(
       'Reset 2 passwords'
     );

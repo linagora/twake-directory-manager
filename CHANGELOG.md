@@ -124,6 +124,9 @@ Built on ldap-rest 2.12.0.
 
 ### Bug Fixes
 
+- _Require a change at next sign-in_ says it needs a policy requiring the
+  change and an identity provider applying it, which Dex does not (#429)
+
 - Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the branch holding
   the accounts: from ldap-rest 2.9.0 an account's lock, password expiry and
   password policy are served only directly under it, and it defaults to
