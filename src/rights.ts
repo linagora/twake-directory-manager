@@ -712,6 +712,53 @@ export class Rights {
   }
 
   /**
+   * Whether the caller may give an account or a group a new identifier
+   * (#410): the server publishes the entity's rename, and the caller may
+   * both change and delete the entry. ldap-rest judges a rename where the
+   * entry stays (`ldaprenamerequest`) on the branch it is attached to, as a
+   * delete of it: `delete` there, then `write` there as the destination.
+   * Not the caller's own account: the session names it by its DN, which the
+   * rename changes under it. Reference data is left out: the values the
+   * accounts point at are kept outside the console.
+   *
+   * @param entity entity the entry belongs to
+   * @param entry the entry, as read
+   */
+  renames(entity: EntityDescriptor, entry: Entry): boolean {
+    const user = this.user;
+    return (
+      !!entity.renames &&
+      (entity.kind === 'group' ||
+        (entity.kind === 'flat' && !!entity.organizationLink)) &&
+      !!entry.dn &&
+      !(user && comparableDn(String(entry.dn)) === comparableDn(user)) &&
+      this.writes(entity, entry) &&
+      this.deletes(entity, entry)
+    );
+  }
+
+  /**
+   * Whether the caller may move an organization under another (#410), as
+   * its card offers Delete: ldap-rest asks for delete where it leaves and
+   * write where it goes, which Move… offers only among the organizations
+   * the caller writes. Neither the top of the tree nor the transit branch
+   * moves, nor anything in it.
+   *
+   * @param dn the organization
+   * @param top the top of the organization tree
+   */
+  movesOrganization(dn: string, top: string): boolean {
+    const transit = this.transit;
+    return (
+      !!top &&
+      withinDn(dn, top) &&
+      comparableDn(dn) !== comparableDn(top) &&
+      !(transit && withinDn(dn, transit)) &&
+      this.organizationRights(dn).delete
+    );
+  }
+
+  /**
    * Whether the caller is the helpdesk of an account (#424), as the server
    * judges it: the narrowest branch holding it grants no write, and the
    * caller is helpdesk of a branch holding it, that one or an enclosing one,

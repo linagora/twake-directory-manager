@@ -20,6 +20,8 @@ export interface FlatResource {
   mainAttribute: string;
   base: string;
   schema: EntitySchema;
+  /** Its routes; `rename` changes an entry's identifier (#410) */
+  endpoints?: { rename?: string };
 }
 
 /** `GET /v1/config`. */
@@ -33,13 +35,14 @@ export interface ConfigResponse {
       base?: string;
       mainAttribute?: string;
       schema?: EntitySchema;
+      endpoints?: { rename?: string };
     };
     ldapOrganizations?: {
       enabled?: boolean;
       topOrganization?: string;
       organizationClass?: string[];
       pathSeparator?: string;
-      endpoints?: { search?: string };
+      endpoints?: { search?: string; move?: string };
       schema?: EntitySchema;
     };
     openidconnect?: { endpoints?: { logout?: string } };

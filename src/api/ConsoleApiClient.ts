@@ -55,6 +55,7 @@ import {
 import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
 import { LifecycleRoutes } from './lifecycle';
+import { RenameRoutes } from './renames';
 import { TrashRoutes } from './trash';
 import { readTransitTargets, type TransitTargets } from './transitTargets';
 import {
@@ -379,6 +380,8 @@ export class ConsoleApiClient {
   readonly lifecycle = new LifecycleRoutes((path, init) =>
     this.call(path, init)
   );
+  /** The renames of accounts and groups, the moves of organizations (#410) */
+  readonly renames = new RenameRoutes((path, init) => this.call(path, init));
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -560,6 +563,7 @@ export class ConsoleApiClient {
           schema: resource.schema,
           endpoint: `${this.apiPrefix}/v1/ldap/${resource.pluralName}`,
           kind: 'flat',
+          renames: !!resource.endpoints?.rename,
         })
       );
     }
@@ -578,6 +582,7 @@ export class ConsoleApiClient {
           schema: groups.schema,
           endpoint: `${this.apiPrefix}/v1/ldap/groups`,
           kind: 'group',
+          renames: !!groups.endpoints?.rename,
         })
       );
     }
@@ -587,6 +592,7 @@ export class ConsoleApiClient {
       this.pathSeparator = organizations.pathSeparator || ' / ';
       this.topOrganization = organizations.topOrganization;
       this.organizationSearchable = !!organizations.endpoints?.search;
+      this.renames.discover(organizations.endpoints?.move);
       this.organizationPathAttribute = roleAttribute(
         organizations.schema,
         'organizationPath'

@@ -514,7 +514,8 @@ export class EntityForm {
       // The state an account starts in is chosen, not computed (#418).
       if (attr.generated || attr.readOnly) return !entry && pick.offers(attr);
       // The identifier is the RDN: chosen once, then changed through the
-      // rename endpoint rather than by editing the field.
+      // rename endpoint, by Rename… on the card (#410), rather than by
+      // editing the field.
       if (name === entity.mainAttribute && entry) return false;
       return true;
     });

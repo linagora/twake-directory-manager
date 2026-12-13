@@ -140,6 +140,45 @@ Select the organization, click :guilabel:`Edit`, change the fields, then
 :guilabel:`Save`. To empty a field, clear its value; to remove one value from
 a multi-valued field, click the :guilabel:`×` after it.
 
+.. _moving-an-organization:
+
+Moving an organization
+----------------------
+
+In a reorganization, a department moves under another division with
+everything it holds:
+
+#. Select the organization, open :guilabel:`More`, click
+   :guilabel:`Move…`.
+#. Under :guilabel:`Under the organization`, choose its new parent: the
+   organizations you administer are offered, less the organization itself,
+   its sub-organizations and the one it is under now (over a very large
+   tree, type a few characters of the organization’s name or path and
+   choose it).
+#. Click :guilabel:`Move`.
+
+Its sub-organizations, and the accounts and groups attached to it or below
+it, move with it: the server gives each its new :guilabel:`Department path`
+(``Engineering / feat-4-org`` once ``Sales / feat-4-org`` is moved under
+Engineering) before it answers. The tree is read again where it left and
+where it went, and the moved organization is selected.
+
+:guilabel:`Move…` is offered where :guilabel:`Delete` is, to the
+administrators of the organization’s parent, who must also administer the
+new one: a local administrator moves the sub-organizations of their
+organization among its own sub-organizations, not their organization
+itself. Neither the root organization nor the transit organization moves,
+and nothing moves into the transit organization.
+
+A refusal is said in the panel, which stays open. When the server moved the
+organization but could not update every entry under it, the panel says so:
+:guilabel:`Retry` finishes the update. A server that does not load
+``core/ldap/departmentSync`` refuses every move, and the panel says so; the
+image loads it.
+
+An organization’s :guilabel:`Name` cannot be changed from the console: the
+server publishes no route renaming one.
+
 Deleting an organization
 ------------------------
 
@@ -147,7 +186,7 @@ Select the organization, open :guilabel:`More`, click :guilabel:`Delete`,
 then :guilabel:`Delete organization`.
 
 The server refuses to delete an organization that is not empty: first delete
-or move its sub-organizations, and attach its accounts and groups elsewhere
+or move its sub-organizations (see :ref:`moving-an-organization`), and attach its accounts and groups elsewhere
 (or delete them).
 
 .. warning::

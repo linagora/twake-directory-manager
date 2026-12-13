@@ -60,6 +60,8 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   │                       parent, a refusal said under the field at fault
     │   ├── groups.ts           Add to a group… and Add members…, the ×s of a card's
     │   │                       relations, Add to a group… on a selection
+    │   ├── rename.ts           Rename… of an account or a group, Move… of an organization,
+    │   │                       Retry when the server left references behind (#410)
     │   └── policies.ts         Apply a password policy… on a selection (#426)
     ├── components/
     │   ├── EntityList.ts       search, list, selection, CSV export
@@ -89,6 +91,8 @@ src/index.ts                public exports: DirectoryConsole, four components
     │                           good, and which deletes it keeps
     ├── api/lifecycle.ts        the dates the server disables and deletes accounts
     │                           on, and what falls due, for the Overview's Upcoming
+    ├── api/renames.ts          the rename of an account or a group, the move of an
+    │                           organization, and whether each finished (#410)
     ├── api/config.ts           the answer of /v1/config, as the client reads it
     ├── api/delegations.ts      who holds a role on the organizations (authz/delegations)
         ├── importer.ts, csv.ts     reading a CSV file and resolving its values

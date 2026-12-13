@@ -252,6 +252,20 @@ export interface ConsoleContext {
     dn: string
   ): Promise<void>;
   /**
+   * Give an account or a group a new identifier, from its card (see
+   * `RenameActions.rename`, #410)
+   */
+  rename(entity: EntityDescriptor, id: string, entry: Entry): void;
+  /**
+   * Move an organization under another, from its card (see
+   * `RenameActions.moveOrganization`, #410)
+   */
+  moveOrganization(
+    entity: EntityDescriptor,
+    entry: Entry,
+    dn: string
+  ): Promise<void>;
+  /**
    * An entry's members or groups, as its card lists them. `strict` fails
    * a search of groups that cannot be made, rather than finding none.
    */

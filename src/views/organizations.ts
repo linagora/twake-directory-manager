@@ -353,6 +353,19 @@ export class OrganizationsView {
           ctx.report
         );
       },
+      // Not the top of the tree nor the transit branch, and only where
+      // Delete is offered: the server asks for the same right (#410).
+      onMove:
+        ctx.api.renames.movesOrganizations &&
+        rights.movesOrganization(node.dn, entity.base)
+          ? (): void => {
+              background(
+                () => ctx.moveOrganization(entity, entry, node.dn),
+                'moveOrganization',
+                ctx.report
+              );
+            }
+          : undefined,
       // What the tree's "+" does, said in words where the reader is looking:
       // the "+" shows on a row only once it is pointed at or selected.
       onCreateChild: rights.createsUnder(node.dn)

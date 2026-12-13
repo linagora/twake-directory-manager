@@ -47,14 +47,28 @@ variable too — see the
 
 `DM_PLUGINS` is composed when the container starts, from three parts:
 
-| Variable             | Default                                                                                                                                                                                                   | What it is                                                                  |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `DM_AUTH_PLUGINS`    | `core/auth/openidconnect,core/auth/authzLinid1`                                                                                                                                                           | Who the caller is, and which branches they administer                       |
-| `DM_CONSOLE_PLUGINS` | `core/static`, `/app/plugins/{consoleRoot,consoleSettings}.mjs`, `core/configApi`, `core/ldap/{flatGeneric,groups,organizations,enterpriseRules,accountLifecycle,passwordPolicy}`, `core/auth/authzScope` | What the console reads and writes                                           |
-| `DM_EXTRA_PLUGINS`   | _(empty)_                                                                                                                                                                                                 | Anything else: `core/twake/james`, `core/ldap/trash`, `core/auth/crowdsec`… |
+| Variable             | Default                                                                                                                                                                                                      | What it is                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `DM_AUTH_PLUGINS`    | `core/auth/openidconnect,core/auth/authzLinid1`                                                                                                                                                              | Who the caller is, and which branches they administer                       |
+| `DM_CONSOLE_PLUGINS` | `core/static`, `/app/plugins/{consoleRoot,consoleSettings}.mjs`, `core/configApi`, `core/ldap/{groups,organizations,departmentSync,enterpriseRules,accountLifecycle,passwordPolicy}`, `core/auth/authzScope` | What the console reads and writes                                           |
+| `DM_EXTRA_PLUGINS`   | _(empty)_                                                                                                                                                                                                    | Anything else: `core/twake/james`, `core/ldap/trash`, `core/auth/crowdsec`… |
 
 `DM_PLUGINS_OVERRIDE` replaces the whole list, for a deployment that knows
 exactly what it wants.
+
+`core/ldap/departmentSync` keeps the accounts and groups attached to an
+organization in step with it: when an organization moves (or is renamed by
+code using the server), it gives each entry attached to it or below it the
+new organization link and _Department path_, and, with
+`core/ldap/enterpriseRules`, points every other reference at the new DN.
+ldap-rest refuses every organization move without it, so a list that leaves
+it out leaves _Move…_ refused. It reads the link and path attributes from the
+schemas' `organizationLink` and `organizationPath` roles
+(`twakeDepartmentLink` and `twakeDepartmentPath` with the Twake schemas,
+which are also the defaults of `DM_LDAP_ORGANIZATION_LINK_ATTRIBUTE` and
+`DM_LDAP_ORGANIZATION_PATH_ATTRIBUTE`): nothing to configure. A move costs a
+search per attribute that could name each moved entry; an equality index on
+those attributes keeps it cheap in a large tree.
 
 `/app/plugins/consoleRoot.mjs` sends the bare host to the console; a list
 that leaves it out leaves `/` unanswered. `/app/plugins/consoleSettings.mjs`
@@ -162,6 +176,33 @@ accounts through theirs by `ids=`, 200 a call, five calls at once; a call
 carries at most 4000 characters of names, so its URL stays under the 8 KB a
 reverse proxy commonly accepts. Members a call fails to read keep their
 identifier, and the card says so.
+
+### Renaming and moving
+
+_Rename…_, in the _More_ menu of an account's or a group's card, gives it a
+new identifier (_New identifier_, _New name_ for a group), held to the
+creation form's rule; the card then opens at its new address. With
+`core/ldap/enterpriseRules`, which the image loads, the server points the
+groups, owners and delegations naming it at the new DN before it answers, so
+memberships follow; without it, the entry is renamed and what named it keeps
+the former DN. _Move…_, in the _More_ menu of an organization's card, puts
+it under another organization the caller administers (not itself, not below
+itself, not where it is, not the transit branch, not above the tree's top);
+its sub-organizations, accounts and groups follow, with their _Department
+path_, and the tree selects it where it now stands. Both are offered where
+the server publishes the route (`rename` of the users and groups,
+`ldapOrganizations.endpoints.move`) and the caller may do it: Edit's and
+Delete's rights on the entry for a rename, which ldap-rest judges as a
+delete where the entry stays, never on one's own account; Delete's for a
+move, never on the top organization nor the transit branch. A refusal, a
+taken identifier included, is said in the panel, which stays open; when the
+server did the rename or move but left some references behind (`207`), the
+panel says so and _Retry_ sends the same request, which finishes them. A
+move needs `core/ldap/departmentSync` (_Plugins_): ldap-rest answers every
+move with `503` without it (its [organizations
+documentation](https://github.com/linagora/ldap-rest/blob/v2.12.0/docs/usage/plugins/ldap/organizations.md#move-organization)),
+which the panel says. Organizations are not renamed: ldap-rest publishes no
+route.
 
 ### Searching the directory
 

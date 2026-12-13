@@ -20,7 +20,7 @@ import type { EntityDescriptor, Entry } from '../types';
  * The page of `#/<entity>/<id>`. Made anew for each drawing: it holds
  * nothing from one to the next, the card it draws reading the entry again.
  * What the card offers — Edit, Delete, Change state…, Reset password,
- * Claim…, Hand over, Add to a group…, Add members…, the ×s — is started
+ * Claim…, Rename…, Hand over, Add to a group…, Add members…, the ×s — is started
  * through the context, which draws the card again once it is done.
  */
 export class EntryView {
@@ -196,6 +196,11 @@ export class EntryView {
               ctx.report
             )
         : undefined,
+      // Where the server renames and the caller may change it (#410).
+      onRename:
+        !readOnly && rights.renames(entity, entry)
+          ? (): void => ctx.rename(entity, id, entry)
+          : undefined,
       pointerLabel: named,
       relations,
       readMembers: (items): Promise<void> => readMemberRows(ctx, items),

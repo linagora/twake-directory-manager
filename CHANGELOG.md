@@ -7,6 +7,9 @@ Built on ldap-rest 2.12.0.
 
 ### Features
 
+- _Rename…_ on an account's or a group's card and _Move…_ on an organization's,
+  memberships and Department paths following; the image loads `core/ldap/departmentSync` (#410)
+
 - _Administrators_ lists who holds a role on which organization, with a CSV export; _Who administers this_ on a card says it for one entry (#413, #422)
 
 - _Search the directory_ in the header (`/`): accounts, groups and organizations in one box (#414)

@@ -46,7 +46,11 @@ test.describe('USER user accounts', () => {
       'Change state…',
       'More',
     ]);
-    await expect(card.moreActions()).toHaveText(['Hand over', 'Delete']);
+    await expect(card.moreActions()).toHaveText([
+      'Rename…',
+      'Hand over',
+      'Delete',
+    ]);
     await expect(card.moreMenu).toBeHidden();
     await expect(card.changeState).toBeVisible();
 
@@ -91,11 +95,13 @@ test.describe('USER user accounts', () => {
     await card.moreButton.focus();
     await page.keyboard.press('Enter');
     await expect(card.moreButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(card.action('Rename…')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
     await expect(card.action('Hand over')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(card.action('Delete')).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(card.action('Hand over')).toBeFocused();
+    await expect(card.action('Rename…')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(card.moreMenu).toBeHidden();
     await expect(card.moreButton).toHaveAttribute('aria-expanded', 'false');
@@ -161,7 +167,7 @@ test.describe('USER user accounts', () => {
     await form.fill('Email', `${uid}@example.com`);
     // the identifier the server will take from it, before it is created
     await expect(form.identifier('Email')).toHaveText(
-      `Identifier: ${uid} (sign-in name, cannot be changed later). A number is added to it if it is already taken.`
+      `Identifier: ${uid} (sign-in name, changed later with Rename…). A number is added to it if it is already taken.`
     );
     await form.select('Title', 'Mr');
     await form.select('Position', 'Software Engineer');

@@ -100,7 +100,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 
 ## User accounts
 
-- [x] USER-01 (P1) Account card: the full name as heading, the identifier and address under it, details grouped under headings, empty fields folded, the mailbox size rounded, Hand over and Delete in a More menu worked from the keyboard (#133), its Groups each with its type (#129) — `users.spec.ts`
+- [x] USER-01 (P1) Account card: the full name as heading, the identifier and address under it, details grouped under headings, empty fields folded, the mailbox size rounded, Rename…, Hand over and Delete in a More menu worked from the keyboard (#133, #410), its Groups each with its type (#129) — `users.spec.ts`
 - [x] USER-02 (P1) Create an account through the form — `users.spec.ts`
 - [x] USER-03 (P2) Form validation before sending — `users.spec.ts`
 - [x] USER-04 (P2) Server rules: unique address and allowed domain — `users.spec.ts` (each said under _Email_ in the console's words, the field invalid and focused, the toast pointing there; the taken address also in French)
@@ -117,6 +117,8 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] USER-15 (P2) The creation form writes the full name, completes the domain after "@" and folds the optional fields, opening them on a refused value — `users.spec.ts` (#105; v0.8.0 to v0.10.0, after the plan's audit; the domains offered are those the department and the organizations above it link)
 - [x] USER-16 (P2) An account's Groups, each with its type: Add to a group… joins groups chosen by search, by click or Enter, the arrows walking the suggestions, the × takes the account out of one in one click, with the keyboard too; a local administrator is offered, and gets a × on, the groups of their branch only — `users.spec.ts` (#129; not in the plan; on groups of the test's own, in Sales and Engineering, and as a `tenant` rather than sophie.martin)
 - [x] USER-18 (P3) The New user form offers the account's State, Active by default with its help line: a Disabled account is created Disabled, the state in the creation request, no state call — `users.spec.ts` (#418)
+- [x] USER-19 (P2) Rename… an account: the card opens at the new identifier, its groups kept, the new identifier signs in — `rename.spec.ts` (#410; not in the plan; on an account of the test's own)
+- [x] USER-20 (P2) Rename… to a taken identifier (alice) is refused under the field, nothing changed — `rename.spec.ts` (#410)
 
 ## Groups
 
@@ -132,6 +134,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] GROUP-14 (P2) Members table and Export members — `groups.spec.ts` (name, identifier, email, state, the Group tag of a nested group, the CSV, #416)
 - [x] GROUP-15 (P3) The members table pages like the lists — `groups.spec.ts` (#416)
 - [x] GROUP-16 (P2) A delegated group's reader exports the members they see — `groups.spec.ts` (sophie.martin, all-staff, #416)
+- [x] GROUP-17 (P2) Rename… a group: members and owners unchanged, its members' cards list it by its new name — `rename.spec.ts` (#410)
 
 ## Organizations
 
@@ -147,12 +150,15 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] ORG-10 (P1) Filter finds an organization under a closed branch, selecting a row opens it, its "+" stays shown, and the card's New organization here creates under it — `organizations.spec.ts` (#132)
 - [x] ORG-11 (P2) A local administrator's filter finds only their branch's organizations — `organizations.spec.ts` (#132)
 - [x] ORG-12 (P1) The card's People and Groups rows open the entry's card (click, Enter, Back returns), New user here shows where the caller creates (sophie.martin on Sales / France, not alice), and creates with the department set, the new account joining the table without a reload — `organizations.spec.ts` (#128; the tables are named by their headings, count included, #218)
+- [x] ORG-13 (P2) Move… an organization under another: the tree shows it there, selected, and its people's Department path follows — `rename.spec.ts` (#410; within the test's `tenant` rather than Sales and Engineering, which the scope cases read whole)
+- [x] ORG-14 (P2) A local administrator has no Move on their own organization, and moves a sub-organization only among theirs, not into itself, below it nor where it is — `rename.spec.ts` (#410; as a `tenant` rather than sophie.martin)
+- [x] ORG-15 (P3) The root organization has no Move — `rename.spec.ts` (#410)
 
 ## Transit: hand over and claim
 
 - [x] TRANSIT-01 (P1) Hand an account over to transit — `transit.spec.ts` (the confirmation names the person and the organization they leave, #131; the toast names it too, the banner link counts what waits, and the Transit card offers the local administrator neither Edit nor Delete, #127)
 - [x] TRANSIT-02 (P1) Claim an entry into one's own organization — `transit.spec.ts` (the button reads Claim into {organization}, the organization alone, and follows the select, #131)
-- [x] TRANSIT-03 (P3) Admin sees full actions on an entry in transit — `transit.spec.ts` (and keeps Edit and Delete on the Transit card, #127)
+- [x] TRANSIT-03 (P3) Admin sees full actions on an entry in transit, Rename… included (#410) — `transit.spec.ts` (and keeps Edit and Delete on the Transit card, #127)
 - [x] TRANSIT-04 (P2) Hand over and claim a group — `transit.spec.ts` (the toast names the organization it leaves, #127)
 - [x] TRANSIT-05 (P3) Account with no rights to claim into — `transit.spec.ts`
 - [x] TRANSIT-06 (P1) The Overview lists what waits in transit with Claim… on each row, first among its sections, and a claim from there takes the entry off the list without a reload — `transit.spec.ts` (the exact count and the absence of the section with Transit empty are unit-tested: other tests put entries in transit in parallel, #127)
