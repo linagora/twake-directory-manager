@@ -5,7 +5,9 @@
  * (`HistoryFeed`).
  *
  * A record says what the server stored and nothing more: a password, or a
- * binary value, is said to have changed, its value never recorded.
+ * binary value, is said to have changed, its value never recorded. What the
+ * console hides elsewhere it leaves out here too, save a group's membership
+ * rule, said as the group's card says it (#453).
  *
  * @module twake-directory-manager/components/HistoryList
  */
@@ -33,6 +35,12 @@ export interface HistoryNaming {
   organizationRoot?: string;
   /** The address of an entry's card, none for one no page shows */
   relationHref?(dn: string): string | undefined;
+  /** Whether the console hides an attribute: its changes are left out */
+  hides?(name: string): boolean;
+  /** The attribute holding a group's membership rule (#428) */
+  ruleAttribute?: string;
+  /** A membership rule as the group's card says it */
+  ruleWords?: (raw: string) => string;
 }
 
 /** A record in words. */
@@ -128,6 +136,32 @@ function changeLine(
 }
 
 /**
+ * A change of a group's membership rule: _Membership: old → new_, each rule
+ * as the group's card says it rather than as its JSON. A rule the server cut
+ * is said to be one too long to be recorded whole, not one the console cannot
+ * read: the group's rule may be fine.
+ */
+function ruleLine(
+  naming: HistoryNaming,
+  ruleWords: (raw: string) => string,
+  delta: AuditDelta
+): string {
+  const t = naming.translator.t.bind(naming.translator);
+  const ruleText = (values: string[] | undefined): string => {
+    const raw = values?.[0];
+    if (!raw) return '—';
+    return delta.valueTruncated && raw.length >= VALUE_CAP
+      ? t('history.change.ruleCut')
+      : ruleWords(raw);
+  };
+  return t('history.change.value', {
+    attribute: t('rule.membership'),
+    from: ruleText(delta.removed),
+    to: ruleText(delta.added),
+  });
+}
+
+/**
  * A record in words.
  *
  * @param record as the server lists it
@@ -157,9 +191,16 @@ export function describeRecord(
   // An entry created or deleted lists every value it held: its classes say
   // nothing to the reader.
   const whole = record.operation === 'created' || GONE.has(record.operation);
+  const { ruleWords } = naming;
+  const ruleAttribute = naming.ruleAttribute?.toLowerCase();
   const changes = Object.entries(record.deltas ?? {})
     .filter(([name]) => !(whole && name.toLowerCase() === 'objectclass'))
-    .map(([name, delta]) => changeLine(naming, label(name), delta));
+    .filter(([name]) => !naming.hides?.(name))
+    .map(([name, delta]) =>
+      ruleWords && name.toLowerCase() === ruleAttribute
+        ? ruleLine(naming, ruleWords, delta)
+        : changeLine(naming, label(name), delta)
+    );
   const where = [record.org, record.orgTo]
     .filter((dn): dn is string => !!dn)
     .map(dn => naming.pathOf(dn))

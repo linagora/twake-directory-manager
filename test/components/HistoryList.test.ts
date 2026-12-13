@@ -285,6 +285,69 @@ describe('HistoryList', () => {
     ]);
   });
 
+  it('should leave out what the console hides, and say a rule in words (#453)', () => {
+    const hiding: HistoryNaming = {
+      ...naming(),
+      hides: name => name.toLowerCase() === 'mobile',
+      ruleAttribute: 'twakeMembershipRule',
+      ruleWords: raw => `the rule ${raw.length}`,
+    };
+    const rule = {
+      ...changed,
+      dn: `cn=staff,${groups}`,
+      type: 'group',
+      deltas: { twakemembershiprule: { removed: ['{}'], added: ['{"a":1}'] } },
+    } satisfies AuditRecord;
+    expect(describeRecord(rule, hiding).changes).to.deep.equal([
+      'Membership: the rule 2 → the rule 7',
+    ]);
+    expect(describeRecord(changed, hiding).changes).to.deep.equal([
+      'Password: changed (the value is not recorded)',
+    ]);
+    // A record left with no line still says what was done to which entry
+    const container = page();
+    const hidden = { ...changed, deltas: { mobile: changed.deltas?.Mobile } };
+    render(container, historyItems([hidden], hiding, true));
+    expect(container.querySelector('.dc-history-head')?.textContent).to.equal(
+      'Changed alice (Account)'
+    );
+    expect(container.querySelector('.dc-history-changes')).to.equal(null);
+    // And the file, as the list
+    const table = parseCsv(historyCsv([rule, hidden], hiding));
+    expect(table.rows.map(row => row[7])).to.deep.equal([
+      'Membership: the rule 2 → the rule 7',
+      '',
+    ]);
+  });
+
+  it('should say a rule the server cut as too long to be recorded (#453)', () => {
+    const cut = `{"all":[${'x'.repeat(1024)}`;
+    const ruling: HistoryNaming = {
+      ...naming(),
+      ruleAttribute: 'twakeMembershipRule',
+      ruleWords: raw => `the rule ${raw.length}`,
+    };
+    const words = describeRecord(
+      {
+        ...changed,
+        dn: `cn=staff,${groups}`,
+        type: 'group',
+        deltas: {
+          twakeMembershipRule: {
+            removed: ['{}'],
+            added: [cut],
+            valueTruncated: true,
+          },
+        },
+      },
+      ruling
+    );
+    // The whole side is said as the card says it, the cut one as cut
+    expect(words.changes).to.deep.equal([
+      'Membership: the rule 2 → a rule too long to be recorded whole',
+    ]);
+  });
+
   it('should mark a value the server cut', () => {
     const long = 'x'.repeat(1024);
     const words = describeRecord(

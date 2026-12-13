@@ -555,6 +555,7 @@ const en: Catalogue = {
   'history.change.sampled': '{values} ({count} in all)',
   'history.change.list': '{attribute}: {changes}',
   'history.change.secret': '{attribute}: changed (the value is not recorded)',
+  'history.change.ruleCut': 'a rule too long to be recorded whole',
   'history.empty': 'No change recorded in the branches you read.',
   'history.emptyFiltered': 'No change matches these filters.',
   'history.none':
@@ -1525,6 +1526,8 @@ const fr: Catalogue = {
   'history.change.list': '{attribute} : {changes}',
   'history.change.secret':
     '{attribute} : modifié (la valeur n’est pas enregistrée)',
+  'history.change.ruleCut':
+    'une règle trop longue pour être enregistrée en entier',
   'history.empty':
     'Aucune modification enregistrée dans les branches que vous lisez.',
   'history.emptyFiltered': 'Aucune modification ne correspond à ces filtres.',
@@ -2431,6 +2434,7 @@ const mn: Catalogue = {
   'history.change.sampled': '{values} (нийт {count})',
   'history.change.list': '{attribute}: {changes}',
   'history.change.secret': '{attribute}: өөрчилсөн (утга нь бүртгэгдээгүй)',
+  'history.change.ruleCut': 'бүтнээр нь бүртгэхэд хэт урт дүрэм',
   'history.empty': 'Таны унших салбаруудад бүртгэгдсэн өөрчлөлт алга.',
   'history.emptyFiltered': 'Эдгээр шүүлтүүрт тохирох өөрчлөлт алга.',
   'history.none':

@@ -10,6 +10,7 @@ import { roleAttribute } from '../api/ConsoleApiClient';
 import {
   ruleFault,
   serializeRule,
+  type MembershipRule,
   type RuleCondition,
   type RuleField,
   type RulePreview,
@@ -89,7 +90,22 @@ export function ruleNotice(
 ): string | undefined {
   const { rules } = ctx.api;
   if (entity.kind !== 'group' || !rules.holdsRule(entry)) return undefined;
-  const rule = rules.ruleOf(entry);
+  return ruleWords(ctx, rules.ruleOf(entry));
+}
+
+/**
+ * A rule as a group's card says it, its History too (#453): _Members from a
+ * rule: …_, or _Members from a rule the console cannot read._ for one it
+ * cannot.
+ *
+ * @param ctx the console
+ * @param rule the rule, none when it could not be read
+ */
+export function ruleWords(
+  ctx: ConsoleContext,
+  rule: MembershipRule | undefined
+): string {
+  const { rules } = ctx.api;
   // A field the server no longer offers is one the console cannot say, as
   // its form cannot show it.
   const fields = rules.fields();

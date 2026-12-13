@@ -8,11 +8,14 @@
 
 import { CARD_PAGE, HistorySection } from '../components/HistoryFeed';
 import type { HistoryNaming } from '../components/HistoryList';
+import { parseRule } from '../api/ruleGroups';
 import { dnPath, readFailure } from '../format';
 import type { ConsoleContext } from './context';
+import { ruleWords } from './ruleGroups';
 
 /**
- * How the records are named, in the interface's language now.
+ * How the records are named, in the interface's language now: without the
+ * attributes the console hides, a group's rule as its card says it (#453).
  *
  * @param ctx the console
  */
@@ -24,6 +27,9 @@ export function historyNaming(ctx: ConsoleContext): HistoryNaming {
       dnPath(dn, ctx.api.organizationRoot, ctx.api.organizationPathSeparator),
     organizationRoot: ctx.api.organizationRoot,
     relationHref: (dn: string): string | undefined => ctx.relationHref(dn),
+    hides: (name: string): boolean => ctx.api.settings.hides(name),
+    ruleAttribute: ctx.api.rules.attribute,
+    ruleWords: (raw: string): string => ruleWords(ctx, parseRule(raw)),
   };
 }
 

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { expect } from 'chai';
 
 import type { AuditFeature, AuditRecord } from '../../src/api/audit';
+import type { RuleGroupsFeature } from '../../src/api/ruleGroups';
 import type { Entry } from '../../src/types';
 import { dayBound, HISTORY_LIMITS } from '../../src/views/history';
 import { click, until } from '../support/act';
@@ -219,6 +220,82 @@ describe('views/history', () => {
     expect(
       root.querySelector<HTMLElement>('[data-history-org]')?.hidden
     ).to.equal(true);
+  });
+
+  it('should leave out what the console hides, and say a rule as the card does (#453)', async () => {
+    const attribute = 'twakeMembershipRule';
+    const ruleGroups: RuleGroupsFeature = {
+      enabled: true,
+      attribute,
+      accounts: 'users',
+      fields: {
+        organization: { attribute: 'twakeDepartmentLink' },
+        state: { attribute: 'twakeAccountStatus', states: ['enabled'] },
+      },
+      endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+    };
+    const rule =
+      `{"match":"all","conditions":[{"field":"organization","value":"${sales}",` +
+      `"subOrganizations":true},{"field":"state","value":"enabled"}]}`;
+    const group = 'cn=sales-active,ou=groups,dc=example,dc=com';
+    const records: AuditRecord[] = [
+      {
+        ...changed,
+        dn: group,
+        type: 'group',
+        // As the directory spells it, whatever the configuration's case
+        deltas: {
+          TwakeMembershipRule: { removed: [rule], added: ['{"match":'] },
+        },
+      },
+      {
+        ...changed,
+        operation: 'created',
+        dn: group,
+        type: 'group',
+        deltas: {
+          cn: { added: ['sales-active'] },
+          [attribute]: { added: [rule] },
+        },
+      },
+      // The config's DM_CONSOLE_HIDDEN_ATTRIBUTES hides these two
+      { ...changed, deltas: { twakeDeliveryMode: { added: ['normal'] } } },
+      {
+        ...changed,
+        operation: 'created',
+        deltas: {
+          mobile: { added: ['+33 1 00 00 00 02'] },
+          twakeOtherMailbox: { added: ['alice@other.example.com'] },
+        },
+      },
+    ];
+    const { root } = await mount([[200, { entries: records }]], {
+      ruleGroups,
+    });
+    const said =
+      'Members from a rule: Department is Sales, sub-organizations included; Status is Active';
+    const items = Array.from(
+      root.querySelectorAll('[data-main] [data-history-record]')
+    );
+    expect(
+      items.map(item =>
+        Array.from(item.querySelectorAll('.dc-history-changes li')).map(
+          line => line.textContent
+        )
+      )
+    ).to.deep.equal([
+      [`Membership: ${said} → Members from a rule the console cannot read.`],
+      ['Name: — → sales-active', `Membership: — → ${said}`],
+      [],
+      ['Mobile: — → +33 1 00 00 00 02'],
+    ]);
+    // A record left with no line still says what was done to which entry
+    expect(listed(root)[2]).to.equal('Changed alice (Account)');
+    const file = await exported(root);
+    expect(file).to.include(`Membership: — → ${said}`);
+    expect(file).to.not.include('twakeMembershipRule');
+    expect(file).to.not.include('"match"');
+    expect(file).to.not.match(/delivery|other\.example/i);
   });
 
   it('should ask with the filters chosen, and clear them', async () => {
