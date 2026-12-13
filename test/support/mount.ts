@@ -113,10 +113,25 @@ export function unmountAll(): void {
   while (mounted.length) {
     const one = mounted.pop();
     one?.unmount();
-    // Its answers only: a suite's own interceptors, set in a `before`, stay
-    one?.server.persist(false);
-    if (one) nock.removeInterceptor({ hostname: new URL(one.url).hostname });
+    if (one) forget(one.server);
   }
+}
+
+/**
+ * Take a mount's answers out of `nock`: its answers only, a suite's own
+ * interceptors, set in a `before`, stay. Each one, as `nock` keeps them for
+ * the whole run otherwise — and with them the recorded configuration and what
+ * the answers' callbacks hold, a few megabytes a mount, enough to exhaust the
+ * heap over the suite. The scope's list is not in `nock`'s types.
+ *
+ * @param server the scope of a mount
+ */
+function forget(server: nock.Scope): void {
+  const { interceptors } = server as unknown as {
+    interceptors: nock.Interceptor[];
+  };
+  for (const interceptor of [...interceptors])
+    nock.removeInterceptor(interceptor);
 }
 // Before the harness resets the page, which would wake a console still there.
 beforeReset.push(unmountAll);
