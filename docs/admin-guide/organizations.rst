@@ -176,6 +176,14 @@ organization but could not update every entry under it, the panel says so:
 ``core/ldap/departmentSync`` refuses every move, and the panel says so; the
 image loads it.
 
+A large move takes time: the server answers once every entry under the
+organization follows, some 36 seconds for 1,500 accounts covered by groups
+from a rule. When the proxy in front of the server stops waiting first, the
+panel says the server is still moving the organization and offers no second
+:guilabel:`Move`: reload the page a minute later to see where it stands,
+rather than move it again. The deployment sets how long the proxy waits
+(the Helm chart's ``ingress.proxyTimeout``, five minutes by default).
+
 An organization’s :guilabel:`Name` cannot be changed from the console: the
 server publishes no route renaming one.
 

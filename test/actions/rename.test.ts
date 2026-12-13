@@ -784,6 +784,48 @@ describe('actions/rename', () => {
       expect(error(body)).to.not.include('departmentSync');
     });
 
+    for (const status of [504, 502])
+      it(`should say a proxy that stopped waiting (${status}) as such, hold Move back and read the tree again`, async () => {
+        const mounted = await page(org);
+        const { root, server, calls } = mounted;
+        let tries = 0;
+        server.post(/\/move$/).reply(() => {
+          tries++;
+          return [status, '<html><body>Gateway Time-out</body></html>'];
+        });
+        const { body, panel } = await moving(mounted);
+        choose(body, engineering);
+        const listed = calls.filter(call =>
+          call.startsWith('organizationChildren(')
+        ).length;
+        click(body, 'button[type="submit"]');
+        await until(() => !!body.querySelector('[data-still-moving]'));
+        expect(body.querySelector('[data-still-moving]')?.textContent).to.equal(
+          'The server is still moving Sales / feat-4-org: the proxy in front of it stopped waiting for its answer. Reload the page in a minute to see where it stands, and do not move it again meanwhile.'
+        );
+        // Close alone, described by the sentence, with the focus: no Move
+        // to send it again.
+        expect(body.querySelector('button[type="submit"]')).to.be.null;
+        const close = body.querySelector<HTMLButtonElement>('[data-cancel]');
+        expect(close?.getAttribute('aria-describedby')).to.equal(
+          'dc-still-moving'
+        );
+        expect(document.activeElement).to.equal(close);
+        await until(() => {
+          const after = calls
+            .filter(call => call.startsWith('organizationChildren('))
+            .slice(listed);
+          return (
+            after.includes(`organizationChildren(${sales})`) &&
+            after.includes(`organizationChildren(${engineering})`)
+          );
+        });
+        click(body, '[data-cancel]');
+        await until(() => panel.hidden);
+        expect(tries).to.equal(1);
+        expect(toast(root)).to.equal('');
+      });
+
     it('should leave a page reached meanwhile where it is', async () => {
       const mounted = await page(org);
       mounted.server.post(/\/move$/).reply(() => {

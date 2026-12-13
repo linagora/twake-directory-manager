@@ -235,9 +235,20 @@ server did the rename or move but left some references behind (`207`), the
 panel says so and _Retry_ sends the same request, which finishes them. A
 move needs `core/ldap/departmentSync` (_Plugins_): ldap-rest answers every
 move with `503` without it (its [organizations
-documentation](https://github.com/linagora/ldap-rest/blob/v2.12.0/docs/usage/plugins/ldap/organizations.md#move-organization)),
+documentation](https://github.com/linagora/ldap-rest/blob/v2.13.1/docs/usage/plugins/ldap/organizations.md#move-organization)),
 which the panel says. Organizations are not renamed: ldap-rest publishes no
 route.
+
+A large move takes time, as the server answers once every entry under the
+organization follows: about 4 ms an account, 24 ms for one covered by
+[groups from a rule](#groups-from-a-rule), so some 36 s for 1,500 of those
+([linagora/ldap-rest#953](https://github.com/linagora/ldap-rest/issues/953)).
+A proxy that stops waiting first answers `504` (or `502`) while the server
+goes on: the panel says the move is likely still running, offers no second
+_Move_, and the tree is read again; reload the page a minute later rather
+than move it again. ingress-nginx waits 60 s by default: the Helm chart
+raises it to 300 s (`ingress.proxyTimeout`, see [Kubernetes](#kubernetes));
+raise it, or another proxy's timeout, for larger moves.
 
 ### Searching the directory
 

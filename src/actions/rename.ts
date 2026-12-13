@@ -93,6 +93,19 @@ function withoutDepartmentSync(err: unknown): boolean {
 }
 
 /**
+ * Whether a proxy in front of the server gave up on a move rather than the
+ * server answering: a `504`, or a `502`. A large move outlasts a proxy's
+ * default wait (ingress-nginx gives up after 60 s, linagora/ldap-rest#953),
+ * and the server goes on moving; sent again, the move would only run twice.
+ *
+ * @param err what the request threw
+ */
+function proxyGaveUp(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status;
+  return status === 502 || status === 504;
+}
+
+/**
  * Say a refusal under the field of the panel, the field marked invalid and
  * described by it, the focus on it; or take it away.
  *
@@ -436,7 +449,8 @@ export class RenameActions {
    * {@link moveTargets}), less the organization itself, those under it, the
    * one it hangs from and the transit branch. The server moves what lies
    * under it and updates the Department of every entry attached there
-   * before it answers. A refusal is said in the panel, which stays; once
+   * before it answers. A refusal is said in the panel, which stays; a proxy
+   * that stops waiting is said as such, Move held back; once
    * moved, the tree is read again where it left and where it went, and the
    * moved organization selected, when the panel closes.
    *
@@ -649,6 +663,22 @@ export class RenameActions {
                   ctx.panel.close();
                 } else this.unfinished(body, left, send, done, entity);
               } catch (err) {
+                if (proxyGaveUp(err)) {
+                  // Move stays held: the server is likely still at it.
+                  const said = t('orgMove.stillMoving', { name: path });
+                  background(
+                    () => this.reread(parent, into.dn),
+                    'organizationMoved',
+                    ctx.report
+                  );
+                  if (!own()) {
+                    ctx.toast(said, true);
+                    return;
+                  }
+                  holdWhile(ctx, body, false);
+                  this.stillMoving(body, said);
+                  return;
+                }
                 running = false;
                 const message = withoutDepartmentSync(err)
                   ? t('orgMove.unavailable')
@@ -683,6 +713,48 @@ export class RenameActions {
   }
 
   /**
+   * A proxy stopped waiting for a move the server is likely still making:
+   * the panel says so, with Close alone, which the sentence describes and
+   * which has the focus; no Move, which would send it again.
+   *
+   * @param body the panel's body
+   * @param said what happened, and what to do
+   */
+  private stillMoving(body: HTMLElement, said: string): void {
+    const { ctx } = this;
+    render(
+      body,
+      html`
+      <div class="dc-form">
+        <p id="dc-still-moving" data-still-moving>${said}</p>
+        <div class="dc-form-actions">
+          <button type="button" class="dc-button" data-cancel
+            aria-describedby="dc-still-moving">${ctx.t('app.close')}</button>
+        </div>
+      </div>`
+    );
+    const close = body.querySelector<HTMLButtonElement>('[data-cancel]');
+    close?.addEventListener('click', () => ctx.panel.close());
+    close?.focus();
+  }
+
+  /**
+   * Read the tree again where an organization left and where it went.
+   *
+   * @param parent the organization it left
+   * @param into the one it went under
+   */
+  private async reread(
+    parent: string | undefined,
+    into: string
+  ): Promise<void> {
+    const tree = this.ctx.tree();
+    if (!tree) return;
+    if (parent) await tree.refresh(parent).catch(() => []);
+    await tree.refresh(into).catch(() => []);
+  }
+
+  /**
    * The tree once an organization moved: the branch it left and the one it
    * went to read again, and its card opened where it now stands, in place of
    * the old address, which leads nowhere. Only when the organizations page
@@ -705,11 +777,7 @@ export class RenameActions {
       comparableDn(route.id) !== comparableDn(dn)
     )
       return;
-    const tree = ctx.tree();
-    if (tree) {
-      if (parent) await tree.refresh(parent).catch(() => []);
-      await tree.refresh(moved.into).catch(() => []);
-    }
+    await this.reread(parent, moved.into);
     ctx.record(`organizations/${encodeURIComponent(moved.dn)}`, true);
     await this.refreshCard('[data-org-detail]');
   }
