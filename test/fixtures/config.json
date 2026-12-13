@@ -1562,6 +1562,15 @@
               "fr": "Chemin",
               "mn": "Зам"
             }
+          },
+          "twakeMembershipRule": {
+            "label": {
+              "en": "Membership rule",
+              "fr": "Règle d’appartenance"
+            },
+            "type": "string",
+            "role": "membershipRule",
+            "maxLength": 65536
           }
         }
       },
@@ -1576,6 +1585,44 @@
         "removeMember": "/api/v1/ldap/groups/:id/members/:memberId",
         "rename": "/api/v1/ldap/groups/:id/rename",
         "move": "/api/v1/ldap/groups/:id/move"
+      }
+    },
+    "ruleGroups": {
+      "enabled": true,
+      "attribute": "twakeMembershipRule",
+      "accounts": "users",
+      "recomputeInterval": 86400,
+      "fields": {
+        "organization": {
+          "attribute": "twakeDepartmentLink"
+        },
+        "position": {
+          "attribute": "title"
+        },
+        "personalTitle": {
+          "attribute": "personalTitle"
+        },
+        "state": {
+          "attribute": "twakeAccountStatus",
+          "states": [
+            "enabled",
+            "disabled",
+            "noAccess",
+            "toDelete"
+          ]
+        },
+        "mailDomain": {
+          "attribute": "mail"
+        }
+      },
+      "limits": {
+        "length": 65536,
+        "conditions": 20,
+        "accounts": 500,
+        "value": 1024
+      },
+      "endpoints": {
+        "preview": "/api/v1/ldap/groups/rule-preview"
       }
     },
     "ldapOrganizations": {
