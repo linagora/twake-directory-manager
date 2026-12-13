@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { type ConsolePage, LoginPage } from '../pages';
+import { AddToGroupsDialog, type ConsolePage, LoginPage } from '../pages';
 import { ADMIN } from '../support/accounts';
 import { callApi, servesRuleGroups } from '../support/api';
 import { uniquePart } from '../support/directory';
@@ -238,5 +238,43 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
     await expect(domain).toBeFocused();
     await expect(department).not.toHaveAttribute('aria-invalid', 'true');
     expect(await directory.exists(dn)).toBe(false);
+  });
+
+  test('RULE-05 an account’s card offers no hand edit of its rule groups (#454)', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const member = await directory.createUser({
+      org: tenant.org,
+      prefix: 'rl',
+    });
+    const cn = `qa-rule-${uniquePart()}`;
+    directory.trackGroup(cn);
+    const app = await new LoginPage(page).loginAs(ADMIN, 'groups');
+    test.skip(!(await servesRuleGroups(page)), 'no rule groups on this server');
+    const created = await callApi(page, 'POST', '/api/v1/ldap/groups', {
+      cn,
+      twakeDepartmentLink: tenant.org.dn,
+      twakeMembershipRule: ofOrganization(tenant.org.dn),
+    });
+    expect(created.status, 'POST /api/v1/ldap/groups').toBeLessThan(300);
+
+    const card = await app.openEntry(`users/${member.uid}`);
+    // Said to follow its rule, without the × the server would refuse
+    const chip = card.related('Groups').locator('li', { hasText: cn });
+    await expect(chip).toHaveCount(1);
+    // After its type, when it has one
+    await expect(chip.locator('.dc-relation-note')).toHaveText(
+      /· Member through its rule$/
+    );
+    await expect(card.leaveGroup(cn)).toHaveCount(0);
+
+    // Nor is it offered by Add to a group…
+    await card.addToGroup().click();
+    const dialog = new AddToGroupsDialog(page);
+    await dialog.expectOpen();
+    await dialog.search.fill(cn);
+    await expect(dialog.note).toHaveText('No entry matches this search');
   });
 });

@@ -140,6 +140,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] RULE-02 (P2) A rule naming no organization is refused to a local administrator, said under the rule — `rule-groups.spec.ts` (#428)
 - [x] RULE-03 (P2) A rule group turned back into a group chosen by hand keeps its members, which take the × again — `rule-groups.spec.ts` (#428)
 - [x] RULE-04 (P2) The condition the server refuses is highlighted and focused, on Check and on Save — `rule-groups.spec.ts` (#428)
+- [x] RULE-05 (P2) An account's card shows its rule group without ×, said _Member through its rule_, and _Add to a group…_ does not offer it — `rule-groups.spec.ts` (#454)
 
 ## Organizations
 
