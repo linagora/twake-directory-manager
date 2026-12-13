@@ -552,6 +552,22 @@ export class Rights {
     );
   }
 
+  /**
+   * Whether the console offers who administers what: the Administrators page
+   * and the card's _Who administers this_ (#413, #422). ldap-rest's
+   * `GET /authz/delegations` answers anyone holding a branch — an
+   * administrator, a helpdesk, a reader — and `404` when no authorization
+   * plugin names role holders. The configuration does not publish the route;
+   * the scope tells instead: only `authzLinid1` names role holders, and it is
+   * the plugin that gives each branch its `role`. The console requires an
+   * ldap-rest that serves the route with the scope.
+   */
+  seesAdministrators(): boolean {
+    if (this.scopeSilent || !scopeRestricts(this.scope)) return false;
+    if (this.scope.described === false) return false;
+    return this.scope.branches.some(branch => !!branch.role);
+  }
+
   /** Whether the caller may create an entry of this entity. */
   canCreate(entity: EntityDescriptor): boolean {
     if (this.scopeSilent) return false;

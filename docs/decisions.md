@@ -254,3 +254,17 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 ("I prefer a refusal when it gets difficult to solving every problem of an import by making things complicated").
 - Why: the import's code stays simple to keep working; an update mode would need matching, diffs, three modes and membership reconciliation, which SCIM already serves to the tools made for it.
 - Scope: the import (`src/importer.ts`, `src/components/EntityImport.ts`); closes #411 as not planned.
+
+## 2026-12-13, [Product] Who administers what is read from ldap-rest's delegations, for whoever holds a branch (#413, #422)
+
+- Decision: the console says who administers what in two places, both from ldap-rest's `GET /v1/authz/delegations` (`authzScope`, 2.12.0, linagora/ldap-rest#920), read as the caller: an _Administrators_ page for the whole tree (#413), and _Who administers this_ on the card of an account, a group or an organization (#422). Both are offered to everyone holding a branch — global and local administrators, the helpdesk, readers — each seeing what the server lets them read; the organizations above the reader's reach are said to be there (`enclosing`), not named. Administrators, helpdesk and readers are all listed, each with the effective role, the strongest along the chain. The page has a CSV export, as the lists. A group delegating the management of its members grants its members nothing: working out who administers what never reads a group's members.
+- Decided by: Xavier Guimard, 2026-12-12 (the endpoint of linagora/ldap-rest#920; who sees the fold and the page, and what; every role with its effective role; the CSV export; never reading a group's members).
+- Why: who may change an entry was found by opening each organization up the tree, and a holder whose account had been disabled kept a role nobody noticed.
+- Scope: desktop and mobile; the page `src/views/administrators.ts`, the fold `src/console/administration.ts`, the holders' names `src/console/holders.ts`, the route `src/api/delegations.ts`.
+
+## 2026-12-13, [Tech] The scope tells whether the delegations are served (#413, #422)
+
+- Decision: ldap-rest's configuration does not publish `authzScope`'s routes (the plugin is not `configurable`), and `authz/delegations` answers `404` when no authorization plugin names role holders. The console offers the page and the fold when the scope restricts, is described, and names a branch carrying a `role`: only `authzLinid1` gives branches a role, and it is the one plugin naming role holders; the console requires ldap-rest 2.12.0, which serves the route with the scope. A server restricting nothing, an undescribed or unread scope, or a caller holding no branch (whom the route refuses with `403`) gets neither, and makes no request. A failure of the route is said in place, as the lists say theirs.
+- Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
+- Why: no extra request at start-up, and nothing offered that the server would refuse; `features` of `/v1/config` lists only `configurable` plugins, so the route found for `transit-targets` (the scope's `transitAddress.targetBases`) is the pattern followed.
+- Scope: `Rights.seesAdministrators()` (`src/rights.ts`).

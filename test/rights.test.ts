@@ -448,6 +448,50 @@ describe('Rights, from the scopes the QA server describes', () => {
     expect(new Rights(admin, null, false).watchesPasswords()).to.equal(true);
   });
 
+  it('should show who administers what to whoever holds a branch, when the server names role holders (#413, #422)', () => {
+    // Administrators, the helpdesk and a reader alike
+    for (const uid of [
+      'admin',
+      'sophie.martin',
+      'eric.dubois',
+      'henry',
+      'iris',
+    ])
+      expect(of(uid).seesAdministrators(), uid).to.equal(true);
+    // An account holding no branch is refused the route
+    expect(of('alice').seesAdministrators()).to.equal(false);
+    expect(of('grace').seesAdministrators()).to.equal(false);
+    // A server restricting nothing, a scope unread or refused, one no model
+    // describes: no plugin there names role holders
+    expect(new Rights(null, null, false).seesAdministrators()).to.equal(false);
+    expect(
+      new Rights(
+        read<Scope>('scopes/admin.json'),
+        'down',
+        false
+      ).seesAdministrators()
+    ).to.equal(false);
+    expect(
+      new Rights(
+        read<Scope>('scopes/admin.json'),
+        null,
+        false,
+        true
+      ).seesAdministrators()
+    ).to.equal(false);
+    const undescribed = read<Scope>('scopes/admin.json');
+    undescribed.described = false;
+    expect(new Rights(undescribed, null, false).seesAdministrators()).to.equal(
+      false
+    );
+    // Branches without a role: a plugin naming no role holders
+    const roleless = read<Scope>('scopes/eric.dubois.json');
+    for (const branch of roleless.branches) delete branch.role;
+    expect(new Rights(roleless, null, false).seesAdministrators()).to.equal(
+      false
+    );
+  });
+
   it('should offer Reset passwords… to administrators and the helpdesk, and narrow it to the accounts they may give a password to (#412)', () => {
     const erin = person('erin', HUMAN_RESOURCES);
     const alice = person('alice', FRANCE);
