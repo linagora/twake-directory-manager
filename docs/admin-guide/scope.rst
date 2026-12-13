@@ -152,3 +152,41 @@ The roles of an organization apply to its sub-organizations. Rights add up:
 a role never lowers what an administrator holds, on that organization or
 another. A helpdesk named only reader of a sub-organization is still its
 helpdesk there: the banner lists it under :guilabel:`You are the helpdesk of`.
+
+Who administers what
+--------------------
+
+*For whoever holds an organization: global and local administrators, the
+helpdesk and readers. Each sees what they may read, and nothing above it.*
+
+The :guilabel:`Administrators` page of the sidebar lists who holds a role on
+which organization, the sub-organizations of each included:
+
+- one row per account and organization, with the role it gives —
+  :guilabel:`Administrator`, :guilabel:`Helpdesk` or :guilabel:`Reader`. Where
+  the account holds a stronger role on an organization above, the row gives
+  that one, and the role named on the organization itself, for instance
+  :guilabel:`Administrator (named Reader here)`;
+- an account that cannot sign in (disabled, closed or to be deleted) is marked
+  :guilabel:`Account not active`: the role is still written on the
+  organization, and should be handed to someone else;
+- the box above the table filters by name, identifier, address or
+  organization, the :guilabel:`Role` select by role; a click on a column's
+  heading sorts by it; :guilabel:`Export (N)` writes the rows shown as a CSV
+  file;
+- :guilabel:`Delegated groups`, below, lists the groups whose members the
+  administrators of other organizations manage, and which organizations.
+  Belonging to such a group grants nothing.
+
+On the card of an account, a group or an organization,
+:guilabel:`Who administers this`, folded beside :guilabel:`Technical details`,
+answers the same question for that entry once opened:
+
+- the organizations holding the entry, from its own up to the top, and who
+  holds a role on each: everyone once, under the nearest organization giving
+  them their strongest role;
+- when the entry also lies in organizations above what the reader may read,
+  a sentence says so, without naming their administrators;
+- for a group delegating the management of its members, who manages them from
+  each organization it names;
+- under :guilabel:`You`, what the reader may do to the entry.

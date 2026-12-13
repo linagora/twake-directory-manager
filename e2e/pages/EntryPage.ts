@@ -51,6 +51,8 @@ export class EntryPage {
   readonly emptyFields: Locator;
   /** Technical details, folding the DN */
   readonly technical: Locator;
+  /** "Who administers this", folded beside the technical details (#422) */
+  readonly administration: Locator;
   readonly dn: Locator;
   readonly copyButton: Locator;
   /** The plain message standing for a card that cannot be shown */
@@ -78,6 +80,7 @@ export class EntryPage {
     this.moreMenu = this.article.locator('[data-more-menu]');
     this.emptyFields = this.article.locator('details[data-empty]');
     this.technical = this.article.locator('details[data-technical]');
+    this.administration = this.article.locator('details[data-administration]');
     this.dn = this.technical.locator('code');
     this.copyButton = this.dn.locator('xpath=following-sibling::button[1]');
     this.notice = scope.locator('p.dc-empty');
@@ -141,6 +144,15 @@ export class EntryPage {
     if ((await this.technical.getAttribute('open')) === null)
       await this.technical.locator('summary').click();
     await expect(this.dn).toBeVisible();
+  }
+
+  /** Opens "Who administers this" and waits for what it reads (#422) */
+  async showAdministration(): Promise<Locator> {
+    if ((await this.administration.getAttribute('open')) === null)
+      await this.administration.locator('summary').click();
+    const said = this.administration.locator('[data-who]');
+    await expect(said).toBeVisible();
+    return said;
   }
 
   /** The value of a field of Details, by its label */
