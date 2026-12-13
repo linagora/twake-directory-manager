@@ -17,6 +17,7 @@ import {
   type OrganizationIndex,
   type OrganizationMatches,
 } from '../components/OrganizationTree';
+import { administration } from '../console/administration';
 import type { ConsoleContext } from '../console/context';
 import {
   comparableDn,
@@ -298,6 +299,17 @@ export class OrganizationsView {
       report: ctx.report,
       entity,
       entry,
+      // Who administers it, and what the caller may do to it (#422).
+      administration: administration(
+        ctx,
+        entity,
+        { ...entry, dn: node.dn },
+        {
+          write: organization.write,
+          delete: organization.delete,
+          holds: rights.writesWithin(node.dn),
+        }
+      ),
       translator,
       canWrite: organization.write,
       canDelete: organization.delete,
