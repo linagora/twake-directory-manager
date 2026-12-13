@@ -436,3 +436,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 (#454: no × on a rule group's chip, rule groups out of _Add to a group…_, the group's page named in the refusal); the agent (this PR) for the visible note, leaving rule groups out rather than showing them disabled, the hand-over and no link in the message, to be confirmed by Xavier Guimard in review.
 - Why: an action that cannot succeed should not be offered, and _Edit_ on an account's card edits the account; leaving the groups out of the picker is the simplest, as for the groups the caller does not write.
 - Scope: desktop and mobile, an account's card (`src/console/relations.ts`), _Add to a group…_ and the memberships' refusals (`src/actions/groups.ts`), Hand over (`src/actions/transit.ts`), the client's group lists (`src/api/ConsoleApiClient.ts`); README, admin guide (_Groups whose members follow a rule_, _Handing an entry over_, the accounts list's _Add to a group…_); e2e RULE-05.
+
+## 2026-12-13, [Tech] The image builds on ldap-rest 2.13.1
+
+- Decision: `ldapRest.tested`, the `Dockerfile`'s base image and the `ldap-rest` devDependency move to 2.13.1; the floor (`ldapRest.min`) stays 2.13.0, the console using nothing 2.13.1 adds. 2.13.1 takes a deleted account's applicative accounts out with it into the trash, so that its restore is no longer refused as a duplicate mail (linagora/ldap-rest#949); accounts already in the trash need the upgrade note of ldap-rest. The contract fixtures are recorded on 2.13.1.
+- Decided by: Xavier Guimard, 2026-12-13.
+- Why: the image ships the fix; the console needs no change for it.
+- Scope: `package.json`, `Dockerfile`, README, ARCHITECTURE, CHANGELOG, `test/fixtures/`.

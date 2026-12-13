@@ -3,7 +3,7 @@
 ## Unreleased
 
 Requires ldap-rest 2.13.0 (was 2.1.0): upgrade the server first.
-Built on ldap-rest 2.13.0.
+Built on ldap-rest 2.13.1.
 
 ### Features
 
@@ -73,6 +73,9 @@ Built on ldap-rest 2.13.0.
   ([README](README.md#a-change-at-next-sign-in), #429)
 - _Import_ takes off the apostrophe guarding a formula-like value instead of
   writing it into the directory (#415)
+- A deleted account's applicative accounts no longer outlive it in the
+  trash, nor block its restore, with ldap-rest 2.13.1
+  ([upgrade note](https://github.com/linagora/ldap-rest/blob/v2.13.1/docs/usage/upgrading.md#app-accounts-of-accounts-already-in-the-trash))
 - An account sharing its `uid` with one in the trash signs in and sees its
   own _Services_
   ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))

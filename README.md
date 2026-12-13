@@ -752,9 +752,8 @@ by another application of the Workplace, need their origin in its `img-src`.
 
 ### ldap-rest version
 
-The console requires ldap-rest 2.13.0: the floor (`ldapRest.min` in
-`package.json`) and the version the `Dockerfile` builds on and CI tests
-against (`ldapRest.tested`) are both 2.13.0. A fallback for an older server
+The console requires ldap-rest 2.13.0 (`ldapRest.min` in `package.json`);
+the `Dockerfile` builds on and CI tests against 2.13.1 (`ldapRest.tested`). A fallback for an older server
 is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and `npm run lint`
 refuses it once the floor passes it, until it is removed. The base image is a
 build argument:
