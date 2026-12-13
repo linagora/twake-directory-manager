@@ -26,6 +26,7 @@ default, behind OpenID Connect authentication (single sign-on and sign-out).
    team-mailboxes
    transit
    deleted-items
+   history
    import
    reference-data
    password-policies

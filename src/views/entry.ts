@@ -8,6 +8,7 @@
 import { MembersTable } from '../components/MembersTable';
 import { EntityDetail } from '../components/EntityDetail';
 import type { ConsoleContext } from '../console/context';
+import { historySection } from '../console/history';
 import { readMemberRows } from '../console/memberRows';
 import { dnPath, rdnValue, readFailure } from '../format';
 import { splitEntities } from '../rights';
@@ -186,6 +187,7 @@ export class EntryView {
         : undefined,
       pointerLabel: named,
       relations,
+      history: historySection(ctx, dn),
       readMembers: (items): Promise<void> => readMemberRows(ctx, items),
       onEdit: (): void => {
         background(() => ctx.openForm(entity, entry), 'openForm', ctx.report);

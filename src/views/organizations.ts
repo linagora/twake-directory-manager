@@ -18,6 +18,7 @@ import {
   type OrganizationMatches,
 } from '../components/OrganizationTree';
 import type { ConsoleContext } from '../console/context';
+import { historySection } from '../console/history';
 import {
   comparableDn,
   entryValue,
@@ -325,6 +326,7 @@ export class OrganizationsView {
           window.location.hash = href;
         },
       }),
+      history: historySection(ctx, node.dn),
       relationHref: (dn: string, primaryOnly?: boolean): string | undefined =>
         ctx.relationHref(dn, primaryOnly),
       onEdit: (): void => {

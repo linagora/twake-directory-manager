@@ -54,6 +54,7 @@ import {
 } from './groupEntries';
 import { PasswordPolicyRoutes } from './passwordPolicy';
 import type { ConfigResponse } from './config';
+import { AuditRoutes } from './audit';
 import { LifecycleRoutes } from './lifecycle';
 import { TrashRoutes } from './trash';
 import { readTransitTargets, type TransitTargets } from './transitTargets';
@@ -374,6 +375,8 @@ export class ConsoleApiClient {
   readonly lifecycle = new LifecycleRoutes((path, init) =>
     this.call(path, init)
   );
+  /** The History of the changes made to the directory (#419) */
+  readonly audit = new AuditRoutes((path, init) => this.call(path, init));
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -534,6 +537,7 @@ export class ConsoleApiClient {
     this.passwordPolicy.discover(config.features.ldapPasswordPolicy?.endpoints);
     this.trash.discover(config.features.trash);
     this.lifecycle.discover(config.features.lifecycle);
+    this.audit.discover(config.features.audit);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);

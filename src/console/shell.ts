@@ -21,7 +21,7 @@ import { html, render, trusted, type SafeHtml } from '../shared/html';
 import type { AppLink, EntityDescriptor, Scope } from '../types';
 import { appsMarkup, bindApps } from './apps';
 import { overlayMarkup } from './panel';
-import { POLICIES_KEY, TRASH_KEY } from './route';
+import { HISTORY_KEY, POLICIES_KEY, TRASH_KEY } from './route';
 import {
   highContrast,
   referenceOpen,
@@ -380,6 +380,8 @@ export interface ShellDeps {
   renderMain(): Promise<void>;
   /** Whether the Deleted items page is offered */
   trash(): boolean;
+  /** Whether the History page is offered (#419) */
+  history(): boolean;
   /** What the header's search box looks through: none draws no box (#414) */
   search(): SearchSection[];
   /** Where work nobody waits for ends when it fails */
@@ -472,6 +474,9 @@ export class ShellView {
             })),
             ...(deps.trash()
               ? [{ key: TRASH_KEY, label: t('nav.trash') }]
+              : []),
+            ...(deps.history()
+              ? [{ key: HISTORY_KEY, label: t('nav.history') }]
               : []),
           ],
           reference: settings,

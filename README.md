@@ -235,6 +235,37 @@ entry: an account deleted again replaces its earlier copy, which can then no
 longer be restored. See ldap-rest's
 [trash](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/trash.md).
 
+### History
+
+Off by default. Turned on, ldap-rest records each change made through it,
+and the console's _History_ page lists them, newest first: who changed what,
+when and in which organization, with each attribute's old and new values
+([admin guide](docs/admin-guide/history.rst)). It filters by dates, author,
+kind of change, kind of entry and organization (with its sub-organizations),
+and exports what the filters keep as a CSV file, the latest 5,000 changes at
+most. The cards of accounts, groups and organizations hold a folded
+_History_ section with the entry's own changes, across its renames and moves.
+A password, or a binary value, is said to have changed, its value never
+recorded.
+
+The server shows each person the changes in the branches they read:
+administrators, helpdesks and readers alike, through `authzLinid1`, which the
+image loads. It needs a PostgreSQL database, where ldap-rest creates its
+table; the image ships the driver:
+
+```
+DM_EXTRA_PLUGINS=core/ldap/onChange,core/ldap/audit
+DM_AUDIT_ENABLED=true
+DM_AUDIT_POSTGRES_URL=postgres://audit:secret@db.example.com/audit
+DM_AUDIT_RETENTION_DAYS=365                 # the default
+```
+
+Without `DM_AUDIT_POSTGRES_URL`, the plugin only writes each change as a JSON
+line on the container's output, and the console shows no History. The records
+name the people who made the changes: state their retention in the
+deployment's personal data register. See ldap-rest's
+[audit](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/ldap/audit.md).
+
 ### Helpdesk and readers
 
 Off by default. An organization can name a helpdesk, who sets an account's

@@ -7,6 +7,8 @@ Built on ldap-rest 2.12.0.
 
 ### Features
 
+- _History_: the changes made to the directory, with old and new values, filtered and exported as CSV, and on each card; needs ldap-rest's audit plugin with PostgreSQL (#419)
+
 - _Search the directory_ in the header (`/`): accounts, groups and organizations in one box (#414)
 
 - Lists sort by column and filter by state, group or list type and
