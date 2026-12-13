@@ -686,15 +686,26 @@ describe('actions/passwords', () => {
       const input = body.querySelector<HTMLInputElement>('#dc-new-password');
       const said = body.querySelector('[data-password-rules]')?.textContent;
       const describedBy = input?.getAttribute('aria-describedby');
+      const force = body.querySelector('#dc-force-change');
+      const forceHint = body.querySelector(
+        `#${force?.getAttribute('aria-describedby')}`
+      )?.textContent;
       type(input, 'weak');
       click(body, 'button[type="submit"]');
       await until(() => toast(root) !== '');
-      return { said, describedBy, toast: toast(root) };
+      return { said, describedBy, forceHint, toast: toast(root) };
     };
 
     it('should say them over the password, and in place of the refusal', async () => {
-      const { said, describedBy, toast } = await refused(rules, quality);
+      const { said, describedBy, forceHint, toast } = await refused(
+        rules,
+        quality
+      );
       expect(said).to.equal(rules.en);
+      // Whether the change is asked is the policy's and the identity provider's doing (#429).
+      expect(forceHint).to.equal(
+        'Asked at sign-in only if the account’s password policy requires a change after a reset, and the identity provider applies it.'
+      );
       expect(describedBy).to.equal(
         'dc-new-password-rules dc-new-password-hint'
       );

@@ -391,6 +391,8 @@ const en: Catalogue = {
   'password.generateHint': 'Leave empty to generate a password',
   'password.choose': 'Set a password',
   'password.forceChange': 'Require a change at next sign-in',
+  'password.forceChangeHint':
+    'Asked at sign-in only if the account’s password policy requires a change after a reset, and the identity provider applies it.',
   'password.generatedTitle': 'New password — {name}',
   'password.generatedHelp':
     'Give this password to {name}. It will not be shown again.',
@@ -1183,6 +1185,8 @@ const fr: Catalogue = {
   'password.generateHint': 'Laissez vide pour générer un mot de passe',
   'password.choose': 'Définir un mot de passe',
   'password.forceChange': 'Exiger un changement à la prochaine connexion',
+  'password.forceChangeHint':
+    'Demandé à la connexion seulement si la politique de mot de passe du compte exige un changement après une réinitialisation, et si le fournisseur d’identité l’applique.',
   'password.generatedTitle': 'Nouveau mot de passe — {name}',
   'password.generatedHelp':
     'Transmettez ce mot de passe à {name}. Il ne sera plus affiché.',
@@ -1927,6 +1931,8 @@ const mn: Catalogue = {
   'password.generateHint': 'Нууц үг үүсгэхийн тулд талбарыг хоосон орхино уу',
   'password.choose': 'Нууц үг тохируулах',
   'password.forceChange': 'Дараагийн нэвтрэлтэд солихыг шаардах',
+  'password.forceChangeHint':
+    'Бүртгэлийн нууц үгийн бодлого дахин тохируулсны дараа солихыг шаарддаг бөгөөд танилт баталгаажуулагч үүнийг мөрддөг үед л нэвтрэхэд шаардана.',
   'password.generatedTitle': 'Шинэ нууц үг — {name}',
   'password.generatedHelp':
     'Энэ нууц үгийг {name}-д өгнө үү. Дахин харагдахгүй.',
