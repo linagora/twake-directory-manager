@@ -89,16 +89,16 @@ _Exported pieces_), which escapes it.
 
 ## What the server has to expose
 
-| Plugin                       | What the console does with it                      |
-| ---------------------------- | -------------------------------------------------- |
-| `core/configApi`             | Discovers the entities and their schemas           |
-| `core/ldap/flatGeneric`      | Lists, reads, creates, updates and deletes entries |
-| `core/ldap/groups`           | Same, for groups                                   |
-| `core/ldap/organizations`    | The tree, with `--organization-schema` set         |
-| `core/ldap/departmentSync`   | Move… of an organization: its entries follow       |
-| `core/ldap/accountLifecycle` | The state and password actions on an account       |
-| `core/ldap/passwordPolicy`   | The policies page, and an account's lock           |
-| `core/auth/authzScope`       | The scope banner, and which actions to offer       |
+| Plugin                       | What the console does with it                               |
+| ---------------------------- | ----------------------------------------------------------- |
+| `core/configApi`             | Discovers the entities and their schemas                    |
+| `core/ldap/flatGeneric`      | Lists, reads, creates, updates, renames and deletes entries |
+| `core/ldap/groups`           | Same, for groups                                            |
+| `core/ldap/organizations`    | The tree, with `--organization-schema` set                  |
+| `core/ldap/departmentSync`   | Move… of an organization: its entries follow                |
+| `core/ldap/accountLifecycle` | The state and password actions on an account                |
+| `core/ldap/passwordPolicy`   | The policies page, and an account's lock                    |
+| `core/auth/authzScope`       | The scope banner, and which actions to offer                |
 
 Only `core/configApi` and one entity plugin are required; the rest add
 capabilities as they are loaded.

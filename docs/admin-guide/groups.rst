@@ -26,7 +26,8 @@ With the default Twake schemas:
    * - :guilabel:`Name` \*
      - Written like the part of an email address before the ``@``: letters,
        digits and ``! # $ % & ' * + / = ? ^ _ ` { | } . -``, without two dots
-       in a row. **It cannot be changed once the group is created.**
+       in a row. The form does not change it once the group is created,
+       :guilabel:`Rename…` does (see :ref:`renaming-a-group`).
    * - :guilabel:`Description`
      - Free text.
    * - :guilabel:`Email`
@@ -115,6 +116,32 @@ Members can also be changed in the whole form:
    with :guilabel:`Expected the DN of an entry of this directory`.
 
 A deleted account is removed from the groups it belonged to.
+
+.. _renaming-a-group:
+
+Renaming a group
+----------------
+
+When a list is renamed (``sales-team`` becomes ``sales-emea``):
+
+#. Open the group’s card and click :guilabel:`More`, then
+   :guilabel:`Rename…`.
+#. Type the :guilabel:`New name`: the field starts with the current one,
+   said again under it, and holds to the rule of the creation form, said
+   under it too.
+#. Click :guilabel:`Rename`.
+
+The card opens at the new name. Its members and owners stay as they are,
+and the groups holding it as a member, and the delegations naming it,
+follow the new name: the server rewrites them before it answers, so the
+accounts that belonged still list it on their cards. Its email address is
+not changed: edit it with :guilabel:`Edit` if it must follow.
+
+A name already taken, or any other refusal, is said under the field and
+nothing changes. When the server renamed the group but could not rewrite
+every entry naming it, the panel says so and :guilabel:`Retry` finishes
+the rewrite. :guilabel:`Rename…` is offered to whoever may edit the group:
+not to a delegated group's administrator, who manages its members only.
 
 Moving groups to another organization
 --------------------------------------

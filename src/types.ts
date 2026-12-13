@@ -134,6 +134,8 @@ export interface EntityDescriptor {
   accountStatus?: string;
   /** Attribute carrying the credential, when the entity has one */
   password?: string;
+  /** Whether the server publishes the route renaming its entries (#410) */
+  renames?: boolean;
 }
 
 /** A single directory entry, as the API returns it. */

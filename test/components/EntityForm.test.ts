@@ -2390,7 +2390,7 @@ describe('EntityForm', () => {
         await type(mail, 'Ux-Audit+1@example.com');
         expect(line.hidden).to.equal(false);
         expect(line.textContent).to.equal(
-          'Identifier: ux-audit1 (sign-in name, cannot be changed later). A number is added to it if it is already taken.'
+          'Identifier: ux-audit1 (sign-in name, changed later with Rename…). A number is added to it if it is already taken.'
         );
         // Completed from the list, as typed
         await type(mail, 'jane@');

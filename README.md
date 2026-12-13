@@ -177,6 +177,26 @@ carries at most 4000 characters of names, so its URL stays under the 8 KB a
 reverse proxy commonly accepts. Members a call fails to read keep their
 identifier, and the card says so.
 
+### Renaming and moving
+
+_Rename…_, in the _More_ menu of an account's or a group's card, gives it a
+new identifier (_New identifier_, _New name_ for a group), held to the
+creation form's rule; the card then opens at its new address. The server
+points the groups, owners and delegations naming it at the new DN before it
+answers, so memberships follow. _Move…_, in the _More_ menu of an
+organization's card, puts it under another organization the caller
+administers (not itself, not below itself, not where it is, not the transit
+branch); its sub-organizations, accounts and groups follow, with their
+_Department path_, and the tree selects it where it now stands. Both are
+offered where the server publishes the route (`rename` of the users and
+groups, `ldapOrganizations.endpoints.move`) and the caller may do it: Edit's
+right for a rename, Delete's for a move, never on the top organization nor
+the transit branch. A refusal, a taken identifier included, is said in the
+panel, which stays open; when the server did the rename or move but left
+some references behind (`207`), the panel says so and _Retry_ sends the same
+request, which finishes them. A move needs `core/ldap/departmentSync`
+(_Plugins_). Organizations are not renamed: ldap-rest publishes no route.
+
 ### Searching the directory
 
 _Search the directory_, in the header (`/` from anywhere but a field), looks

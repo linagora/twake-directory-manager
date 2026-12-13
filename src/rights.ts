@@ -697,6 +697,48 @@ export class Rights {
   }
 
   /**
+   * Whether the caller may give an account or a group a new identifier
+   * (#410): the server publishes the entity's rename, and the caller may
+   * change the entry, as Edit is offered. ldap-rest judges a rename where
+   * the entry stays as a change of it (linagora/ldap-rest#922). Reference
+   * data is left out: the values the accounts point at are kept outside the
+   * console.
+   *
+   * @param entity entity the entry belongs to
+   * @param entry the entry, as read
+   */
+  renames(entity: EntityDescriptor, entry: Entry): boolean {
+    return (
+      !!entity.renames &&
+      (entity.kind === 'group' ||
+        (entity.kind === 'flat' && !!entity.organizationLink)) &&
+      !!entry.dn &&
+      this.writes(entity, entry)
+    );
+  }
+
+  /**
+   * Whether the caller may move an organization under another (#410), as
+   * its card offers Delete: ldap-rest asks for delete where it leaves and
+   * write where it goes, which Move… offers only among the organizations
+   * the caller writes. Neither the top of the tree nor the transit branch
+   * moves, nor anything in it.
+   *
+   * @param dn the organization
+   * @param top the top of the organization tree
+   */
+  movesOrganization(dn: string, top: string): boolean {
+    const transit = this.transit;
+    return (
+      !!top &&
+      withinDn(dn, top) &&
+      comparableDn(dn) !== comparableDn(top) &&
+      !(transit && withinDn(dn, transit)) &&
+      this.organizationRights(dn).delete
+    );
+  }
+
+  /**
    * Whether the caller is the helpdesk of an account (#424), as the server
    * judges it: the narrowest branch holding it grants no write, and the
    * caller is helpdesk of a branch holding it, that one or an enclosing one,

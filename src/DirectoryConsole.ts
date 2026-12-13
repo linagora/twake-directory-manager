@@ -66,6 +66,7 @@ import { DeletionActions } from './actions/deletion';
 import { FormActions } from './actions/forms';
 import { GroupActions } from './actions/groups';
 import { MoveActions } from './actions/move';
+import { RenameActions } from './actions/rename';
 import { PolicyActions } from './actions/policies';
 import { BulkPasswordActions } from './actions/bulkPasswords';
 import { ToastController } from './ui/toast';
@@ -160,6 +161,8 @@ export class DirectoryConsole {
   private groups!: GroupActions;
   /** Move to… on a list's selection, made by `init()` with the context: it holds nothing */
   private moves!: MoveActions;
+  /** Rename… and an organization's Move… (#410), made by `init()` with the context */
+  private renames!: RenameActions;
   /**
    * The organizations page, made by `init()` with the context and kept
    * between its drawings: it holds the tree, which the next drawing, the
@@ -289,6 +292,7 @@ export class DirectoryConsole {
     this.forms = new FormActions(this.context);
     this.groups = new GroupActions(this.context);
     this.moves = new MoveActions(this.context);
+    this.renames = new RenameActions(this.context);
     // A console mounted again keeps the tree it drew, as it did when the
     // tree was its own.
     this.organizationsView = new OrganizationsView(
@@ -483,6 +487,9 @@ export class DirectoryConsole {
         this.forms.openOrganization(entity, entry, parentDn),
       deleteOrganization: (entity, entry, dn) =>
         this.deletions.organization(entity, entry, dn),
+      rename: (entity, id, entry) => this.renames.rename(entity, id, entry),
+      moveOrganization: (entity, entry, dn) =>
+        this.renames.moveOrganization(entity, entry, dn),
     };
   }
 

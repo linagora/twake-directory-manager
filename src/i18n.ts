@@ -222,7 +222,7 @@ const en: Catalogue = {
   'form.optional': 'Optional fields ({count})',
   'form.addValue': 'Press Enter to add a value',
   'form.identifierPreview':
-    '{label}: {id} (sign-in name, cannot be changed later).',
+    '{label}: {id} (sign-in name, changed later with Rename…).',
   'form.identifierTaken': 'A number is added to it if it is already taken.',
   'form.removeValue': 'Remove {value}',
   'form.chosen': '{value} added to those chosen',
@@ -597,6 +597,36 @@ const en: Catalogue = {
   'transit.badge': 'In transit',
   'transit.claim': 'Claim…',
   'transit.claimTitle': 'Claim {name}',
+  'rename.action': 'Rename…',
+  'rename.title': 'Rename {name}',
+  'rename.newIdentifier': 'New identifier',
+  'rename.newName': 'New name',
+  'rename.today': 'Today: {id}',
+  'rename.signIn': '{name} will sign in with the new identifier.',
+  'rename.keeps': 'Groups, delegations and department stay as they are.',
+  'rename.groupKeeps':
+    'Its members and owners stay as they are; the groups and delegations naming it follow the new name.',
+  'rename.button': 'Rename',
+  'rename.unchanged': 'Type a new value: this one is the current one.',
+  'rename.taken': '{value} is already taken',
+  'rename.done': '{old} is now {new}',
+  'rename.unfinished':
+    '{old} is now {new}, but some groups, owners or delegations still name {old}. Retry to finish updating them.',
+  'rename.stillUnfinished':
+    'Some entries could not be updated yet: retry later.',
+  'orgMove.action': 'Move…',
+  'orgMove.title': 'Move {name}',
+  'orgMove.target': 'Under the organization',
+  'orgMove.choose': 'Choose an organization',
+  'orgMove.follows':
+    'Its people, groups and sub-organizations move with it, and their Department path follows.',
+  'orgMove.button': 'Move',
+  'orgMove.noTarget': 'You write in no other organization it could go under',
+  'orgMove.done': '{name} moved under {organization}',
+  'orgMove.unfinished':
+    '{name} is moved under {organization}, but some entries under it still show the former path. Retry to finish updating them.',
+  'orgMove.unavailable':
+    'The server cannot move organizations: it does not load core/ldap/departmentSync, which updates the entries under them.',
   'transit.target': 'Into the organization',
   'transit.noTarget': 'You write in no organization that could take it',
   'transit.claimed': '{name} moved to {organization}',
@@ -971,7 +1001,7 @@ const fr: Catalogue = {
   'form.optional': 'Champs facultatifs ({count})',
   'form.addValue': 'Appuyez sur Entrée pour ajouter une valeur',
   'form.identifierPreview':
-    '{label} : {id} (nom de connexion, non modifiable ensuite).',
+    '{label} : {id} (nom de connexion, modifiable ensuite par Renommer…).',
   'form.identifierTaken': 'Un numéro y est ajouté s’il est déjà pris.',
   'form.removeValue': 'Retirer {value}',
   'form.chosen': '{value} ajouté à la sélection',
@@ -1368,6 +1398,38 @@ const fr: Catalogue = {
   'transit.badge': 'En transit',
   'transit.claim': 'Rattacher…',
   'transit.claimTitle': 'Rattacher {name}',
+  'rename.action': 'Renommer…',
+  'rename.title': 'Renommer {name}',
+  'rename.newIdentifier': 'Nouvel identifiant',
+  'rename.newName': 'Nouveau nom',
+  'rename.today': 'Actuellement : {id}',
+  'rename.signIn': '{name} se connectera avec le nouvel identifiant.',
+  'rename.keeps': 'Groupes, délégations et organisation restent inchangés.',
+  'rename.groupKeeps':
+    'Ses membres et propriétaires restent inchangés ; les groupes et délégations qui le désignent suivent le nouveau nom.',
+  'rename.button': 'Renommer',
+  'rename.unchanged':
+    'Saisissez une nouvelle valeur : celle-ci est l’actuelle.',
+  'rename.taken': '{value} est déjà pris',
+  'rename.done': '{old} s’appelle désormais {new}',
+  'rename.unfinished':
+    '{old} s’appelle désormais {new}, mais des groupes, propriétaires ou délégations désignent encore {old}. Réessayez pour finir leur mise à jour.',
+  'rename.stillUnfinished':
+    'Certaines entrées n’ont pas encore pu être mises à jour : réessayez plus tard.',
+  'orgMove.action': 'Déplacer…',
+  'orgMove.title': 'Déplacer {name}',
+  'orgMove.target': 'Sous l’organisation',
+  'orgMove.choose': 'Choisissez une organisation',
+  'orgMove.follows':
+    'Ses personnes, groupes et sous-organisations la suivent, et leur chemin d’organisation est mis à jour.',
+  'orgMove.button': 'Déplacer',
+  'orgMove.noTarget':
+    'Vous n’écrivez dans aucune autre organisation où la placer',
+  'orgMove.done': '{name} déplacée sous {organization}',
+  'orgMove.unfinished':
+    '{name} est déplacée sous {organization}, mais des entrées qu’elle contient affichent encore l’ancien chemin. Réessayez pour finir leur mise à jour.',
+  'orgMove.unavailable':
+    'Le serveur ne peut pas déplacer d’organisation : il ne charge pas core/ldap/departmentSync, qui met à jour les entrées qu’elles contiennent.',
   'transit.target': 'À l’organisation',
   'transit.noTarget':
     'Vous n’écrivez dans aucune organisation qui puisse l’accueillir',
@@ -1701,7 +1763,7 @@ const mn: Catalogue = {
   'form.optional': 'Заавал бус талбарууд ({count})',
   'form.addValue': 'Утга нэмэхийн тулд Enter дарна уу',
   'form.identifierPreview':
-    '{label}: {id} (нэвтрэх нэр, дараа нь өөрчлөх боломжгүй).',
+    '{label}: {id} (нэвтрэх нэр, дараа нь «Нэр өөрчлөх…»-ээр өөрчилнө).',
   'form.identifierTaken': 'Аль хэдийн ашиглагдсан бол ард нь дугаар нэмнэ.',
   'form.removeValue': '{value} утгыг хасах',
   'form.chosen': '{value} сонгогдсон утгуудад нэмэгдлээ',
@@ -2044,6 +2106,36 @@ const mn: Catalogue = {
   'transit.badge': 'Дамжуулалтад',
   'transit.claim': 'Авах…',
   'transit.claimTitle': '{name}-г авах',
+  'rename.action': 'Нэр өөрчлөх…',
+  'rename.title': '{name}-ийн нэрийг өөрчлөх',
+  'rename.newIdentifier': 'Шинэ нэвтрэх нэр',
+  'rename.newName': 'Шинэ нэр',
+  'rename.today': 'Одоогийн: {id}',
+  'rename.signIn': '{name} шинэ нэвтрэх нэрээр нэвтэрнэ.',
+  'rename.keeps': 'Бүлэг, эрх шилжүүлэлт болон байгууллага хэвээр үлдэнэ.',
+  'rename.groupKeeps':
+    'Гишүүд болон эзэмшигчид хэвээр үлдэнэ; түүнийг заасан бүлэг, эрх шилжүүлэлт шинэ нэрийг дагана.',
+  'rename.button': 'Нэр өөрчлөх',
+  'rename.unchanged': 'Шинэ утга оруулна уу: энэ нь одоогийнх.',
+  'rename.taken': '{value} аль хэдийн ашиглагдсан',
+  'rename.done': '{old} одоо {new} боллоо',
+  'rename.unfinished':
+    '{old} одоо {new} боллоо, гэхдээ зарим бүлэг, эзэмшигч эсвэл эрх шилжүүлэлт {old}-г заасаар байна. Шинэчлэлтийг дуусгахын тулд дахин оролдоно уу.',
+  'rename.stillUnfinished':
+    'Зарим бичлэгийг шинэчилж чадаагүй байна: дараа дахин оролдоно уу.',
+  'orgMove.action': 'Шилжүүлэх…',
+  'orgMove.title': '{name}-г шилжүүлэх',
+  'orgMove.target': 'Байгууллагын доор',
+  'orgMove.choose': 'Байгууллага сонгоно уу',
+  'orgMove.follows':
+    'Түүний хүмүүс, бүлгүүд болон дэд байгууллагууд хамт шилжиж, байгууллагын зам нь шинэчлэгдэнэ.',
+  'orgMove.button': 'Шилжүүлэх',
+  'orgMove.noTarget': 'Үүнийг байршуулах өөр байгууллагад танд бичих эрх алга',
+  'orgMove.done': '{name}-г {organization}-ийн доор шилжүүллээ',
+  'orgMove.unfinished':
+    '{name}-г {organization}-ийн доор шилжүүллээ, гэхдээ доторх зарим бичлэг хуучин замыг харуулсаар байна. Шинэчлэлтийг дуусгахын тулд дахин оролдоно уу.',
+  'orgMove.unavailable':
+    'Сервер байгууллага шилжүүлж чадахгүй: доторх бичлэгүүдийг шинэчилдэг core/ldap/departmentSync-г ачаалаагүй байна.',
   'transit.target': 'Байгууллага руу',
   'transit.noTarget': 'Үүнийг хүлээн авах байгууллагад танд бичих эрх алга',
   'transit.claimed': '{name}-г {organization} руу шилжүүллээ',

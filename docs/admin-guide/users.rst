@@ -97,8 +97,9 @@ Filled automatically, and shown on the card only:
 
 - the :guilabel:`Identifier`, derived from the email address (the part before
   ``@``, in lower case, with a suffix when it is already taken). It is the
-  sign-in name and **cannot be changed afterwards**. The form shows it under
-  the :guilabel:`Email` field as soon as the address is complete;
+  sign-in name; the form does not change it, :guilabel:`Rename…` does (see
+  :ref:`renaming-an-account`). The form shows it under the
+  :guilabel:`Email` field as soon as the address is complete;
 - the :guilabel:`Department path`;
 - the :guilabel:`Groups` the account belongs to, each with its type: read
   from ``memberOf`` when the directory maintains it (OpenLDAP's ``memberof``
@@ -185,6 +186,40 @@ The move changes the account’s :guilabel:`Department` as the form does: its
 groups, its position and its roles stay as they are. Towards an
 organization you do not manage, hand the accounts over instead (see
 :doc:`transit`). A helpdesk or a reader is not offered :guilabel:`Move to…`.
+
+.. _renaming-an-account:
+
+Renaming an account
+-------------------
+
+When an identifier was mistyped, or a person changes name and their
+sign-in name must follow:
+
+#. Open the account’s card and click :guilabel:`More`, then
+   :guilabel:`Rename…`.
+#. Type the :guilabel:`New identifier`: the field starts with the current
+   one, said again under it (:guilabel:`Today: <identifier>`), and holds to
+   the rule of the creation form.
+#. Click :guilabel:`Rename`.
+
+The card opens at the new identifier, and a message says
+:guilabel:`<old> is now <new>`. The person signs in with the new
+identifier from then on. Their groups, the groups they own, the
+delegations naming them and their department stay as they are: the server
+points them at the new name before it answers. The email address is not
+changed: edit it with :guilabel:`Edit` if it must follow.
+
+An identifier already taken is refused under the field
+(:guilabel:`alice is already taken`) and nothing changes; so is any other
+refusal of the server, the panel staying open for a correction.
+
+When the server renamed the account but could not update every entry
+naming it, the panel says so: :guilabel:`Retry` sends the same request,
+which finishes the update; :guilabel:`Close` leaves it for later, the card
+opening at the new identifier.
+
+:guilabel:`Rename…` is offered to whoever may edit the account: not to a
+helpdesk or a reader.
 
 Changing an account’s status
 ----------------------------

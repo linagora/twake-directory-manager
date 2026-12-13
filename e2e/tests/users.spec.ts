@@ -161,7 +161,7 @@ test.describe('USER user accounts', () => {
     await form.fill('Email', `${uid}@example.com`);
     // the identifier the server will take from it, before it is created
     await expect(form.identifier('Email')).toHaveText(
-      `Identifier: ${uid} (sign-in name, cannot be changed later). A number is added to it if it is already taken.`
+      `Identifier: ${uid} (sign-in name, changed later with Rename…). A number is added to it if it is already taken.`
     );
     await form.select('Title', 'Mr');
     await form.select('Position', 'Software Engineer');

@@ -359,6 +359,76 @@ describe('Rights, from the scopes the QA server describes', () => {
     }
   });
 
+  it('should let rename an account or a group whoever may edit it, where the server renames (#410)', () => {
+    const team = (cn: string, organization: string): Entry => ({
+      dn: `cn=${cn},ou=groups,dc=example,dc=com`,
+      [groups.organizationLink as string]: organization,
+    });
+    // The recorded server publishes the rename of users and groups.
+    expect(users.renames).to.equal(true);
+    expect(groups.renames).to.equal(true);
+    const admin = of('admin');
+    expect(admin.renames(users, person('carol', FRANCE))).to.equal(true);
+    expect(admin.renames(groups, team('sales', FRANCE))).to.equal(true);
+    // Reference data is kept outside the console, organizations not renamed.
+    expect(
+      admin.renames(positions, {
+        dn: 'cn=Engineer,ou=positions,dc=example,dc=com',
+      })
+    ).to.equal(false);
+    expect(admin.renames(organizations, { dn: SALES })).to.equal(false);
+    // An entry not read whole names no DN to rename.
+    expect(
+      admin.renames(users, { [users.organizationLink as string]: FRANCE })
+    ).to.equal(false);
+    // A server that publishes no rename gets none offered.
+    expect(
+      admin.renames({ ...users, renames: false }, person('carol', FRANCE))
+    ).to.equal(false);
+
+    const sophie = of('sophie.martin');
+    expect(sophie.renames(users, person('carol', FRANCE))).to.equal(true);
+    expect(sophie.renames(groups, team('sales', SALES))).to.equal(true);
+    expect(sophie.renames(users, person('eric', ENGINEERING))).to.equal(false);
+    // In transit, an entry is claimed first.
+    expect(sophie.renames(users, person('dave', TRANSIT))).to.equal(false);
+    // A delegated group's administrator manages its members, not its name.
+    expect(sophie.renames(groups, team('all-staff', HUMAN_RESOURCES))).to.equal(
+      false
+    );
+    // The helpdesk and the reader of Human Resources change no name.
+    for (const uid of ['henry', 'iris'])
+      expect(
+        of(uid).renames(users, person('erin', HUMAN_RESOURCES)),
+        uid
+      ).to.equal(false);
+  });
+
+  it('should let move an organization where Delete is offered, never the top nor the transit branch (#410)', () => {
+    const admin = of('admin');
+    expect(admin.movesOrganization(SALES, ROOT)).to.equal(true);
+    expect(admin.movesOrganization(FRANCE, ROOT)).to.equal(true);
+    expect(admin.movesOrganization(ROOT, ROOT)).to.equal(false);
+    expect(admin.movesOrganization(TRANSIT, ROOT)).to.equal(false);
+    expect(admin.movesOrganization(`ou=Box,${TRANSIT}`, ROOT)).to.equal(false);
+    // Out of the tree, nothing moves.
+    expect(
+      admin.movesOrganization('ou=people,dc=example,dc=com', ROOT)
+    ).to.equal(false);
+    // Sophie moves what lies under Sales, not Sales itself: the server asks
+    // for delete on the organization it leaves.
+    const sophie = of('sophie.martin');
+    expect(sophie.movesOrganization(FRANCE, ROOT)).to.equal(true);
+    expect(sophie.movesOrganization(SALES, ROOT)).to.equal(false);
+    expect(sophie.movesOrganization(BACKEND, ROOT)).to.equal(false);
+    // Readers and the helpdesk move nothing.
+    for (const uid of ['henry', 'iris'])
+      expect(
+        of(uid).movesOrganization(`ou=Payroll,${HUMAN_RESOURCES}`, ROOT),
+        uid
+      ).to.equal(false);
+  });
+
   it('should judge the helpdesk on the narrowest branch holding the account (#424)', () => {
     // Combinations the QA stack does not seed, as the server reports them:
     // an administrator of Sales named helpdesk of France is `admin` there,

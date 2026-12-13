@@ -1,0 +1,544 @@
+/**
+ * Rename… on an account's or a group's card, and Move… on an organization's,
+ * mounted (src/actions/rename.ts, #410).
+ */
+import { expect } from 'chai';
+import type nock from 'nock';
+
+import type { Entry } from '../../src/types';
+import { click, panelOf, type, until } from '../support/act';
+import {
+  mountConsole,
+  type Mounted,
+  type MountOptions,
+} from '../support/mount';
+
+const top = 'ou=organization,dc=example,dc=com';
+const sales = `ou=Sales,${top}`;
+const france = `ou=France,${sales}`;
+const engineering = `ou=Engineering,${top}`;
+const transit = `ou=Transit,${top}`;
+const org = `ou=feat-4-org,${sales}`;
+const team = `ou=Team,${org}`;
+const movedOrg = `ou=feat-4-org,${engineering}`;
+
+/** The account renamed, attached to Sales. */
+const account: Entry = {
+  dn: 'uid=feat-4-user,ou=users,dc=example,dc=com',
+  uid: 'feat-4-user',
+  cn: 'Feat User',
+  givenName: 'Feat',
+  sn: 'User',
+  displayName: 'Feat User',
+  mail: 'feat-4-user@example.com',
+  twakeDepartmentLink: sales,
+  twakeDepartmentPath: 'Sales',
+};
+
+/** The group renamed, attached to Sales. */
+const group: Entry = {
+  dn: 'cn=feat-4-group,ou=groups,dc=example,dc=com',
+  cn: 'feat-4-group',
+  member: [],
+  twakeDepartmentLink: sales,
+  twakeDepartmentPath: 'Sales',
+};
+
+/** The toast's message, or nothing while it is hidden. */
+const toast = (root: HTMLElement): string => {
+  const element = root.querySelector<HTMLElement>('[data-toast]');
+  return element && !element.hidden ? (element.textContent ?? '') : '';
+};
+
+/** What the panel says under its field, or nothing. */
+const error = (body: HTMLElement): string => {
+  const element = body.querySelector<HTMLElement>('[data-error]');
+  return element && !element.hidden ? (element.textContent ?? '') : '';
+};
+
+/** The groups an account belongs to, searched: none. */
+const noGroups = (server: nock.Scope): void => {
+  server.get(/\/api\/v1\/ldap\/groups\?/).reply(200, {});
+};
+
+/** An account's card, Rename… pressed, the panel open. */
+const renaming = async (
+  options: Partial<MountOptions> = {}
+): Promise<Mounted & ReturnType<typeof panelOf>> => {
+  const mounted = await mountConsole({
+    hash: 'users/feat-4-user',
+    account,
+    answers: noGroups,
+    ...options,
+  });
+  const parts = panelOf(mounted.root);
+  click(mounted.root, '[data-main] [data-rename]');
+  await until(() => !parts.panel.hidden);
+  return { ...mounted, ...parts };
+};
+
+/** The field of the new identifier. */
+const field = (body: HTMLElement): HTMLInputElement => {
+  const input = body.querySelector<HTMLInputElement>('#dc-rename-id');
+  if (!input) throw new Error('no field');
+  return input;
+};
+
+describe('actions/rename', () => {
+  describe('an account', () => {
+    it('should rename it, say so and open its card at its new address', async () => {
+      const { root, body, title, panel, server } = await renaming();
+      let sent: unknown;
+      server
+        .post('/api/v1/ldap/users/feat-4-user/rename', answer => {
+          sent = answer;
+          return true;
+        })
+        .reply(200, {
+          success: true,
+          dn: 'uid=feat-4-renamed,ou=users,dc=example,dc=com',
+          referencesUpdated: 2,
+        });
+      expect(title.textContent).to.equal('Rename Feat User');
+      expect(
+        body.querySelector('label[for="dc-rename-id"]')?.textContent
+      ).to.equal('New identifier');
+      expect(field(body).value).to.equal('feat-4-user');
+      expect(body.querySelector('#dc-rename-today')?.textContent).to.equal(
+        'Today: feat-4-user'
+      );
+      expect(body.textContent).to.include(
+        'Feat User will sign in with the new identifier. Groups, delegations and department stay as they are.'
+      );
+      type(field(body), 'feat-4-renamed');
+      click(body, 'button[type="submit"]');
+      await until(() => toast(root) !== '');
+      expect(sent).to.deep.equal({ newId: 'feat-4-renamed' });
+      expect(toast(root)).to.equal('feat-4-user is now feat-4-renamed');
+      expect(panel.hidden).to.be.true;
+      await until(() => window.location.hash === '#/users/feat-4-renamed');
+    });
+
+    it('should say a taken identifier under the field, and keep the panel', async () => {
+      const { root, body, panel, server } = await renaming();
+      server
+        .post('/api/v1/ldap/users/feat-4-user/rename')
+        .reply(409, { error: 'user "alice" already exists' });
+      type(field(body), 'alice');
+      click(body, 'button[type="submit"]');
+      await until(() => error(body) !== '');
+      expect(error(body)).to.equal('alice is already taken');
+      expect(field(body).getAttribute('aria-invalid')).to.equal('true');
+      expect(field(body).getAttribute('aria-describedby')).to.include(
+        'dc-rename-error'
+      );
+      expect(panel.hidden).to.be.false;
+      expect(toast(root)).to.equal('');
+      expect(window.location.hash).to.equal('#/users/feat-4-user');
+      // The field can be corrected and sent again.
+      expect(
+        body.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled
+      ).to.be.false;
+    });
+
+    it('should hold the identifier to the creation rule before asking the server', async () => {
+      const { body, panel, server } = await renaming();
+      let asked = false;
+      server.post(/\/rename$/).reply(() => {
+        asked = true;
+        return [200, { success: true }];
+      });
+      click(body, 'button[type="submit"]');
+      expect(error(body)).to.equal(
+        'Type a new value: this one is the current one.'
+      );
+      type(field(body), 'feat 4 user!');
+      click(body, 'button[type="submit"]');
+      expect(error(body)).to.include('feat 4 user!');
+      type(field(body), '  ');
+      click(body, 'button[type="submit"]');
+      expect(error(body)).to.equal('Required');
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(asked).to.be.false;
+      expect(panel.hidden).to.be.false;
+    });
+
+    it('should offer Rename… to whoever may edit the account only', async () => {
+      // Sophie administers Sales, not Engineering.
+      const elsewhere = await mountConsole({
+        hash: 'users/feat-4-user',
+        scope: 'sophie.martin',
+        account: { ...account, twakeDepartmentLink: engineering },
+        answers: noGroups,
+      });
+      expect(
+        elsewhere.root.querySelector('[data-main] [data-rename]')
+      ).to.equal(null);
+      elsewhere.unmount();
+      const hers = await mountConsole({
+        hash: 'users/feat-4-user',
+        scope: 'sophie.martin',
+        account,
+        answers: noGroups,
+      });
+      const item = hers.root.querySelector('[data-main] [data-rename]');
+      expect(item?.textContent).to.equal('Rename…');
+      expect(item?.closest('[data-more-menu]')).to.not.equal(null);
+    });
+  });
+
+  describe('a group', () => {
+    it('should name the rule, and finish with Retry what the server left behind', async () => {
+      const mounted = await mountConsole({
+        hash: 'groups/feat-4-group',
+        answers: server => {
+          server.get('/api/v1/ldap/groups/feat-4-group').reply(200, group);
+          server.get('/api/v1/ldap/groups/feat-4-list').reply(200, {
+            ...group,
+            dn: 'cn=feat-4-list,ou=groups,dc=example,dc=com',
+            cn: 'feat-4-list',
+          });
+        },
+      });
+      const { root, server } = mounted;
+      const { body, title, panel } = panelOf(root);
+      const answers = [
+        [
+          207,
+          {
+            success: false,
+            dn: 'cn=feat-4-list,ou=groups,dc=example,dc=com',
+            referencesUpdated: 1,
+            referencesFailed: [{ attribute: 'member', count: 1 }],
+          },
+        ],
+        [
+          200,
+          {
+            success: true,
+            dn: 'cn=feat-4-list,ou=groups,dc=example,dc=com',
+            referencesUpdated: 1,
+          },
+        ],
+      ] as const;
+      const sent: unknown[] = [];
+      server
+        .post('/api/v1/ldap/groups/feat-4-group/rename', answer => {
+          sent.push(answer);
+          return true;
+        })
+        .reply(() => {
+          const [status, answer] = answers[Math.min(sent.length, 2) - 1];
+          return [status, answer];
+        });
+      click(root, '[data-main] [data-rename]');
+      await until(() => !panel.hidden);
+      expect(title.textContent).to.equal('Rename feat-4-group');
+      expect(
+        body.querySelector('label[for="dc-rename-id"]')?.textContent
+      ).to.equal('New name');
+      // The group-name rule the creation form shows.
+      expect(body.querySelector('#dc-rename-rule')?.textContent).to.include(
+        'Must match an email local part'
+      );
+      expect(body.textContent).to.include(
+        'Its members and owners stay as they are; the groups and delegations naming it follow the new name.'
+      );
+      type(field(body), 'feat-4-list');
+      click(body, 'button[type="submit"]');
+      await until(() => !!body.querySelector('[data-unfinished]'));
+      expect(body.querySelector('[data-unfinished]')?.textContent).to.equal(
+        'feat-4-group is now feat-4-list, but some groups, owners or delegations still name feat-4-group. Retry to finish updating them.'
+      );
+      // Still on its old card until the panel closes.
+      expect(window.location.hash).to.equal('#/groups/feat-4-group');
+      click(body, '[data-retry]');
+      await until(() => panel.hidden);
+      // The same request, sent again.
+      expect(sent).to.deep.equal([
+        { newId: 'feat-4-list' },
+        { newId: 'feat-4-list' },
+      ]);
+      expect(toast(root)).to.equal('feat-4-group is now feat-4-list');
+      await until(() => window.location.hash === '#/groups/feat-4-list');
+    });
+
+    it('should open the card at the new name when a partial rename is closed', async () => {
+      const { root, server } = await mountConsole({
+        hash: 'groups/feat-4-group',
+        answers: s => {
+          s.get('/api/v1/ldap/groups/feat-4-group').reply(200, group);
+          s.get('/api/v1/ldap/groups/feat-4-list').reply(200, group);
+        },
+      });
+      const { body, panel } = panelOf(root);
+      server
+        .post('/api/v1/ldap/groups/feat-4-group/rename')
+        .reply(207, { success: false, referencesFailed: [] });
+      click(root, '[data-main] [data-rename]');
+      await until(() => !panel.hidden);
+      type(field(body), 'feat-4-list');
+      click(body, 'button[type="submit"]');
+      await until(() => !!body.querySelector('[data-unfinished]'));
+      click(body, '[data-cancel]');
+      expect(panel.hidden).to.be.true;
+      await until(() => window.location.hash === '#/groups/feat-4-list');
+    });
+  });
+
+  describe('an organization', () => {
+    /** An organization, as the tree and the walk read it. */
+    const node = (dn: string, path: string): Entry => ({
+      dn,
+      ou: path.split(' / ').pop(),
+      twakeDepartmentPath: path,
+    });
+    const subnodes =
+      (dn: string) =>
+      (uri: string): boolean =>
+        decodeURIComponent(uri) ===
+        `/api/v1/ldap/organizations/${dn}/subnodes?objectClass=organizationalUnit`;
+    const exactly =
+      (dn: string) =>
+      (uri: string): boolean =>
+        decodeURIComponent(uri) === `/api/v1/ldap/organizations/${dn}`;
+
+    /**
+     * The organizations page on an organization, the tree as the QA stack
+     * holds it with feat-4-org under Sales, which moves under Engineering
+     * once `state.moved` is set.
+     */
+    const page = async (
+      dn: string,
+      options: Partial<MountOptions> = {}
+    ): Promise<Mounted & { state: { moved: boolean } }> => {
+      const state = { moved: false };
+      const mounted = await mountConsole({
+        hash: `organizations/${encodeURIComponent(dn)}`,
+        ...options,
+        answers: server => {
+          server
+            .get('/api/v1/ldap/organizations/top')
+            .reply(200, { dn: top, ou: 'organization' });
+          server
+            .get(subnodes(top))
+            .reply(200, [
+              node(sales, 'Sales'),
+              node(engineering, 'Engineering'),
+              node(transit, 'Transit'),
+            ]);
+          server
+            .get(subnodes(sales))
+            .reply(() => [
+              200,
+              [
+                ...(state.moved ? [] : [node(org, 'Sales / feat-4-org')]),
+                node(france, 'Sales / France'),
+              ],
+            ]);
+          server
+            .get(subnodes(engineering))
+            .reply(() => [
+              200,
+              state.moved ? [node(movedOrg, 'Engineering / feat-4-org')] : [],
+            ]);
+          server
+            .get(subnodes(org))
+            .reply(200, [node(team, 'Sales / feat-4-org / Team')]);
+          server
+            .get(subnodes(movedOrg))
+            .reply(200, [node(`ou=Team,${movedOrg}`, 'Team')]);
+          server.get(exactly(org)).reply(200, node(org, 'Sales / feat-4-org'));
+          server
+            .get(exactly(movedOrg))
+            .reply(200, node(movedOrg, 'Engineering / feat-4-org'));
+          server.get(exactly(sales)).reply(200, node(sales, 'Sales'));
+          server.get(exactly(top)).reply(200, { dn: top, ou: 'organization' });
+        },
+      });
+      await until(
+        () =>
+          !!mounted.root.querySelector(
+            '[data-org-detail] h1, [data-org-detail] h2'
+          )
+      );
+      return { ...mounted, state };
+    };
+
+    /** The organizations the select offers, its first choice left out. */
+    const offered = (body: HTMLElement): string[] =>
+      Array.from(
+        body.querySelectorAll<HTMLOptionElement>('#dc-org-move-target option')
+      )
+        .filter(option => option.value)
+        .map(option => option.textContent ?? '');
+
+    /** Choose an organization in the select. */
+    const choose = (body: HTMLElement, dn: string): void => {
+      const select = body.querySelector<HTMLSelectElement>(
+        '#dc-org-move-target'
+      );
+      if (!select) throw new Error('no select');
+      select.value = dn;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    /** The node the tree draws as selected. */
+    const selected = (root: HTMLElement): string | undefined =>
+      root.querySelector<HTMLElement>(
+        '[data-tree] .dc-selected > .dc-tree-row [data-select]'
+      )?.dataset.select;
+
+    /** Move… pressed, the panel open on its organizations. */
+    const moving = async (
+      mounted: Mounted
+    ): Promise<ReturnType<typeof panelOf>> => {
+      const parts = panelOf(mounted.root);
+      click(mounted.root, '[data-org-detail] [data-move-organization]');
+      await until(() => !parts.panel.hidden);
+      return parts;
+    };
+
+    it('should move it under the organization chosen, and select it where it now stands', async () => {
+      const mounted = await page(org);
+      const { root, server, calls, state } = mounted;
+      let sent: unknown;
+      server
+        .post(
+          uri =>
+            decodeURIComponent(uri) ===
+            `/api/v1/ldap/organizations/${org}/move`,
+          answer => {
+            sent = answer;
+            return true;
+          }
+        )
+        .reply(() => {
+          state.moved = true;
+          return [
+            200,
+            { success: true, newDn: movedOrg, referencesUpdated: 4 },
+          ];
+        });
+      const { body, title, panel } = await moving(mounted);
+      expect(title.textContent).to.equal('Move Sales / feat-4-org');
+      expect(
+        body.querySelector('label[for="dc-org-move-target"]')?.textContent
+      ).to.equal('Under the organization');
+      // Neither itself, what lies under it, where it is, nor Transit.
+      expect(offered(body)).to.deep.equal([
+        'organization',
+        'Engineering',
+        'Sales / France',
+      ]);
+      expect(body.textContent).to.include(
+        'Its people, groups and sub-organizations move with it, and their Department path follows.'
+      );
+      const submit = body.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+      );
+      // Nothing chosen for the reader.
+      expect(submit?.disabled).to.be.true;
+      choose(body, engineering);
+      expect(submit?.disabled).to.be.false;
+      const listed = calls.filter(call =>
+        call.startsWith('organizationChildren(')
+      ).length;
+      click(body, 'button[type="submit"]');
+      await until(() => panel.hidden);
+      expect(sent).to.deep.equal({ targetOrgDn: engineering });
+      expect(toast(root)).to.equal(
+        'Sales / feat-4-org moved under Engineering'
+      );
+      await until(
+        () =>
+          window.location.hash ===
+          `#/organizations/${encodeURIComponent(movedOrg)}`
+      );
+      await until(() => selected(root) === movedOrg);
+      // Both branches read again.
+      const after = calls
+        .filter(call => call.startsWith('organizationChildren('))
+        .slice(listed);
+      expect(after).to.include(`organizationChildren(${sales})`);
+      expect(after).to.include(`organizationChildren(${engineering})`);
+    });
+
+    it('should offer a local administrator only the sub-organizations of hers', async () => {
+      const mounted = await page(org, { scope: 'sophie.martin' });
+      const { body } = await moving(mounted);
+      expect(offered(body)).to.deep.equal(['Sales / France']);
+    });
+
+    it('should offer no Move on the organization a local administrator is appointed on, nor on the root', async () => {
+      const hers = await page(sales, { scope: 'sophie.martin' });
+      expect(
+        hers.root.querySelector('[data-org-detail] [data-move-organization]')
+      ).to.equal(null);
+      hers.unmount();
+      const root = await page(top);
+      expect(
+        root.root.querySelector('[data-org-detail] [data-move-organization]')
+      ).to.equal(null);
+      root.unmount();
+      const admin = await page(sales);
+      expect(
+        admin.root.querySelector('[data-org-detail] [data-move-organization]')
+          ?.textContent
+      ).to.equal('Move…');
+    });
+
+    it('should say in the panel a server that cannot move, and stay', async () => {
+      const mounted = await page(org);
+      mounted.server
+        .post(/\/move$/)
+        .reply(503, { error: 'core/ldap/departmentSync is not loaded' });
+      const { body, panel } = await moving(mounted);
+      choose(body, engineering);
+      click(body, 'button[type="submit"]');
+      await until(() => error(body) !== '');
+      expect(error(body)).to.equal(
+        'The server cannot move organizations: it does not load core/ldap/departmentSync, which updates the entries under them.'
+      );
+      expect(panel.hidden).to.be.false;
+      expect(
+        body.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled
+      ).to.be.false;
+    });
+
+    it('should say what a move left behind, and finish it with Retry', async () => {
+      const mounted = await page(org);
+      const { root, server, state } = mounted;
+      let tries = 0;
+      server.post(/\/move$/).reply(() => {
+        tries++;
+        state.moved = true;
+        return tries === 1
+          ? [
+              207,
+              {
+                success: false,
+                newDn: movedOrg,
+                referencesUpdated: 2,
+                referencesFailed: [{ attribute: '*', count: 1 }],
+              },
+            ]
+          : [200, { success: true, newDn: movedOrg, referencesUpdated: 1 }];
+      });
+      const { body, panel } = await moving(mounted);
+      choose(body, engineering);
+      click(body, 'button[type="submit"]');
+      await until(() => !!body.querySelector('[data-unfinished]'));
+      expect(body.querySelector('[data-unfinished]')?.textContent).to.equal(
+        'Sales / feat-4-org is moved under Engineering, but some entries under it still show the former path. Retry to finish updating them.'
+      );
+      click(body, '[data-retry]');
+      await until(() => panel.hidden);
+      expect(tries).to.equal(2);
+      expect(toast(root)).to.equal(
+        'Sales / feat-4-org moved under Engineering'
+      );
+      await until(() => selected(root) === movedOrg);
+    });
+  });
+});

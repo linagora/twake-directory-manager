@@ -139,6 +139,10 @@ export interface DetailOptions {
   onClaim?: () => void;
   /** Let it go into the transit branch, when they may */
   onHandOver?: () => void;
+  /** Give it a new identifier, when they may (#410) */
+  onRename?: () => void;
+  /** Move the organization under another, when they may (#410) */
+  onMove?: () => void;
   /**
    * The lock the directory put on the account after failed sign-ins, and
    * when its password expires (#426)
@@ -388,7 +392,7 @@ export class EntityDetail {
   /**
    * The actions, by how often they are used and how much they risk: Edit
    * first, then Reset password and Change state…, then a More menu holding
-   * Hand over, rarely used, and Delete, last and red, away from the
+   * Rename…, Move… and Hand over, rarely used, and Delete, last and red, away from the
    * everyday buttons. Claim… stays first: an entry in transit is opened to be
    * claimed.
    */
@@ -404,6 +408,10 @@ export class EntityDetail {
         danger ? ' dc-menu-item-danger' : ''
       }" ${data}>${translator.t(key)}</button>`;
     const more = [
+      this.options.onRename ? item('data-rename', 'rename.action') : '',
+      this.options.onMove
+        ? item('data-move-organization', 'orgMove.action')
+        : '',
       onHandOver ? item('data-hand-over', 'transit.handOver') : '',
       canDelete ? item('data-delete', 'app.delete', true) : '',
     ].filter(Boolean);
@@ -921,6 +929,16 @@ export class EntityDetail {
       ?.addEventListener('click', () => {
         closeMenu();
         this.options.onHandOver?.();
+      });
+    container.querySelector('[data-rename]')?.addEventListener('click', () => {
+      closeMenu();
+      this.options.onRename?.();
+    });
+    container
+      .querySelector('[data-move-organization]')
+      ?.addEventListener('click', () => {
+        closeMenu();
+        this.options.onMove?.();
       });
     container
       .querySelector('[data-create-child]')
