@@ -119,6 +119,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] USER-18 (P3) The New user form offers the account's State, Active by default with its help line: a Disabled account is created Disabled, the state in the creation request, no state call — `users.spec.ts` (#418)
 - [x] USER-19 (P2) Rename… an account: the card opens at the new identifier, its groups kept, the new identifier signs in — `rename.spec.ts` (#410; not in the plan; on an account of the test's own)
 - [x] USER-20 (P2) Rename… to a taken identifier (alice) is refused under the field, nothing changed — `rename.spec.ts` (#410)
+- [x] USER-21 (P3) An account's _Services_ (#420) are not on the card of a server that advertises no `accountServices`, as the QA stack, which runs no Twake service — `users.spec.ts` (skipped on a server telling them; the rows, the states and _Set up again_ are covered by the unit tests)
 
 ## Groups
 

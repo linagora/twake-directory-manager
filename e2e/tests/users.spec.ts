@@ -5,7 +5,7 @@ import {
   ResetPasswordDialog,
 } from '../pages';
 import { ADMIN, ALICE, ORG, SOPHIE } from '../support/accounts';
-import { deletionOutcome } from '../support/api';
+import { deletionOutcome, servesAccountServices } from '../support/api';
 import {
   HUMAN_RESOURCES,
   TEST_DOMAIN,
@@ -1166,6 +1166,29 @@ test.describe('USER user accounts', () => {
     await expect(card.copyButton).toHaveText('Copier');
     await card.copyButton.click();
     await expect(card.copyButton).toHaveText('Copié');
+  });
+
+  test('USER-21 no Services section where the server tells no account services', async ({
+    page,
+  }) => {
+    const app = await new LoginPage(page).loginAs(ADMIN);
+    // The QA stack runs none of the Twake services: the server advertises
+    // no `accountServices`, and the card says nothing of them (#420)
+    test.skip(
+      await servesAccountServices(page),
+      'this server tells account services'
+    );
+    await app.open('users/alice');
+    const card = app.entry();
+    await card.expectName('Alice Moreau');
+    // The card is drawn to its folds, Services none of them
+    await expect(card.technical.locator('summary')).toHaveText(
+      'Technical details'
+    );
+    await expect(card.article.locator('[data-services]')).toHaveCount(0);
+    await expect(
+      card.article.locator('summary', { hasText: /^Services$/ })
+    ).toHaveCount(0);
   });
 
   test('USER-14 a date reads as a date in the interface language', async ({

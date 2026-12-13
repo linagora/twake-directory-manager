@@ -104,3 +104,15 @@ export async function servesHistory(page: Page): Promise<boolean> {
   return !!(answer.body as { features?: { audit?: { history?: boolean } } })
     .features?.audit?.history;
 }
+
+/**
+ * Whether the server tells an account's Twake services
+ * (`features.accountServices`, #420): none on the QA stack, which runs no
+ * Twake service.
+ */
+export async function servesAccountServices(page: Page): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  return !!(
+    answer.body as { features?: { accountServices?: { enabled?: boolean } } }
+  ).features?.accountServices?.enabled;
+}
