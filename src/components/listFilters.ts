@@ -195,6 +195,9 @@ export interface FilterBar {
  * typed or picked among those read with whether its sub-organizations
  * count, and Clear filters while one is set.
  *
+ * A field inside its label would be named by the label's text and its own
+ * value, _Status All_: each is named by its label alone.
+ *
  * @param bar what it shows
  * @returns the markup, empty when nothing is filtered by
  */
@@ -209,7 +212,8 @@ export function filterBarMarkup(bar: FilterBar): SafeHtml {
     ${selects.map(
       select => html`<label class="dc-filter">
         <span>${select.label}</span>
-        <select class="dc-input" data-filter-by="${select.name}">
+        <select class="dc-input" data-filter-by="${select.name}"
+          aria-label="${select.label}">
           <option value="">${all}</option>
           ${select.choices.map(
             choice =>
@@ -228,6 +232,7 @@ export function filterBarMarkup(bar: FilterBar): SafeHtml {
         ? html`<label class="dc-filter">
             <span>${organization.label}</span>
             <input type="text" class="dc-input" data-filter-organization
+              aria-label="${organization.label}"
               list="dc-list-organizations" autocomplete="off"
               value="${organization.under ?? ''}" placeholder="${all}" />
           </label>

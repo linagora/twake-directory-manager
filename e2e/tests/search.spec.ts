@@ -106,10 +106,24 @@ test.describe('SEARCH the directory from the header', () => {
     directory,
     tenant,
   }) => {
-    const { lastName, users } = await directory.createUsers(2, {
-      org: tenant.org,
-      prefix: 'key',
-    });
+    // Two first names, so that the name an option shows says which account
+    // Enter opens.
+    const part = uniquePart(8);
+    const lastName = part.charAt(0).toUpperCase() + part.slice(1);
+    const users = [
+      await directory.createUser({
+        org: tenant.org,
+        prefix: 'key',
+        firstName: 'Kim',
+        lastName,
+      }),
+      await directory.createUser({
+        org: tenant.org,
+        prefix: 'key',
+        firstName: 'Lou',
+        lastName,
+      }),
+    ];
     const app = await new LoginPage(page).loginAs(ADMIN);
     const nav = app.navItem('Users');
     await nav.focus();

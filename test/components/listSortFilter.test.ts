@@ -447,6 +447,8 @@ describe('EntityList sorted and filtered (#409)', () => {
         option => option.textContent
       )
     ).to.deep.equal(['All', 'Active', 'Disabled']);
+    // Named by its label alone, not by the label and the value shown.
+    expect(select?.getAttribute('aria-label')).to.equal('Status');
 
     choose(container, 'twakeAccountStatus', DISABLED);
     expect(rows(container)).to.deep.equal(['frank', 'sophie']);
@@ -510,6 +512,10 @@ describe('EntityList sorted and filtered (#409)', () => {
     const input = container.querySelector<HTMLInputElement>(
       '[data-filter-organization]'
     );
+    expect(input?.getAttribute('aria-label')).to.equal(
+      input?.closest('label')?.querySelector('span')?.textContent
+    );
+    expect(input?.getAttribute('aria-label')).to.not.equal('');
     // The organizations read are offered, and those above them.
     expect(
       Array.from(container.querySelectorAll('datalist option')).map(option =>
