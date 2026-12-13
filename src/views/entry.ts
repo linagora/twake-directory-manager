@@ -7,6 +7,7 @@
 
 import { MembersTable } from '../components/MembersTable';
 import { EntityDetail } from '../components/EntityDetail';
+import { administration } from '../console/administration';
 import type { ConsoleContext } from '../console/context';
 import { readMemberRows } from '../console/memberRows';
 import { dnPath, rdnValue, readFailure } from '../format';
@@ -141,14 +142,25 @@ export class EntryView {
         : members && !rights.writes(entity, entry)
           ? ctx.t('group.delegatedMembers')
           : undefined;
+    const canDelete = !readOnly && rights.deletes(entity, entry);
     const detail: EntityDetail = new EntityDetail({
       report: ctx.report,
       entity,
       entry,
+      // Who administers it, and what the caller may do to it (#422); not
+      // reference data, which no organization holds.
+      administration: reference
+        ? undefined
+        : administration(ctx, entity, entry, {
+            write: canWrite,
+            delete: canDelete,
+            help: canHelp,
+            members: !!members && !canWrite,
+          }),
       translator: ctx.translator(),
       canWrite,
       canHelp,
-      canDelete: !readOnly && rights.deletes(entity, entry),
+      canDelete,
       notice,
       inTransit: transit.inTransit,
       // Whom it is handed over to, and the note left with it (#421).

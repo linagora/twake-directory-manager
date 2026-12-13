@@ -772,6 +772,57 @@ const en: Catalogue = {
   'policy.attr.pwdSafeModify': 'Current password required to change it',
   'policy.attr.pwdAttribute': 'Applies to',
   'policy.attr.pwdCheckModule': 'Check module',
+  'nav.administrators': 'Administrators',
+  'administrators.intro':
+    'Who holds a role on the organizations you can read. A role covers the organizations below the one naming it.',
+  'administrators.empty':
+    'No one holds a role on the organizations you can read.',
+  'administrators.noMatch': 'No one matches this filter.',
+  'administrators.filter': 'Filter administrators',
+  'administrators.truncated':
+    'Only the first {count} organizations naming someone are listed.',
+  'administrators.groupsTruncated':
+    'Only the first {count} delegated groups are listed.',
+  'administrators.export': 'Export ({count})',
+  'administrators.inactive': 'Account not active',
+  'administrators.stateUnknown': 'Unknown',
+  'administrators.role.admins': 'Administrator',
+  'administrators.role.helpdesk': 'Helpdesk',
+  'administrators.role.readers': 'Reader',
+  'administrators.through': '{role} (named {named} here)',
+  'administrators.column.name': 'Name',
+  'administrators.column.id': 'Identifier',
+  'administrators.column.email': 'Email',
+  'administrators.column.role': 'Role',
+  'administrators.column.organization': 'Organization',
+  'administrators.column.state': 'State',
+  'administrators.column.group': 'Group',
+  'administrators.column.delegatedTo': 'Members managed from',
+  'administrators.groups': 'Delegated groups',
+  'administrators.groupsIntro':
+    'In these groups, the administrators of the organizations named add and remove their own members. Belonging to such a group grants nothing.',
+  'who.title': 'Who administers this',
+  'who.chain': 'Organizations holding it, nearest first',
+  'who.none':
+    'No one holds a role on the organizations holding it that you can read.',
+  'who.enclosing':
+    'It also lies in organizations above, which you cannot read: their administrators are not named here.',
+  'who.unread': 'Some names could not be read: their identifiers are shown.',
+  'who.delegated': 'Members managed from other organizations',
+  'who.noManager': 'no administrator you can see',
+  'who.delegatedIntro':
+    'The administrators named on each organization, or on one below it, add and remove the members attached under their own organization.',
+  'who.delegatedTruncated':
+    'Only the first {count} organizations of a delegated one are listed.',
+  'who.you': 'You',
+  'who.you.write': 'You can change it.',
+  'who.you.delete': 'You can delete it.',
+  'who.you.holds': 'You administer what it holds.',
+  'who.you.help':
+    'As its helpdesk, you can set its password, unlock it and switch it between Active and Disabled.',
+  'who.you.members':
+    'You can add and remove its members from your own organizations.',
+  'who.you.read': 'You can read it, not change it.',
 };
 
 const fr: Catalogue = {
@@ -1581,6 +1632,59 @@ const fr: Catalogue = {
   'policy.attr.pwdSafeModify': 'Mot de passe actuel exigé pour le changer',
   'policy.attr.pwdAttribute': 'S’applique à',
   'policy.attr.pwdCheckModule': 'Module de contrôle',
+  'nav.administrators': 'Administrateurs',
+  'administrators.intro':
+    'Qui détient un rôle sur les organisations que vous pouvez lire. Un rôle couvre les organisations situées sous celle qui le nomme.',
+  'administrators.empty':
+    'Personne ne détient de rôle sur les organisations que vous pouvez lire.',
+  'administrators.noMatch': 'Personne ne correspond à ce filtre.',
+  'administrators.filter': 'Filtrer les administrateurs',
+  'administrators.truncated':
+    'Seules les {count} premières organisations nommant quelqu’un sont listées.',
+  'administrators.groupsTruncated':
+    'Seuls les {count} premiers groupes délégués sont listés.',
+  'administrators.export': 'Exporter ({count})',
+  'administrators.inactive': 'Compte inactif',
+  'administrators.stateUnknown': 'Inconnu',
+  'administrators.role.admins': 'Administrateur',
+  'administrators.role.helpdesk': 'Assistance',
+  'administrators.role.readers': 'Lecteur',
+  'administrators.through': '{role} (nommé {named} ici)',
+  'administrators.column.name': 'Nom',
+  'administrators.column.id': 'Identifiant',
+  'administrators.column.email': 'E-mail',
+  'administrators.column.role': 'Rôle',
+  'administrators.column.organization': 'Organisation',
+  'administrators.column.state': 'État',
+  'administrators.column.group': 'Groupe',
+  'administrators.column.delegatedTo': 'Membres gérés depuis',
+  'administrators.groups': 'Groupes délégués',
+  'administrators.groupsIntro':
+    'Dans ces groupes, les administrateurs des organisations nommées ajoutent et retirent leurs propres membres. Appartenir à un tel groupe ne donne aucun droit.',
+  'who.title': 'Qui administre ceci',
+  'who.chain':
+    'Organisations qui le contiennent, de la plus proche à la plus haute',
+  'who.none':
+    'Personne ne détient de rôle sur les organisations qui le contiennent et que vous pouvez lire.',
+  'who.enclosing':
+    'Il se trouve aussi dans des organisations supérieures, que vous ne pouvez pas lire : leurs administrateurs ne sont pas nommés ici.',
+  'who.unread':
+    'Certains noms n’ont pas pu être lus : leurs identifiants sont affichés.',
+  'who.delegated': 'Membres gérés depuis d’autres organisations',
+  'who.noManager': 'aucun administrateur visible pour vous',
+  'who.delegatedIntro':
+    'Les administrateurs nommés sur chaque organisation, ou sur une organisation en dessous, ajoutent et retirent les membres rattachés à leur propre organisation.',
+  'who.delegatedTruncated':
+    'Seules les {count} premières organisations d’une organisation déléguée sont listées.',
+  'who.you': 'Vous',
+  'who.you.write': 'Vous pouvez le modifier.',
+  'who.you.delete': 'Vous pouvez le supprimer.',
+  'who.you.holds': 'Vous administrez ce qu’elle contient.',
+  'who.you.help':
+    'Au titre de l’assistance, vous pouvez définir son mot de passe, le déverrouiller et le passer d’Actif à Désactivé ou l’inverse.',
+  'who.you.members':
+    'Vous pouvez ajouter et retirer ses membres issus de vos propres organisations.',
+  'who.you.read': 'Vous pouvez le lire, pas le modifier.',
 };
 
 const mn: Catalogue = {
@@ -2279,6 +2383,57 @@ const mn: Catalogue = {
   'policy.attr.pwdSafeModify': 'Солихдоо одоогийн нууц үгийг шаардах',
   'policy.attr.pwdAttribute': 'Хамаарах шинж',
   'policy.attr.pwdCheckModule': 'Шалгах модуль',
+  'nav.administrators': 'Администраторууд',
+  'administrators.intro':
+    'Таны унших боломжтой байгууллагуудад хэн үүрэг хүлээдэг вэ. Үүрэг нь түүнийг томилсон байгууллагын доорх байгууллагуудыг хамарна.',
+  'administrators.empty':
+    'Таны унших боломжтой байгууллагуудад хэн ч үүрэг хүлээгээгүй байна.',
+  'administrators.noMatch': 'Энэ шүүлтүүрт тохирох хүн алга.',
+  'administrators.filter': 'Администраторуудыг шүүх',
+  'administrators.truncated':
+    'Хэн нэгнийг томилсон эхний {count} байгууллагыг л жагсаав.',
+  'administrators.groupsTruncated':
+    'Эхний {count} томилогдсон бүлгийг л жагсаав.',
+  'administrators.export': 'Экспортлох ({count})',
+  'administrators.inactive': 'Идэвхгүй бүртгэл',
+  'administrators.stateUnknown': 'Тодорхойгүй',
+  'administrators.role.admins': 'Администратор',
+  'administrators.role.helpdesk': 'Дэмжлэг үзүүлэгч',
+  'administrators.role.readers': 'Уншигч',
+  'administrators.through': '{role} (энд {named} гэж томилсон)',
+  'administrators.column.name': 'Нэр',
+  'administrators.column.id': 'Танигч',
+  'administrators.column.email': 'Имэйл',
+  'administrators.column.role': 'Үүрэг',
+  'administrators.column.organization': 'Байгууллага',
+  'administrators.column.state': 'Төлөв',
+  'administrators.column.group': 'Бүлэг',
+  'administrators.column.delegatedTo': 'Гишүүдийг удирдах байгууллага',
+  'administrators.groups': 'Томилогдсон бүлгүүд',
+  'administrators.groupsIntro':
+    'Эдгээр бүлэгт нэрлэгдсэн байгууллагуудын администраторууд өөрсдийн гишүүдийг нэмж, хасдаг. Ийм бүлэгт харьяалагдах нь ямар ч эрх олгохгүй.',
+  'who.title': 'Үүнийг хэн удирддаг',
+  'who.chain': 'Үүнийг агуулсан байгууллагууд, хамгийн ойроос нь',
+  'who.none':
+    'Үүнийг агуулсан, таны унших боломжтой байгууллагуудад хэн ч үүрэг хүлээгээгүй байна.',
+  'who.enclosing':
+    'Энэ нь таны унших боломжгүй дээд байгууллагуудад ч багтдаг: тэдгээрийн администраторуудыг энд нэрлээгүй.',
+  'who.unread': 'Зарим нэрийг уншиж чадсангүй: тэдгээрийн танигчийг харуулав.',
+  'who.delegated': 'Бусад байгууллагаас удирддаг гишүүд',
+  'who.noManager': 'таны харах боломжтой администратор алга',
+  'who.delegatedIntro':
+    'Байгууллага бүр эсвэл түүний доорх байгууллагад томилогдсон администраторууд өөрийн байгууллагад харьяалагдах гишүүдийг нэмж, хасдаг.',
+  'who.delegatedTruncated':
+    'Томилогдсон байгууллагын эхний {count} байгууллагыг л жагсаав.',
+  'who.you': 'Та',
+  'who.you.write': 'Та үүнийг өөрчилж болно.',
+  'who.you.delete': 'Та үүнийг устгаж болно.',
+  'who.you.holds': 'Та түүний агуулгыг удирддаг.',
+  'who.you.help':
+    'Дэмжлэг үзүүлэгчийн хувьд та нууц үгийг нь тохируулж, түгжээг нь тайлж, Идэвхтэй ба Идэвхгүй төлөвийн хооронд шилжүүлж болно.',
+  'who.you.members':
+    'Та өөрийн байгууллагуудаас түүний гишүүдийг нэмж, хасаж болно.',
+  'who.you.read': 'Та үүнийг уншиж болно, өөрчилж болохгүй.',
 };
 
 // Exported for the test that keeps the catalogues complete.

@@ -20,16 +20,22 @@ const REFERENCE_LISTS = [
 ];
 
 /**
- * The sidebar's entries: Deleted items before the reference data, on a stack that keeps a
- * trash (#423)
+ * The sidebar's entries: Administrators (#413), offered to admin as the stack names role
+ * holders, then Deleted items on a stack that keeps a trash (#423), before the reference data
  */
 async function sidebar(
   page: Page,
   labels: string[],
+  administrators: string,
   deleted: string
 ): Promise<string[]> {
-  if (!(await trashOf(page))?.watchedBases) return labels;
-  return [...labels.slice(0, -1), deleted, ...labels.slice(-1)];
+  const trash = (await trashOf(page))?.watchedBases ? [deleted] : [];
+  return [
+    ...labels.slice(0, -1),
+    administrators,
+    ...trash,
+    ...labels.slice(-1),
+  ];
 }
 
 /** A translation key left as is, or an object printed as a string */
@@ -46,6 +52,7 @@ test.describe('NAV layout, navigation and language', () => {
       await sidebar(
         page,
         ['Overview', 'Users', 'Groups', 'Organizations', 'Reference data'],
+        'Administrators',
         'Deleted items'
       )
     );
@@ -200,6 +207,7 @@ test.describe('NAV layout, navigation and language', () => {
           'Organisations',
           'Référentiels',
         ],
+        'Administrateurs',
         'Éléments supprimés'
       )
     );
@@ -423,6 +431,7 @@ test.describe('NAV layout, navigation and language', () => {
       await sidebar(
         page,
         ['Тойм', 'Хэрэглэгчид', 'Бүлгүүд', 'Байгууллагууд', 'Лавлах өгөгдөл'],
+        'Администраторууд',
         'Устгасан зүйлс'
       )
     );
@@ -763,7 +772,8 @@ test.describe('NAV layout, navigation and language', () => {
       await app.referenceToggle().click();
     await expect(app.nav.getByRole('list')).toHaveCount(1);
     await expect(app.nav.getByRole('list').getByRole('listitem')).toHaveCount(
-      (await trashOf(page))?.watchedBases ? 5 : 4
+      // Administrators too (#413)
+      (await trashOf(page))?.watchedBases ? 6 : 5
     );
     await app.referenceToggle().click();
     await expect(app.nav.getByRole('list')).toHaveCount(2);

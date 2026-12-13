@@ -1,5 +1,9 @@
 import { expect } from 'chai';
-import { POLICIES_KEY, routeOf } from '../../src/console/route';
+import {
+  ADMINISTRATORS_KEY,
+  POLICIES_KEY,
+  routeOf,
+} from '../../src/console/route';
 
 describe('the route the address names', () => {
   it('should read the overview, a list, a card, the organizations and the policies', () => {
@@ -22,6 +26,9 @@ describe('the route the address names', () => {
       id: 'ou=Sales,ou=organization,dc=example',
     });
     expect(routeOf(`#/${POLICIES_KEY}`)).to.deep.equal({ view: 'policies' });
+    expect(routeOf(`#/${ADMINISTRATORS_KEY}`)).to.deep.equal({
+      view: 'administrators',
+    });
   });
 
   it('should take a segment that does not decode as it stands', () => {
