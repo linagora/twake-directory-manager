@@ -3,7 +3,15 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "tdm.fullname" . }}
-  {{- with .Values.ingress.annotations }}
+  {{- /* ingress-nginx's wait for an answer, which other controllers ignore;
+       an annotation of ingress.annotations wins over it. */}}
+  {{- $annotations := deepCopy (.Values.ingress.annotations | default dict) }}
+  {{- with .Values.ingress.proxyTimeout }}
+  {{- $annotations = merge $annotations (dict
+        "nginx.ingress.kubernetes.io/proxy-read-timeout" (toString .)
+        "nginx.ingress.kubernetes.io/proxy-send-timeout" (toString .)) }}
+  {{- end }}
+  {{- with $annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}

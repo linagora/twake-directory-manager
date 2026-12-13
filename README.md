@@ -815,6 +815,12 @@ instance (see [above](#the-api-alone-on-another-port) and
 `extraEnv` and `secretEnv` take the place of the common settings; the chart
 refuses at render what the image or ldap-rest would refuse at start.
 
+`ingress.proxyTimeout`, 300 s by default, is how long ingress-nginx waits
+for an answer (its `proxy-read-timeout` and `proxy-send-timeout`, which
+other controllers ignore, and which `ingress.annotations` overrides): a
+large organization move outlasts its own default of 60 s (see [Renaming and
+moving](#renaming-and-moving)); `0` keeps the controller's default.
+
 A directory's own schemas are mounted with `extraVolumes` and
 `extraVolumeMounts`, and named in `extraEnv`. `fullnameOverride` names the
 objects instead of the release, for a chart that embeds this one. See

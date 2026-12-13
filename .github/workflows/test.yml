@@ -259,6 +259,16 @@ jobs:
             echo "audit.enabled rendered without audit.postgres.url" >&2
             exit 1
           fi
+          # ingress-nginx waits for a long move (linagora/ldap-rest#953),
+          # and an annotation of the user's own wins over the chart's.
+          ingress=$(helm template test helm/twake-directory-manager "$@" \
+            -s templates/ingress.yaml)
+          grep -q 'proxy-read-timeout: "300"' <<< "$ingress"
+          grep -q 'proxy-send-timeout: "300"' <<< "$ingress"
+          ingress=$(helm template test helm/twake-directory-manager "$@" \
+            -s templates/ingress.yaml --set-string \
+            'ingress.annotations.nginx\.ingress\.kubernetes\.io/proxy-read-timeout=900')
+          grep -q 'proxy-read-timeout: "900"' <<< "$ingress"
           # A credential the ConfigMap already sets is refused, not shadowed.
           if helm template test helm/twake-directory-manager "$@" \
             --set extraEnv.FOO=a --set secrets.extraEnv.FOO=b > /dev/null 2>&1; then
