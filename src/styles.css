@@ -2729,6 +2729,57 @@ select.dc-input {
   margin-inline-start: 8px;
 }
 
+/* Administrators (#413) and Who administers this (#422): a holder whose
+   account cannot sign in stands out, in words beside the name. */
+.dc-tag-inactive {
+  color: var(--dc-danger-ink);
+  background: var(--dc-danger-soft);
+}
+
+.dc-administrators-table tbody tr,
+.dc-delegated-groups-table tbody tr {
+  cursor: default;
+}
+
+.dc-administrators-table td:nth-child(2) {
+  font-weight: 400;
+}
+
+#dc-delegated-groups-title {
+  margin: 32px 0 8px;
+  font-size: 18px;
+}
+
+.dc-who h4 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dc-who h4:first-child {
+  margin-top: 0;
+}
+
+.dc-who-chain,
+.dc-who-delegated,
+.dc-who-own {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.dc-who-chain > li + li {
+  margin-top: 8px;
+}
+
+.dc-who-chain ul {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+}
+
+.dc-who-organization {
+  font-weight: 600;
+}
+
 .dc-policy-attribute {
   margin-left: 6px;
   font-size: 11px;

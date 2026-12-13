@@ -95,6 +95,8 @@ describe('Directory console: the shell and the overview', () => {
           'Users',
           'Groups',
           'Organizations',
+          // Who administers what, the server naming role holders (#413)
+          'Administrators',
         ]);
         expect(lists[1].closest('#dc-nav-reference')).to.not.equal(null);
         expect(labels(lists[1])).to.include.members([

@@ -20,20 +20,26 @@ const REFERENCE_LISTS = [
 ];
 
 /**
- * The sidebar's entries: Deleted items, then History, before the reference data, on a stack
- * that keeps a trash (#423) and a History (#419)
+ * The sidebar's entries: Administrators (#413), offered to admin as the stack names role
+ * holders, then Deleted items on a stack that keeps a trash (#423), then History on a stack
+ * that serves one (#419), before the reference data
  */
 async function sidebar(
   page: Page,
   labels: string[],
+  administrators: string,
   deleted: string,
   history: string
 ): Promise<string[]> {
-  const extra = [
-    ...((await trashOf(page))?.watchedBases ? [deleted] : []),
-    ...((await servesHistory(page)) ? [history] : []),
+  const trash = (await trashOf(page))?.watchedBases ? [deleted] : [];
+  const changes = (await servesHistory(page)) ? [history] : [];
+  return [
+    ...labels.slice(0, -1),
+    administrators,
+    ...trash,
+    ...changes,
+    ...labels.slice(-1),
   ];
-  return [...labels.slice(0, -1), ...extra, ...labels.slice(-1)];
 }
 
 /** A translation key left as is, or an object printed as a string */
@@ -50,6 +56,7 @@ test.describe('NAV layout, navigation and language', () => {
       await sidebar(
         page,
         ['Overview', 'Users', 'Groups', 'Organizations', 'Reference data'],
+        'Administrators',
         'Deleted items',
         'History'
       )
@@ -205,6 +212,7 @@ test.describe('NAV layout, navigation and language', () => {
           'Organisations',
           'Référentiels',
         ],
+        'Administrateurs',
         'Éléments supprimés',
         'Historique'
       )
@@ -427,6 +435,7 @@ test.describe('NAV layout, navigation and language', () => {
       await sidebar(
         page,
         ['Тойм', 'Хэрэглэгчид', 'Бүлгүүд', 'Байгууллагууд', 'Лавлах өгөгдөл'],
+        'Администраторууд',
         'Устгасан зүйлс',
         'Түүх'
       )
@@ -768,7 +777,8 @@ test.describe('NAV layout, navigation and language', () => {
       await app.referenceToggle().click();
     await expect(app.nav.getByRole('list')).toHaveCount(1);
     await expect(app.nav.getByRole('list').getByRole('listitem')).toHaveCount(
-      4 +
+      // Administrators too (#413)
+      5 +
         ((await trashOf(page))?.watchedBases ? 1 : 0) +
         ((await servesHistory(page)) ? 1 : 0)
     );

@@ -43,6 +43,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── views/
     │   ├── policies.ts         the password policies page and its panel (#220's first view)
     │   ├── trash.ts            Deleted items: the trash listed, Restore and Delete for good (#423)
+    │   ├── administrators.ts   Administrators: who holds a role on which organization (#413)
     │   ├── organizations.ts    the tree and the card of the organization selected, its
     │   │                       people and groups; kept by the console, for the tree it holds
     │   ├── entry.ts            an entry's card: its details, its relations, what it offers
@@ -89,6 +90,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── api/lifecycle.ts        the dates the server disables and deletes accounts
     │                           on, and what falls due, for the Overview's Upcoming
     ├── api/config.ts           the answer of /v1/config, as the client reads it
+    ├── api/delegations.ts      who holds a role on the organizations (authz/delegations)
         ├── importer.ts, csv.ts     reading a CSV file and resolving its values
     ├── format.ts               labels, values, sizes, dates, refusals in words,
     │                           the id of an entry just created
@@ -112,6 +114,8 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── console/relations.ts    an entry's members or groups, a group's type, a related entry's address
     ├── console/names.ts        what the console calls things: a collection, an entry, a person, pointers
     ├── console/transit.ts      the transit branch: what waits there, its count on the banner, Claim…
+    ├── console/administration.ts  a card's Who administers this, read once opened (#422)
+    ├── console/holders.ts      the accounts holding a role, named and their states read
     ├── ui/table.ts             dataTable: the one way to draw a table (#226)
     ├── ui/search.ts            searchBox: a named search box, with the select of its scope
     ├── ui/announce.ts          the hidden live region: said to a screen reader, not shown
@@ -203,7 +207,8 @@ page ([docs/usage.md](docs/usage.md)):
 ## Routing
 
 The address is a hash: `#/` (overview), `#/<entity>` (list),
-`#/<entity>/<id>` (card), `#/organizations/<dn>`, `#/password-policies`, `#/deleted-items`.
+`#/<entity>/<id>` (card), `#/organizations/<dn>`, `#/password-policies`, `#/deleted-items`,
+`#/administrators`.
 `go(path)` writes the hash and lets `hashchange` drive the render
 (`followHash` → `routeOf` → `renderMain`); `record(path, replace)` writes
 the address without a render, for a node the tree already shows.
