@@ -16,7 +16,7 @@ import {
   rdnValue,
 } from '../format';
 import { background } from '../shared/background';
-import type { Confirmation, EntityDescriptor, Entry } from '../types';
+import type { Confirmation, EntityDescriptor, Entry, Refusal } from '../types';
 
 /**
  * What is asked before a deletion, and the deletion once confirmed. A class
@@ -320,10 +320,10 @@ export class DeletionActions {
 
   /**
    * Why an entry still pointed at may not be deleted, in words. The server
-   * refuses with a 409 naming the entry by its DN and the pointer by its
-   * attribute, in English: `Cannot delete cn=Sales Manager,…: still
-   * referenced by another entry (title)`. The pointer is named by the label
-   * of a field landing in the entry's branch, _Position_.
+   * refuses with a 409 coded `referenced`, naming the pointer by its
+   * attribute (linagora/ldap-rest#944), not the entry holding it. The pointer
+   * is named by the label of a field landing in the entry's branch,
+   * _Position_.
    *
    * @param err the refusal
    * @param entity the entity of the entry
@@ -336,11 +336,10 @@ export class DeletionActions {
     id: string
   ): string | undefined {
     const { ctx } = this;
-    const { status, message } = err as { status?: number; message?: string };
-    const attribute = /still referenced[^(]*\(([^)]+)\)\s*$/i.exec(
-      message ?? ''
-    )?.[1];
-    if (status !== 409 || !attribute) return undefined;
+    const { refusal } = err as { refusal?: Refusal };
+    const attribute =
+      refusal?.code === 'referenced' ? refusal.attribute : undefined;
+    if (!attribute) return undefined;
     const { language } = ctx.translator();
     const base = entity.base ? comparableDn(entity.base) : undefined;
     let field: string | undefined;

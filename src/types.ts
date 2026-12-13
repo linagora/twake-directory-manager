@@ -335,8 +335,9 @@ export interface Refusal {
    * authorised domains), `forbidden` (outside the caller's branches), or a
    * rule group's (ldap-rest 2.13.0): `ruleGroupMembers` (its members edited
    * by hand), `invalidRule`, `ruleMatchesNone` (a rule selecting no
-   * account); a code the console does not know is said as the server worded
-   * it
+   * account); `referenced` (a delete of an entry still pointed at),
+   * `missingTarget` (a restore whose link names an entry deleted since); a
+   * code the console does not know is said as the server worded it
    */
   code: string;
   /** The attribute refused */
@@ -347,6 +348,11 @@ export interface Refusal {
   domains?: string[];
   /** The condition of a rule at fault, counted from 1, for `invalidRule` */
   condition?: number;
+  /**
+   * For `unique`, the trashed entry holding the value, given only to a
+   * caller who may restore or purge it (linagora/ldap-rest#942)
+   */
+  trashId?: string;
 }
 
 /** What the console asks before an action it cannot take back. */

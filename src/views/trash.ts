@@ -9,6 +9,7 @@
 import type { TrashedEntry } from '../api/trash';
 import type { ConsoleContext } from '../console/context';
 import {
+  attributeLabel,
   comparableDn,
   formatDate,
   parentDn,
@@ -18,7 +19,7 @@ import {
 } from '../format';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
-import type { EntityDescriptor } from '../types';
+import type { EntityDescriptor, Refusal } from '../types';
 import { dataTable } from '../ui/table';
 
 const DAY_MS = 86_400_000;
@@ -329,7 +330,7 @@ export class TrashView {
     try {
       restored = await ctx.api.trash.restore(entry.id, organization);
     } catch (err) {
-      ctx.toast(this.refusal(err, name), true);
+      ctx.toast(this.refusal(err, entry, name), true);
       return;
     }
     ctx.toast(t('trash.restored', { name }));
@@ -364,20 +365,31 @@ export class TrashView {
   }
 
   /**
-   * Why a restore was refused, in words: a value a live entry took since the
-   * deletion, which the server names, or its place taken.
+   * Why a restore was refused, in words: a link naming an entry deleted
+   * since (`missingTarget`, linagora/ldap-rest#946), named by its field and
+   * the value of its RDN; a value a live entry took since the deletion, which
+   * the server names; or its place taken.
    */
-  private refusal(err: unknown, name: string): string {
+  private refusal(err: unknown, entry: TrashedEntry, name: string): string {
     const t = this.ctx.t;
-    const failure = err as {
-      status?: number;
-      refusal?: { code?: string; value?: string };
-    };
-    if (failure.status === 409)
-      return failure.refusal?.value
-        ? t('trash.taken', { value: failure.refusal.value })
-        : t('trash.placeTaken', { name });
-    return readFailure(err, this.ctx.translator()).message;
+    const { status, refusal } = err as { status?: number; refusal?: Refusal };
+    if (status !== 409) return readFailure(err, this.ctx.translator()).message;
+    if (refusal?.code === 'missingTarget' && refusal.value) {
+      const attribute = refusal.attribute ?? '';
+      const found = Object.entries(
+        this.entityOf(entry)?.schema.attributes ?? {}
+      ).find(([key]) => key.toLowerCase() === attribute.toLowerCase());
+      return t('trash.missingTarget', {
+        name,
+        value: rdnValue(refusal.value),
+        field: found
+          ? attributeLabel(found[0], found[1], this.ctx.translator().language)
+          : attribute,
+      });
+    }
+    return refusal?.value
+      ? t('trash.taken', { value: refusal.value })
+      : t('trash.placeTaken', { name });
   }
 
   /** The entity the entry was deleted from: the one whose base holds it. */

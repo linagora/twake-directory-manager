@@ -519,6 +519,8 @@ const en: Catalogue = {
     '{value} has been used by another entry since the deletion: change it on that entry first.',
   'trash.placeTaken':
     'Another entry has taken the place of {name} since the deletion.',
+  'trash.missingTarget':
+    'Cannot restore {name}: {value} ({field}) no longer exists. Restore {value} first if it is in Deleted items.',
   'trash.purgeTitle': 'Delete {name} for good?',
   'trash.purged': 'Deleted for good: {name}',
 
@@ -779,7 +781,7 @@ const en: Catalogue = {
 
   'refusal.unique': '{field} “{value}” is already used by another entry.',
   'refusal.uniqueTrashed':
-    '“{value}” belongs to a deleted entry kept in Deleted items: delete it for good there to use the address again.',
+    '“{value}” belongs to a deleted entry kept in Deleted items: delete that entry for good there to use “{value}” again.',
   'refusal.domain':
     '{field}: {domain} is not a mail domain of this organization. Allowed: {domains}.',
   'refusal.forbidden':
@@ -1486,6 +1488,8 @@ const fr: Catalogue = {
     '{value} est utilisé par une autre entrée depuis la suppression : changez-le d’abord sur cette entrée.',
   'trash.placeTaken':
     'Une autre entrée a pris la place de {name} depuis la suppression.',
+  'trash.missingTarget':
+    'Impossible de restaurer {name} : {value} ({field}) n’existe plus. Restaurez d’abord {value} s’il figure dans Éléments supprimés.',
   'trash.purgeTitle': 'Supprimer définitivement {name} ?',
   'trash.purged': 'Supprimé définitivement : {name}',
 
@@ -1758,7 +1762,7 @@ const fr: Catalogue = {
 
   'refusal.unique': '{field} « {value} » : déjà utilisé par une autre entrée.',
   'refusal.uniqueTrashed':
-    '« {value} » appartient à une entrée supprimée conservée dans Éléments supprimés : supprimez-la définitivement pour réutiliser l’adresse.',
+    '« {value} » appartient à une entrée supprimée conservée dans Éléments supprimés : supprimez-la définitivement pour réutiliser « {value} ».',
   'refusal.domain':
     '{field} : {domain} n’est pas un domaine de messagerie de cette organisation. Autorisés : {domains}.',
   'refusal.forbidden':
@@ -2393,6 +2397,8 @@ const mn: Catalogue = {
   'trash.taken':
     '{value}-г устгасны дараа өөр бичлэг ашиглаж байна: эхлээд үүнийг өөрчилнө үү.',
   'trash.placeTaken': 'Устгасны дараа {name}-ийн байрыг өөр бичлэг эзэлсэн.',
+  'trash.missingTarget':
+    '{name}-г сэргээх боломжгүй: {value} ({field}) байхгүй болсон. Хэрэв Устгасан зүйлс хэсэгт байгаа бол эхлээд {value}-г сэргээнэ үү.',
   'trash.purgeTitle': '{name}-г бүрмөсөн устгах уу?',
   'trash.purged': 'Бүрмөсөн устгасан: {name}',
 
@@ -2630,7 +2636,7 @@ const mn: Catalogue = {
 
   'refusal.unique': '{field} «{value}» өөр бичлэгт ашиглагдаж байна.',
   'refusal.uniqueTrashed':
-    '«{value}» Устгасан зүйлс хэсэгт хадгалагдаж буй устгасан бичлэгт хамаарна: хаягийг дахин ашиглахын тулд тэндээс бүрмөсөн устгана уу.',
+    '«{value}» Устгасан зүйлс хэсэгт хадгалагдаж буй устгасан бичлэгт хамаарна: «{value}»-г дахин ашиглахын тулд тэр бичлэгийг тэндээс бүрмөсөн устгана уу.',
   'refusal.domain':
     '{field}: {domain} энэ байгууллагын шуудангийн домэйн биш. Зөвшөөрөгдсөн: {domains}.',
   'refusal.forbidden':

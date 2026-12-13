@@ -286,6 +286,27 @@ describe('views/trash', () => {
     );
   });
 
+  it('should say a link the restore finds deleted since, by its field', async () => {
+    const { root, server } = await page([alice], {
+      answers: s =>
+        s.get(/\/api\/v1\/ldap\/organizations\/.+/).reply(200, { dn: sales }),
+    });
+    // A value given, yet not taken by a live entry (linagora/ldap-rest#946).
+    server.post(`/api/v1/trash/${aliceId}/restore`).reply(409, {
+      error: 'missingTarget',
+      code: 'missingTarget',
+      attribute: 'title',
+      value: 'cn=Sales Manager,ou=positions,dc=example,dc=com',
+    });
+    click(root, '[data-main] [data-restore]');
+    await until(() => !!panelOf(root).body.querySelector('[data-confirm]'));
+    click(panelOf(root).body, '[data-confirm]');
+    await until(() => toast(root) !== '');
+    expect(toast(root)).to.equal(
+      'Cannot restore Alice Moreau: Sales Manager (Position) no longer exists. Restore Sales Manager first if it is in Deleted items.'
+    );
+  });
+
   it('should delete an entry for good, asked first', async () => {
     const { root, server } = await page([alice]);
     let purged = false;

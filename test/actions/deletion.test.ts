@@ -407,8 +407,9 @@ describe('actions/deletion', () => {
       click(root, '[data-main] [data-delete]');
       await question(root);
       server.delete('/api/v1/ldap/positions/Sales%20Manager').reply(409, {
-        error:
-          'Cannot delete cn=Sales Manager,ou=positions,dc=example,dc=com: still referenced by another entry (title)',
+        error: 'Cannot delete Sales Manager: in use',
+        code: 'referenced',
+        attribute: 'title',
       });
       click(panelOf(root).body, '[data-confirm]');
       await until(() => toast(root) !== '');
@@ -584,8 +585,9 @@ describe('actions/deletion', () => {
       click(root, '[data-main] [data-delete-selected]');
       await question(root);
       server.delete('/api/v1/ldap/positions/Sales%20Manager').reply(409, {
-        error:
-          'Cannot delete cn=Sales Manager,ou=positions,dc=example,dc=com: still referenced by another entry (title)',
+        error: 'Cannot delete Sales Manager: in use',
+        code: 'referenced',
+        attribute: 'title',
       });
       server.delete('/api/v1/ldap/positions/Intern').reply(403, forbidden);
       server
