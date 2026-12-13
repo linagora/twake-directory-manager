@@ -359,3 +359,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR), to be confirmed by Xavier Guimard in review.
 - Why: no line of the generic form knows of rules; the client stays under its ceiling with a margin.
 - Scope: `src/api/`, `src/components/GroupPicker.ts`.
+
+## 2026-12-13, [Infra] The QA stack keeps groups from rules (#428)
+
+- Decision: the QA stack's directory schema gets `twakeMembershipRule` on `twakeGroup` and `twakeStaticGroup` (ldap-rest's amendment, merged into `ldap/twake-schema.ldif` under the OID of ldap-rest's own fixture, as the stack's other attributes are), and both its instances load `core/ldap/ruleGroups` (`DM_RULE_GROUP_ATTRIBUTE=twakeMembershipRule`, `DM_RULE_GROUP_ACCOUNTS=users`), the periodic recompute in the console's instance only (`DM_INSTANCE_API_RULE_GROUP_RECOMPUTE_INTERVAL=0`). The image does not load the plugin by default: a deployment amends its schema and adds it to `DM_EXTRA_PLUGINS`.
+- Decided by: Xavier Guimard, 2026-12-13 (#428: "The QA stack gets the schema amendment and the plugin so that the e2e covers it"); the agent (this PR) for the image's default, to be confirmed by Xavier Guimard in review.
+- Why: the e2e suite covers the feature on the stack CI starts; a deployment without the amended schema would refuse every rule.
+- Scope: `scripts/qa-environment`, the e2e suite; README and admin guide say what a deployment adds.

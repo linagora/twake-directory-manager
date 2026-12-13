@@ -104,3 +104,11 @@ export async function servesHistory(page: Page): Promise<boolean> {
   return !!(answer.body as { features?: { audit?: { history?: boolean } } })
     .features?.audit?.history;
 }
+
+/** Whether the server keeps groups from rules (`features.ruleGroups`, #428). */
+export async function servesRuleGroups(page: Page): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  return !!(
+    answer.body as { features?: { ruleGroups?: { enabled?: boolean } } }
+  ).features?.ruleGroups?.enabled;
+}

@@ -1,0 +1,184 @@
+import type { Page } from '@playwright/test';
+
+import { type ConsolePage, LoginPage } from '../pages';
+import { ADMIN } from '../support/accounts';
+import { callApi, servesRuleGroups } from '../support/api';
+import { uniquePart } from '../support/directory';
+import { expect, test } from '../support/fixtures';
+
+/** The rule's section of the group form open in the panel */
+const membership = (page: Page) =>
+  page.getByRole('dialog').locator('[data-rule]');
+
+/** The card's sentence saying the rule */
+const notice = (app: ConsolePage) => app.main.locator('[data-notice]');
+
+/** A rule of an organization and its sub-organizations, as the server stores it */
+const ofOrganization = (dn: string): string =>
+  JSON.stringify({
+    match: 'all',
+    conditions: [{ field: 'organization', value: dn, subOrganizations: true }],
+  });
+
+test.describe('RULE groups whose members follow a rule (#428)', () => {
+  test('RULE-01 a local administrator keeps a group from a rule on their organization', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const first = await directory.createUser({ org: tenant.org, prefix: 'rl' });
+    const second = await directory.createUser({
+      org: tenant.org,
+      prefix: 'rl',
+    });
+    const cn = `qa-rule-${uniquePart()}`;
+    directory.trackGroup(cn);
+    const app = await new LoginPage(page).loginAs(tenant.admin, 'groups');
+    test.skip(!(await servesRuleGroups(page)), 'no rule groups on this server');
+
+    await app.list().newButton.click();
+    const form = app.form();
+    await form.expectOpen('New group');
+    await form.fill('Name', cn);
+    await form.pick('Department', tenant.org.name.slice(0, 6), tenant.org.path);
+    const rule = membership(page);
+    await expect(rule.getByLabel('Chosen by hand')).toBeChecked();
+    await rule.getByLabel('From a rule').check();
+    await expect(
+      page.getByRole('dialog').locator('[data-field="member"]')
+    ).toBeHidden();
+    await expect(rule.getByLabel('Field of condition 1')).toHaveValue(
+      'organization'
+    );
+    await rule
+      .getByLabel('Department, condition 1')
+      .selectOption(tenant.org.dn);
+    await expect(rule.getByLabel('Sub-organizations included')).toBeChecked();
+    await rule.getByRole('button', { name: 'Check' }).click();
+    // The tenant's administrator and the two accounts made for the test
+    await expect(rule.locator('[data-rule-count]')).toHaveText(
+      '3 accounts match'
+    );
+    await expect(rule.locator('[data-rule-names] li')).toContainText([
+      first.displayName,
+    ]);
+    await form.submit();
+
+    await app.expectToast(`${cn} created`);
+    const card = app.entry();
+    await card.expectName(cn);
+    await expect(notice(app)).toHaveText(
+      `Members from a rule: Department is ${tenant.org.name}, sub-organizations included`
+    );
+    const members = card.relatedLinks('Members');
+    await expect(members.filter({ hasText: second.uid })).toHaveCount(1);
+    await expect(members.filter({ hasText: tenant.admin.uid })).toHaveCount(1);
+    // The server keeps the members: no hand edit is offered
+    await expect(
+      app.main.getByRole('button', {
+        name: new RegExp(`^Remove .* from ${cn}$`),
+      })
+    ).toHaveCount(0);
+    await expect(app.main.locator('[data-add-members]')).toHaveCount(0);
+
+    // An account created afterwards in the organization joins the group...
+    const uid = `late.${uniquePart()}`;
+    directory.trackUser(uid);
+    const created = await callApi(page, 'POST', '/api/v1/ldap/users', {
+      uid,
+      employeeNumber: `L-${uid}`,
+      sn: 'Late',
+      givenName: 'Comer',
+      displayName: 'Comer Late',
+      mail: `${uid}@example.com`,
+      twakeDepartmentLink: tenant.org.dn,
+    });
+    expect(created.status, 'POST /api/v1/ldap/users').toBeLessThan(300);
+    await app.reload();
+    await expect(members.filter({ hasText: uid })).toHaveCount(1);
+
+    // ...and leaves it once deleted.
+    const deleted = await callApi(page, 'DELETE', `/api/v1/ldap/users/${uid}`);
+    expect(deleted.status, 'DELETE /api/v1/ldap/users').toBeLessThan(300);
+    await app.reload();
+    await expect(members.filter({ hasText: second.uid })).toHaveCount(1);
+    await expect(members.filter({ hasText: uid })).toHaveCount(0);
+  });
+
+  test('RULE-02 a local administrator cannot save a rule reaching beyond their organizations', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const cn = `qa-rule-${uniquePart()}`;
+    const dn = directory.trackGroup(cn);
+    const app = await new LoginPage(page).loginAs(tenant.admin, 'groups');
+    test.skip(!(await servesRuleGroups(page)), 'no rule groups on this server');
+
+    await app.list().newButton.click();
+    const form = app.form();
+    await form.expectOpen('New group');
+    await form.fill('Name', cn);
+    await form.pick('Department', tenant.org.name.slice(0, 6), tenant.org.path);
+    const rule = membership(page);
+    await rule.getByLabel('From a rule').check();
+    await rule.getByLabel('Field of condition 1').selectOption('mailDomain');
+    await rule.getByLabel('Mail domain, condition 1').fill('example.com');
+    await form.submit();
+
+    // A rule naming no organization is the global administrator's to save
+    await app.expectToast('Not saved: see the highlighted field', true);
+    await expect(rule.locator('[data-rule-error]')).toHaveText(
+      /^You may not save this rule/
+    );
+    await expect(form.dialog).toBeVisible();
+    expect(await directory.exists(dn)).toBe(false);
+  });
+
+  test('RULE-03 a rule group turned back into a group chosen by hand keeps its members', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const member = await directory.createUser({
+      org: tenant.org,
+      prefix: 'rl',
+    });
+    const cn = `qa-rule-${uniquePart()}`;
+    directory.trackGroup(cn);
+    const app = await new LoginPage(page).loginAs(ADMIN, 'groups');
+    test.skip(!(await servesRuleGroups(page)), 'no rule groups on this server');
+    const created = await callApi(page, 'POST', '/api/v1/ldap/groups', {
+      cn,
+      twakeDepartmentLink: tenant.org.dn,
+      twakeMembershipRule: ofOrganization(tenant.org.dn),
+    });
+    expect(created.status, 'POST /api/v1/ldap/groups').toBeLessThan(300);
+
+    await app.openEntry(`groups/${cn}`);
+    const card = app.entry();
+    await expect(notice(app)).toHaveText(
+      `Members from a rule: Department is ${tenant.org.name}, sub-organizations included`
+    );
+    await card.action('Edit').click();
+    const form = app.form();
+    await form.expectOpen(`Edit — ${cn}`);
+    const rule = membership(page);
+    await expect(rule.getByLabel('From a rule')).toBeChecked();
+    await rule.getByLabel('Chosen by hand').check();
+    await expect(
+      page.getByRole('dialog').locator('[data-field="member"]')
+    ).toBeVisible();
+    await form.submit();
+    await app.expectToast('Saved');
+
+    await expect(notice(app)).toHaveCount(0);
+    await expect(
+      card.relatedLinks('Members').filter({ hasText: member.uid })
+    ).toHaveCount(1);
+    // Chosen by hand again: its members are the console's to change
+    await expect(
+      app.main.getByRole('button', { name: `Remove ${member.uid} from ${cn}` })
+    ).toHaveCount(1);
+  });
+});

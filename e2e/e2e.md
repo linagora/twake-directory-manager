@@ -135,6 +135,9 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] GROUP-15 (P3) The members table pages like the lists — `groups.spec.ts` (#416)
 - [x] GROUP-16 (P2) A delegated group's reader exports the members they see — `groups.spec.ts` (sophie.martin, all-staff, #416)
 - [x] GROUP-17 (P2) Rename… a group: members and owners unchanged, its members' cards list it by its new name — `rename.spec.ts` (#410)
+- [x] RULE-01 (P2) A local administrator keeps a group from a rule on their organization: Check counts and names the accounts, the card says the rule and offers no hand edit, an account created afterwards joins it and leaves once deleted — `rule-groups.spec.ts` (#428)
+- [x] RULE-02 (P2) A rule naming no organization is refused to a local administrator, said under the rule — `rule-groups.spec.ts` (#428)
+- [x] RULE-03 (P2) A rule group turned back into a group chosen by hand keeps its members, which take the × again — `rule-groups.spec.ts` (#428)
 
 ## Organizations
 
