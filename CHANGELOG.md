@@ -10,6 +10,8 @@ Built on ldap-rest 2.12.0.
 - _Rename…_ on an account's or a group's card and _Move…_ on an organization's,
   memberships and Department paths following; the image loads `core/ldap/departmentSync` (#410)
 
+- _Services_ on an account's card: the state of its mail, calendar and Workplace, and _Set up again_ for whoever edits it; needs ldap-rest's Twake integrations (#420)
+
 - _History_: the changes made to the directory, with old and new values, filtered and exported as CSV, and on each card; needs ldap-rest's audit plugin with PostgreSQL (#419)
 
 - _Administrators_ lists who holds a role on which organization, with a CSV export; _Who administers this_ on a card says it for one entry (#413, #422)

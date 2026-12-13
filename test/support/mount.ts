@@ -13,6 +13,7 @@ import { join } from 'node:path';
 
 import nock from 'nock';
 
+import type { AccountServicesFeature } from '../../src/api/accountServices';
 import type { AuditFeature } from '../../src/api/audit';
 import { ConsoleApiClient } from '../../src/api/ConsoleApiClient';
 import type { LifecycleFeature } from '../../src/api/lifecycle';
@@ -64,6 +65,12 @@ export interface MountOptions {
    * default, as for the trash (#419)
    */
   audit?: AuditFeature;
+  /**
+   * What the server says of an account's Twake services
+   * (`features.accountServices`), none by default, as the QA stack, which
+   * runs none (#420)
+   */
+  accountServices?: AccountServicesFeature;
   /**
    * Answers of the server a test needs, set before the mount's own: `nock`
    * answers with the first interceptor matching, and the mount answers every
@@ -186,6 +193,9 @@ export async function mountConsole(
   else delete config.features.lifecycle;
   if (options.audit) config.features.audit = options.audit;
   else delete config.features.audit;
+  if (options.accountServices)
+    config.features.accountServices = options.accountServices;
+  else delete config.features.accountServices;
   server.get('/api/v1/config').reply(200, config);
   const granted: Scope | null =
     typeof scope === 'string' ? read<Scope>(`scopes/${scope}.json`) : scope;
