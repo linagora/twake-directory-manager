@@ -120,9 +120,9 @@ export function unmountAll(): void {
 /**
  * Take a mount's answers out of `nock`: its answers only, a suite's own
  * interceptors, set in a `before`, stay. Each one, as `nock` keeps them for
- * the whole run otherwise — and with them the recorded configuration and what
- * the answers' callbacks hold, a few megabytes a mount, enough to exhaust the
- * heap over the suite. The scope's list is not in `nock`'s types.
+ * the whole run otherwise, and with them the recorded configuration in their
+ * bodies: about 0.15 MB a mount, which adds up over the suite. The scope's
+ * list is not in `nock`'s types.
  *
  * @param server the scope of a mount
  */

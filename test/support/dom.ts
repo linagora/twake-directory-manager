@@ -59,7 +59,8 @@ mediaQueryList.addEventListener = function (
   listener: EventListenerOrEventListenerObject,
   options?: boolean | AddEventListenerOptions
 ): void {
-  const signal = typeof options === 'object' ? options.signal : undefined;
+  const signal =
+    options && typeof options === 'object' ? options.signal : undefined;
   if (signal?.aborted) return;
   addMediaListener.call(this, type, listener, options);
   signal?.addEventListener(
