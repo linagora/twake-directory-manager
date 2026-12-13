@@ -504,6 +504,9 @@ describe('groups whose members follow a rule (#428)', () => {
       for (const [entry, served] of cases) {
         const cn = String(entry.cn);
         const { root, server, calls, unmount } = await shown(entry, served);
+        expect(
+          root.querySelector('[data-main] [data-notice]')?.textContent
+        ).to.equal('Members from a rule the console cannot read.');
         server.put(`/api/v1/ldap/groups/${cn}`).reply(200, {});
         click(root, '[data-main] [data-edit]');
         await drawn(root);
@@ -721,6 +724,62 @@ describe('groups whose members follow a rule (#428)', () => {
       expect(sent?.replace?.[attribute]).to.equal(
         `{"match":"all","conditions":[{"field":"organization","value":"${String(wide[7].dn)}"}],` +
           `"include":["uid=carol,${users}"]}`
+      );
+    });
+
+    it('should say an empty organization under its picker, keeping the picker’s hint', async () => {
+      const wide = Array.from({ length: 60 }, (_, index) =>
+        node(`ou=unit-${index},${top}`, `unit-${index}`)
+      );
+      const { root } = await mountConsole({
+        hash: 'groups/units',
+        ruleGroups: feature,
+        answers: server => {
+          const path = `/api/v1/ldap/organizations/${top}/search?q=uni`;
+          server
+            .get(uri => decodeURIComponent(uri) === path)
+            .reply(200, [wide[7]]);
+          children(top, wide)(server);
+          server.put('/api/v1/ldap/groups/units').reply(200, {});
+          server.get('/api/v1/ldap/groups/units').reply(
+            200,
+            group('units', {
+              [attribute]: `{"match":"all","conditions":[{"field":"organization","value":"${sales}"}]}`,
+            })
+          );
+        },
+      });
+      click(root, '[data-main] [data-edit]');
+      await drawn(root);
+      await until(
+        () => !!rows(root)[0]?.querySelector('#dc-rule-organization-1-search')
+      );
+      click(section(root), '[data-rule-add]');
+      await until(
+        () => !!rows(root)[1]?.querySelector('#dc-rule-organization-2-search')
+      );
+      const search = rows(root)[1].querySelector<HTMLInputElement>(
+        '#dc-rule-organization-2-search'
+      );
+      save(root);
+      await until(() => search?.getAttribute('aria-invalid') === 'true');
+      expect(search?.getAttribute('aria-describedby')).to.equal(
+        'dc-rule-organization-2-hint dc-rule-error'
+      );
+      expect(document.activeElement).to.equal(search);
+      // A value chosen and saved, the refusal is cleared, the hint kept.
+      type(search, 'uni');
+      await until(() => !!rows(root)[1].querySelector('[role="option"]'));
+      press('Enter');
+      const chosen = rows(root)[1].querySelector<HTMLInputElement>(
+        '#dc-rule-organization-2-search'
+      );
+      expect(chosen).to.equal(search);
+      save(root);
+      await until(() => toast(root) === 'Saved');
+      expect(search?.hasAttribute('aria-invalid')).to.equal(false);
+      expect(search?.getAttribute('aria-describedby')).to.equal(
+        'dc-rule-organization-2-hint'
       );
     });
 

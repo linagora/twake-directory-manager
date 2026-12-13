@@ -90,7 +90,11 @@ export function ruleNotice(
   const { rules } = ctx.api;
   if (entity.kind !== 'group' || !rules.holdsRule(entry)) return undefined;
   const rule = rules.ruleOf(entry);
-  if (!rule) return ctx.t('rule.cardUnread');
+  // A field the server no longer offers is one the console cannot say, as
+  // its form cannot show it.
+  const fields = rules.fields();
+  if (!rule || rule.conditions.some(c => !fields.includes(c.field)))
+    return ctx.t('rule.cardUnread');
   const conditions = rule.conditions
     .map(condition => conditionWords(ctx, condition))
     .join('; ');

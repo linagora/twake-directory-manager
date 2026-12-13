@@ -40,6 +40,9 @@ export type OrganizationChoices =
 /** The accounts a preview names. */
 const PREVIEW_NAMES = 5;
 
+/** The id of the paragraph saying a refusal of the rule */
+const ERROR = 'dc-rule-error';
+
 export interface RuleEditorOptions {
   translator: Translator;
   report?: Reporter;
@@ -170,8 +173,13 @@ export class RuleEditor {
     );
     rule.conditions.forEach((condition, index) => {
       if (condition.value) return;
-      controls[index]?.setAttribute('aria-invalid', 'true');
-      controls[index]?.setAttribute('aria-describedby', 'dc-rule-error');
+      const control = controls[index];
+      if (!control) return;
+      control.setAttribute('aria-invalid', 'true');
+      control.setAttribute(
+        'aria-describedby',
+        `${control.getAttribute('aria-describedby') ?? ''} ${ERROR}`.trim()
+      );
     });
     controls[Math.max(empty, 0)]?.focus();
     return false;
@@ -193,7 +201,13 @@ export class RuleEditor {
       this.root?.querySelectorAll('[aria-invalid]') ?? []
     )) {
       control.removeAttribute('aria-invalid');
-      control.removeAttribute('aria-describedby');
+      // The error's id only: a picker's search keeps its hint.
+      const kept = (control.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter(id => id && id !== ERROR)
+        .join(' ');
+      if (kept) control.setAttribute('aria-describedby', kept);
+      else control.removeAttribute('aria-describedby');
     }
   }
 
