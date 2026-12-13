@@ -436,3 +436,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 (#454: no × on a rule group's chip, rule groups out of _Add to a group…_, the group's page named in the refusal); the agent (this PR) for the visible note, leaving rule groups out rather than showing them disabled, the hand-over and no link in the message, to be confirmed by Xavier Guimard in review.
 - Why: an action that cannot succeed should not be offered, and _Edit_ on an account's card edits the account; leaving the groups out of the picker is the simplest, as for the groups the caller does not write.
 - Scope: desktop and mobile, an account's card (`src/console/relations.ts`), _Add to a group…_ and the memberships' refusals (`src/actions/groups.ts`), Hand over (`src/actions/transit.ts`), the client's group lists (`src/api/ConsoleApiClient.ts`); README, admin guide (_Groups whose members follow a rule_, _Handing an entry over_, the accounts list's _Add to a group…_); e2e RULE-05.
+
+## 2026-12-13, [Tech] An e2e test that fakes the clock runs without animations
+
+- Decision: USER-09, the only e2e test that installs Playwright's clock (`page.clock.install()`), also emulates `prefers-reduced-motion: reduce`, which the stylesheet already answers by turning every animation off. Under the faked clock, a CI run clicked the reset panel's checkbox while the panel was still sliding in (`dc-slide-in`, 32 px): the trace shows the checkbox measured 32 px right of where it ends, and the click landed between it and its label, so the test failed as flaky (`failOnFlakyTests`). The other tests keep the animations.
+- Decided by: the agent, 2026-12-13, to be confirmed by Xavier Guimard in review.
+- Why: what the test checks is the panel's content, not its motion; a click that lands where the element was is noise.
+- Scope: e2e only (`e2e/tests/users.spec.ts`).
