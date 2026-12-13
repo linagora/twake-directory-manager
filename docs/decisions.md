@@ -415,3 +415,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 (read the codes ldap-rest 2.13.0 gives, as simply as possible); the agent (this change) for the wording, to be confirmed by Xavier Guimard in review.
 - Why: the sentence is the server's to reword, and a reworded one silently fell back to the generic refusal; a read of the whole trash on each refused save cost a request and judged on the address alone; a restore refused for a link gone was said as a value taken, sending the reader to look for an entry that does not exist.
 - Scope: desktop and mobile, the deletions (`src/actions/deletion.ts`), the forms' refusals (`src/actions/forms.ts`), the Deleted items page (`src/views/trash.ts`), the client's refusals (`src/api/errors.ts`, `Refusal`); the admin guide (_Deleted items_); e2e TRASH-03 checks the server names the trashed holder to an administrator. No CHANGELOG entry: the Deleted items page is itself unreleased (#423), and the deletion's message is unchanged.
+
+## 2026-12-13, [UX] A card's first disclosure draws no separator above it (#455)
+
+- Decision: a disclosure that is the first child of its card (the _Services_ and _History_ cards, which hold only one) draws no rule and no extra space above its title: the card starts with its title, as the _Groups_ card does. The rule stays between the _Details_ card's disclosures (_Show empty fields_, _Technical details_, _Who administers this_), which follow its heading. One CSS rule (`.dc-card > .dc-detail-fold:first-child`), whatever the theme, since the dark and high-contrast themes only change the rule's colour.
+- Decided by: Xavier Guimard, 2026-12-13 (the proposal of #455).
+- Why: the rule separates a disclosure from what stands above it; first in its card, it only drew an empty band and a stray line.
+- Scope: desktop and mobile, the cards' disclosures (`src/styles.css`). No CHANGELOG entry: _Services_ and _History_ are unreleased.
