@@ -228,7 +228,10 @@ export class RenameActions {
                 const done = t('rename.done', { old: id, new: newId });
                 const left = t('rename.unfinished', { old: id, new: newId });
                 if (!own()) {
+                  // Replaced by another panel meanwhile, whose close told
+                  // nothing yet: the card follows now.
                   ctx.toast(result.complete ? done : left, !result.complete);
+                  this.reopen(entity, id, newId);
                   return;
                 }
                 holdWhile(ctx, body, false);
@@ -333,6 +336,11 @@ export class RenameActions {
    * @param card the card holding the menu, on a page drawing more than one
    */
   private async refreshCard(card = '[data-main]'): Promise<void> {
+    // A DOM that tells the replaced address as a `hashchange` (happy-dom
+    // does, from a task of its own) redraws the page itself, and a drawing
+    // started later wins over this one, which would then draw nothing: let
+    // it go first, so that the drawing awaited here is the last.
+    await new Promise(resolve => setTimeout(resolve));
     await this.ctx.refresh();
     this.ctx.main()?.querySelector<HTMLElement>(`${card} [data-more]`)?.focus();
   }
@@ -563,8 +571,13 @@ export class RenameActions {
         if (holder && picker) picker.render(holder);
         // Enter in the search picks a suggestion; with none to pick, the
         // browser would send the form, a move made from a search field.
+        // Enter on the × of the organization chosen still removes it.
         holder?.addEventListener('keydown', event => {
-          if (event.key === 'Enter' && !event.defaultPrevented)
+          if (
+            event.key === 'Enter' &&
+            !event.defaultPrevented &&
+            (event.target as HTMLElement).matches('input')
+          )
             event.preventDefault();
         });
         const select = body.querySelector<HTMLSelectElement>(
@@ -610,7 +623,14 @@ export class RenameActions {
                   organization: into.label,
                 });
                 if (!own()) {
+                  // Replaced by another panel meanwhile (see rename).
                   ctx.toast(result.complete ? done : left, !result.complete);
+                  const at = moved;
+                  background(
+                    () => this.showMoved(dn, parent, at),
+                    'organizationMoved',
+                    ctx.report
+                  );
                   return;
                 }
                 holdWhile(ctx, body, false);

@@ -171,6 +171,29 @@ describe('actions/rename', () => {
       ).to.be.false;
     });
 
+    it('should follow the rename to the card when another panel replaced its own', async () => {
+      const { root, app, body, title, panel, server } = await renaming();
+      const answer = gate();
+      server.post('/api/v1/ldap/users/feat-4-user/rename').reply(async () => {
+        await answer.opened;
+        return [200, { success: true }];
+      });
+      type(field(body), 'feat-4-renamed');
+      click(body, 'button[type="submit"]');
+      // A panel opened over it, as the console may (a late password, say).
+      (
+        app as unknown as {
+          panel: { open(title: string, build: () => void): void };
+        }
+      ).panel.open('Another panel', () => undefined);
+      expect(title.textContent).to.equal('Another panel');
+      expect(panel.hidden).to.be.false;
+      answer.open();
+      await until(() => toast(root) !== '');
+      expect(toast(root)).to.equal('feat-4-user is now feat-4-renamed');
+      await until(() => window.location.hash === '#/users/feat-4-renamed');
+    });
+
     it('should say another conflict in the server’s words, not as a taken identifier', async () => {
       const { body, panel, server } = await renaming();
       server.post('/api/v1/ldap/users/feat-4-user/rename').reply(409, {
@@ -669,6 +692,9 @@ describe('actions/rename', () => {
       expect(
         body.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled
       ).to.be.false;
+      // Enter on the × of the one chosen is left to the button.
+      body.querySelector<HTMLElement>('[data-remove]')?.focus();
+      expect(press('Enter')).to.be.false;
       // The search empty, Enter sends nothing: Move does.
       input?.focus();
       expect(input?.value).to.equal('');
