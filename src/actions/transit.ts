@@ -314,7 +314,11 @@ export class TransitActions {
       failed = true;
       return undefined;
     });
-    const groups = relations?.groups ? relations.items : [];
+    // A rule group is neither offered nor said to keep the account: the
+    // server keeps its members by the rule, from its new place too (#454).
+    const groups = (relations?.groups ? relations.items : []).filter(
+      group => !group.ruled
+    );
     // Groups that could not be listed are no groups: it is said.
     const unknown = failed || !!relations?.unknown;
     const offered = groups.filter(group => group.removable);

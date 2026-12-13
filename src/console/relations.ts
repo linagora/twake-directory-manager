@@ -113,7 +113,9 @@ function byDn(entries: Entry[]): Map<string, Entry> {
  * An account's groups, each with its type and whether the caller may take
  * the account out of it. The list the groups came from already carries
  * what those two need; one it did not answer is read alone, and one that
- * cannot be read is named without a ×.
+ * cannot be read is named without a ×. A group whose members follow a rule
+ * is said so, without a ×: the server refuses its members a hand edit
+ * (#454).
  *
  * @param ctx the console
  * @param items the groups, by DN and name
@@ -124,9 +126,7 @@ function groupItems(
   ctx: ConsoleContext,
   items: { id: string; label: string }[],
   read: Map<string, Entry>
-): Promise<
-  { id: string; label: string; note?: string; removable?: boolean }[]
-> {
+): Promise<Relations['items']> {
   return Promise.all(
     items.map(async item => {
       const owner = groupEntity(ctx.entities(), item.id);
@@ -139,16 +139,18 @@ function groupItems(
           return item;
         }
       }
-      const note = groupType(
-        ctx.entities(),
-        ctx.translator().language,
-        owner,
-        group
-      );
+      const ruled = ctx.api.rules.holdsRule(group);
+      const note = [
+        groupType(ctx.entities(), ctx.translator().language, owner, group),
+        ruled ? ctx.t('groups.byRule') : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
       return {
         ...item,
         ...(note ? { note } : {}),
-        removable: ctx.rights().managesMembers(owner, group),
+        ...(ruled ? { ruled } : {}),
+        removable: !ruled && ctx.rights().managesMembers(owner, group),
       };
     })
   );

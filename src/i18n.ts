@@ -236,6 +236,8 @@ const en: Catalogue = {
     'You may not save this rule: it would take in accounts outside the organizations you administer. A rule naming no organization is the global administrator’s to save.',
   'rule.handEdit':
     'The members of {group} follow its rule: they cannot be added or removed by hand. Change the rule with Edit.',
+  'rule.handEditAway':
+    'The members of {group} follow its rule: they cannot be added or removed by hand. Change the rule on the group’s page.',
   'rule.card': 'Members from a rule: {conditions}',
   'rule.cardAny': 'Members from a rule, any of: {conditions}',
   'rule.cardUnread': 'Members from a rule the console cannot read.',
@@ -253,6 +255,7 @@ const en: Catalogue = {
   'groups.added': '{name} added to {groups}',
   'groups.removed': '{name} removed from {group}',
   'groups.remove': 'Remove from {group}',
+  'groups.byRule': 'Member through its rule',
 
   'form.badFormat': '“{value}” is not valid. {hint}',
   'form.badPattern': '“{value}” does not match the pattern {pattern}',
@@ -1190,6 +1193,8 @@ const fr: Catalogue = {
     'Vous ne pouvez pas enregistrer cette règle : elle prendrait des comptes hors des organisations que vous administrez. Une règle ne nommant aucune organisation revient à l’administrateur global.',
   'rule.handEdit':
     'Les membres de {group} suivent sa règle : ils ne s’ajoutent ni ne se retirent à la main. Changez la règle par Modifier.',
+  'rule.handEditAway':
+    'Les membres de {group} suivent sa règle : ils ne s’ajoutent ni ne se retirent à la main. Changez la règle sur la page du groupe.',
   'rule.card': 'Membres selon une règle : {conditions}',
   'rule.cardAny': 'Membres selon une règle, l’une de : {conditions}',
   'rule.cardUnread': 'Membres selon une règle que la console ne sait pas lire.',
@@ -1207,6 +1212,7 @@ const fr: Catalogue = {
   'groups.added': '{name} ajouté à {groups}',
   'groups.removed': '{name} retiré de {group}',
   'groups.remove': 'Retirer de {group}',
+  'groups.byRule': 'Membre par sa règle',
 
   'form.badFormat': '« {value} » n’est pas valide. {hint}',
   'form.badPattern': '« {value} » ne correspond pas au motif {pattern}',
@@ -2132,6 +2138,8 @@ const mn: Catalogue = {
     'Та энэ дүрмийг хадгалах эрхгүй: таны удирддаггүй байгууллагын бүртгэлүүдийг хамрах болно. Ямар ч байгууллага нэрлээгүй дүрмийг ерөнхий администратор хадгална.',
   'rule.handEdit':
     '{group}-ийн гишүүд дүрмээ дагадаг: тэднийг гараар нэмэх, хасах боломжгүй. Дүрмийг Засах-аар өөрчилнө үү.',
+  'rule.handEditAway':
+    '{group}-ийн гишүүд дүрмээ дагадаг: тэднийг гараар нэмэх, хасах боломжгүй. Дүрмийг бүлгийн хуудсанд өөрчилнө үү.',
   'rule.card': 'Дүрмээр тодорхойлсон гишүүд: {conditions}',
   'rule.cardAny': 'Дүрмээр тодорхойлсон гишүүд, аль нэг нь: {conditions}',
   'rule.cardUnread': 'Консол уншиж чадахгүй дүрмээр тодорхойлсон гишүүд.',
@@ -2146,6 +2154,7 @@ const mn: Catalogue = {
   'groups.added': '{name}-г {groups}-д нэмлээ',
   'groups.removed': '{name}-г {group}-ээс хаслаа',
   'groups.remove': '{group}-ээс хасах',
+  'groups.byRule': 'Бүлгийн дүрмээр гишүүн',
 
   'form.badFormat': '«{value}» нь зөв утга биш. {hint}',
   'form.badPattern': '«{value}» нь загварт тохирохгүй: {pattern}',

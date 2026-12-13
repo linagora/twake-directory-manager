@@ -187,8 +187,9 @@ the server advertises. _Check_ says how many accounts the rule selects and
 names the first ones. The group's card says the rule in words (_Members from
 a rule: Department is Sales, sub-organizations included; Status is Active_)
 and lists the members without the × nor _Add members…_: the server refuses a
-hand edit of them, and where one can still be tried (the × of a group on an
-account's card, _Add to a group…_) the console says why it is refused. _Chosen by hand_ again
+hand edit of them. On an account's card, such a group is said _Member through
+its rule_, without its ×, and _Add to a group…_ does not offer it; a group
+turned into one meanwhile is refused with the reason. _Chosen by hand_ again
 turns it back into an ordinary group, which keeps its members.
 
 A rule is a delegation: it takes in the accounts created later that match it.

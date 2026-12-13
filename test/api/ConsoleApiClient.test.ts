@@ -517,6 +517,26 @@ describe('ConsoleApiClient', () => {
       ).to.deep.equal([{ dn: mailbox, cn: 'staff' }]);
     });
 
+    it('should ask a group list for its rule where the server keeps rule groups (#454)', async () => {
+      // The card offers no × on a rule group: the server refuses it.
+      const client = new ConsoleApiClient(baseUrl);
+      client.rules.discover({
+        enabled: true,
+        attribute: 'twakeMembershipRule',
+        fields: { mailDomain: { attribute: 'mail' } },
+        endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+      });
+      nock(baseUrl)
+        .get('/api/v1/ldap/groups')
+        .query({
+          match: '(|(cn=staff))',
+          attributes: 'cn,twakeDepartmentLink,twakeMembershipRule',
+        })
+        .reply(200, {});
+      await client.groupEntries([String(staff.dn)], [twakeGroups]);
+      expect(nock.isDone()).to.equal(true);
+    });
+
     it('should leave a group no raw filter can hold to its own read', async () => {
       const groupList = nock(baseUrl)
         .get('/api/v1/ldap/groups')
@@ -1788,6 +1808,24 @@ describe('ConsoleApiClient', () => {
       .query({ limit: '1000' })
       .reply(200, {});
     await client.listBounded(users, undefined, undefined, 1000);
+    expect(nock.isDone()).to.equal(true);
+  });
+
+  it('should ask a group list for the rule too, which the schemas leave out (#454)', async () => {
+    // A group found is told a rule group by it: Add to a group… does not
+    // offer one.
+    const client = new ConsoleApiClient(baseUrl);
+    client.rules.discover({
+      enabled: true,
+      attribute: 'twakeMembershipRule',
+      fields: { mailDomain: { attribute: 'mail' } },
+      endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+    });
+    nock(baseUrl)
+      .get('/api/v1/ldap/groups')
+      .query({ attributes: 'cn,description,member,twakeMembershipRule' })
+      .reply(200, {});
+    await client.listBounded(groups);
     expect(nock.isDone()).to.equal(true);
   });
 

@@ -30,8 +30,9 @@ export class GroupActions {
 
   /**
    * Add an account to groups, chosen in the panel _Add to a group…_ opens.
-   * The groups offered are those the caller writes: any other would be
-   * refused. Each is joined on its own, so that one refused leaves the
+   * The groups offered are those the caller writes and whose members do
+   * not follow a rule (#454): any other would be refused. Each is joined on
+   * its own, so that one refused leaves the
    * others joined, and stays chosen in the panel with why.
    *
    * @param entry the account
@@ -45,6 +46,7 @@ export class GroupActions {
       ctx.entities(),
       found =>
         !holds.has(comparableDn(found.dn)) &&
+        !ctx.api.rules.holdsRule(found.entry) &&
         ctx.rights().managesMembers(found.entity, found.entry)
     );
     if (!search || !entry.dn) return;
@@ -126,8 +128,11 @@ export class GroupActions {
       selected
     );
     const members = kept.map(([, entry]) => String(entry.dn));
-    const search = ctx.api.groupSearch(ctx.entities(), found =>
-      ctx.rights().managesMembers(found.entity, found.entry)
+    const search = ctx.api.groupSearch(
+      ctx.entities(),
+      found =>
+        !ctx.api.rules.holdsRule(found.entry) &&
+        ctx.rights().managesMembers(found.entity, found.entry)
     );
     if (!search) return Promise.resolve(false);
     if (!members.length) {
@@ -347,7 +352,10 @@ export class GroupActions {
             chosen.map(member => member.dn)
           );
         } catch (err) {
-          return { left: chosen, error: this.refusal(err, entity, name) };
+          return {
+            left: chosen,
+            error: this.refusal(err, entity, name, true),
+          };
         }
         ctx.toast(
           t('members.added', {
@@ -387,7 +395,7 @@ export class GroupActions {
     try {
       await ctx.api.removeMember(entity, id, dn);
     } catch (err) {
-      ctx.toast(this.refusal(err, entity, name), true);
+      ctx.toast(this.refusal(err, entity, name, true), true);
       return;
     }
     ctx.toast(ctx.t('groups.removed', { name: member, group: name }));
@@ -489,19 +497,25 @@ export class GroupActions {
    * A refusal in the interface's language, naming the fields the way the
    * form does (see {@link explainRefusal}); a hand edit of a group whose
    * members follow a rule, which the server refuses with `409`, said so
-   * (#428).
+   * (#428): its rule is changed with Edit on the group's card, on its page
+   * from elsewhere, where Edit is the account's (#454). A group turned into
+   * a rule group since it was offered still meets it.
    *
    * @param err what the request threw
    * @param entity the entity of the group refused
    * @param name the group, or the entry, the refusal is about
+   * @param onGroup whether the refusal is said on the group's own card
    */
   private refusal(
     err: unknown,
     entity: EntityDescriptor,
-    name: string
+    name: string,
+    onGroup = false
   ): string {
     if (this.ctx.api.rules.served && ruleConflict(err))
-      return this.ctx.t('rule.handEdit', { group: name });
+      return this.ctx.t(onGroup ? 'rule.handEdit' : 'rule.handEditAway', {
+        group: name,
+      });
     return explainRefusal(err, entity.schema, this.ctx.translator(), name)
       .message;
   }
