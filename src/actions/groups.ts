@@ -7,6 +7,7 @@
  */
 
 import { roleAttribute } from '../api/ConsoleApiClient';
+import { ruleConflict } from '../api/ruleGroups';
 import { MembersTable } from '../components/MembersTable';
 import { SEARCH_MINIMUM } from '../components/EntityList';
 import { GroupPicker, type GroupChoice } from '../components/GroupPicker';
@@ -486,7 +487,9 @@ export class GroupActions {
 
   /**
    * A refusal in the interface's language, naming the fields the way the
-   * form does (see {@link explainRefusal}).
+   * form does (see {@link explainRefusal}); a hand edit of a group whose
+   * members follow a rule, which the server refuses with `409`, said so
+   * (#428).
    *
    * @param err what the request threw
    * @param entity the entity of the group refused
@@ -497,6 +500,7 @@ export class GroupActions {
     entity: EntityDescriptor,
     name: string
   ): string {
+    if (ruleConflict(err)) return this.ctx.t('rule.handEdit', { group: name });
     return explainRefusal(err, entity.schema, this.ctx.translator(), name)
       .message;
   }

@@ -72,6 +72,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   ├── AttachedTables.ts   the people and groups of an organization
     │   ├── MembersTable.ts     a group's members as a table, its paging and its CSV export
     │   ├── GroupPicker.ts      "Add to a group…" and "Add members…"
+    │   ├── RuleEditor.ts       a group's Membership: by hand or from a rule, and Check (#428)
     │   ├── choiceFields.ts     the form's selects of known values: yes or no, a reminder's delay
     │   ├── policyField.ts      an account's Password policy, on its form and for a selection
     │   ├── passwordWatch.ts    the Overview's Locked accounts and Passwords expiring soon
@@ -79,6 +80,10 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint but the password
     │                           policy's, the error model, compatibility with older
     │                           ldap-rest answers
+    ├── api/errors.ts           the error a failed answer is thrown as, and a search
+    │                           too broad for the directory
+    ├── api/ruleGroups.ts       the rule groups: the rule's attribute, a stored rule
+    │                           read back, the preview (#428)
     ├── api/consoleSettings.ts  what the deployment decided about the console:
     │                           full names, applications, password rules, hidden
     │                           attributes
@@ -107,6 +112,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── shared/dom.ts           escapeHtml and small DOM helpers
     ├── console/shell.ts        the frame: its markup and its listeners (navigation, language, contrast)
     ├── console/memberRows.ts   what a group's members table says of each member
+    ├── console/ruleGroups.ts   a rule group's section of the form, and its rule in words (#428)
     ├── console/settings.ts     what the browser remembers: language, reference section, contrast
     ├── console/panel.ts        the overlay (panel, toast region, announcer), what Tab reaches in the panel,
     │                           PanelService: opening, closing, guards, what waits for the panel

@@ -57,6 +57,7 @@ import type { ConfigResponse } from './config';
 import { AuditRoutes } from './audit';
 import { LifecycleRoutes } from './lifecycle';
 import { RenameRoutes } from './renames';
+import { RuleRoutes } from './ruleGroups';
 import { TrashRoutes } from './trash';
 import { readTransitTargets, type TransitTargets } from './transitTargets';
 import {
@@ -329,6 +330,8 @@ export class ConsoleApiClient {
   readonly renames = new RenameRoutes((path, init) => this.call(path, init));
   /** The History of the changes made to the directory (#419) */
   readonly audit = new AuditRoutes((path, init) => this.call(path, init));
+  /** The groups whose members follow a rule (#428) */
+  readonly rules = new RuleRoutes((path, init) => this.call(path, init));
   /**
    * Whether the API lives on another origin than the page. `same-origin`
    * attaches no cookie to a cross-origin request, so a deployment that points
@@ -490,6 +493,7 @@ export class ConsoleApiClient {
     this.trash.discover(config.features.trash);
     this.lifecycle.discover(config.features.lifecycle);
     this.audit.discover(config.features.audit);
+    this.rules.discover(config.features.ruleGroups);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
     this.settings.read(config.features.console, this.origin);
@@ -592,7 +596,7 @@ export class ConsoleApiClient {
         ...entity.schema,
         attributes: Object.fromEntries(
           Object.entries(entity.schema.attributes).filter(
-            ([name]) => !this.settings.hides(name)
+            ([name, attr]) => !this.settings.hides(name, attr)
           )
         ),
       },

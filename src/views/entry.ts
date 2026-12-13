@@ -11,6 +11,7 @@ import { administration } from '../console/administration';
 import type { ConsoleContext } from '../console/context';
 import { historySection } from '../console/history';
 import { readMemberRows } from '../console/memberRows';
+import { ruleNotice } from '../console/ruleGroups';
 import { dnPath, rdnValue, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
@@ -122,10 +123,13 @@ export class EntryView {
     // from the account's: the whole form was the only way to change one.
     // Only a group has the routes that add and remove one member: a flat
     // entity's members, a team mailbox's, are saved with the whole entry.
+    // A rule group's are the server's, which refuses a hand edit (#428).
+    const rule = ruleNotice(ctx, entity, entry);
     const members =
       relations &&
       !relations.groups &&
       entity.kind === 'group' &&
+      !rule &&
       rights.managesMembers(entity, entry)
         ? relations
         : undefined;
@@ -142,7 +146,7 @@ export class EntryView {
         ? ctx.t('reference.readOnly')
         : members && !rights.writes(entity, entry)
           ? ctx.t('group.delegatedMembers')
-          : undefined;
+          : rule;
     const canDelete = !readOnly && rights.deletes(entity, entry);
     const detail: EntityDetail = new EntityDetail({
       report: ctx.report,

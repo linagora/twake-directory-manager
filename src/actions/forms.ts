@@ -11,6 +11,7 @@ import { EntityForm } from '../components/EntityForm';
 import type { FormDraft } from '../components/formDraft';
 import { PolicyField } from '../components/policyField';
 import type { ConsoleContext } from '../console/context';
+import { RuleSection } from '../console/ruleGroups';
 import {
   comparableDn,
   createdEntryId,
@@ -88,6 +89,8 @@ export class FormActions {
     // Read once for the form, however many addresses it completes.
     const domains = ctx.api.mailDomains(ctx.entities());
     const policy = entry ? this.policyField(entity, entry) : undefined;
+    // A group's members chosen by hand or from a rule (#428).
+    const membership = RuleSection.of(ctx, entity, entry);
     const form = new EntityForm({
       entities: ctx.entities(),
       report: ctx.report,
@@ -143,6 +146,7 @@ export class FormActions {
         values: Record<string, string | string[]>,
         cleared: string[]
       ): Promise<void> => {
+        if (membership && !membership.apply(values, cleared)) return;
         const id = entry
           ? String(entryValue(entry, entity.mainAttribute) ?? '')
           : createdEntryId(entity, undefined, values);
@@ -201,6 +205,7 @@ export class FormActions {
             next();
           }
         } catch (err) {
+          if (membership?.refused(err, after)) return;
           // Refused the rights to the organization it goes to, that is the
           // one named; refused them to the entry itself, the entry.
           const organization = this.organizationRefused(
@@ -241,6 +246,7 @@ export class FormActions {
         // Drawn by now: the form is put in the body before its first wait.
         if (policy)
           background(() => policy.mount(body), 'policyField', ctx.report);
+        membership?.mount(body);
       },
       !form.wantsPanel
     );

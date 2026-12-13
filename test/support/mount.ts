@@ -16,6 +16,7 @@ import nock from 'nock';
 import type { AuditFeature } from '../../src/api/audit';
 import { ConsoleApiClient } from '../../src/api/ConsoleApiClient';
 import type { LifecycleFeature } from '../../src/api/lifecycle';
+import type { RuleGroupsFeature } from '../../src/api/ruleGroups';
 import type { TrashFeature } from '../../src/api/trash';
 import { DirectoryConsole } from '../../src/DirectoryConsole';
 import type { Entry, Scope } from '../../src/types';
@@ -64,6 +65,12 @@ export interface MountOptions {
    * default, as for the trash (#419)
    */
   audit?: AuditFeature;
+  /**
+   * What the server says of its rule groups (`features.ruleGroups`), none
+   * by default, as for the trash; given, the groups' schema declares the
+   * rule's attribute, as the plugin does (#428)
+   */
+  ruleGroups?: RuleGroupsFeature;
   /**
    * Answers of the server a test needs, set before the mount's own: `nock`
    * answers with the first interceptor matching, and the mount answers every
@@ -186,6 +193,17 @@ export async function mountConsole(
   else delete config.features.lifecycle;
   if (options.audit) config.features.audit = options.audit;
   else delete config.features.audit;
+  if (options.ruleGroups?.attribute) {
+    config.features.ruleGroups = options.ruleGroups;
+    const groups = config.features.ldapGroups as {
+      schema: { attributes: Record<string, unknown> };
+    };
+    groups.schema.attributes[options.ruleGroups.attribute] = {
+      type: 'string',
+      role: 'membershipRule',
+      label: { en: 'Membership rule', fr: 'Règle d’appartenance' },
+    };
+  } else delete config.features.ruleGroups;
   server.get('/api/v1/config').reply(200, config);
   const granted: Scope | null =
     typeof scope === 'string' ? read<Scope>(`scopes/${scope}.json`) : scope;
