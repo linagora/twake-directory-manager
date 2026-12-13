@@ -314,7 +314,10 @@ export class TransitActions {
       failed = true;
       return undefined;
     });
-    const groups = relations?.groups ? relations.items : [];
+    // No rule group offered nor named: its members are the server's (#454).
+    const groups = (relations?.groups ? relations.items : []).filter(
+      group => !group.ruled
+    );
     // Groups that could not be listed are no groups: it is said.
     const unknown = failed || !!relations?.unknown;
     const offered = groups.filter(group => group.removable);

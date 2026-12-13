@@ -51,6 +51,8 @@ export interface Relations {
     label: string;
     note?: string;
     removable?: boolean;
+    /** A group whose members follow its rule, the server's to change (#454) */
+    ruled?: boolean;
     /** What the members table says of a member, once read (#416) */
     member?: MemberInfo;
   }[];

@@ -29,6 +29,11 @@ Handing an entry over
    addressed to an organization, whose administrators alone may then — and
    that one will no longer manage it.
 
+For an account, the confirmation also offers to remove it from the groups you
+manage (:guilabel:`Also remove … from:`) and names those it stays in; a group
+whose members follow a rule (see :ref:`rule-groups`) is neither offered nor
+named, the server keeping its members by the rule.
+
 Two optional fields come before the confirmation, where the deployment
 keeps them (see below):
 

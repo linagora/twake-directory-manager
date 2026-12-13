@@ -665,9 +665,11 @@ export class ConsoleApiClient {
    *
    * A group list answers its name and members only, unless `attributes` asks
    * for more: the schema's attributes are asked for, or the table's email
-   * column, its CSV export and a pointer's labels would stay empty. A caller
-   * showing a few of them names the ones it shows (`fields`): a broad match
-   * then brings no member lists.
+   * column, its CSV export and a pointer's labels would stay empty. So is a
+   * group's rule, which the schemas leave out: a group found is told a rule
+   * group by it, its members not offered to be edited by hand (#454). A
+   * caller showing a few of them names the ones it shows (`fields`): a broad
+   * match then brings no member lists.
    *
    * @param entity entity to list
    * @param search substring to look for
@@ -692,11 +694,15 @@ export class ConsoleApiClient {
     }
     if (limit) params.set('limit', String(limit));
     if (entity.kind === 'group') {
-      const attributes =
-        fields ??
-        Object.entries(entity.schema.attributes)
-          .filter(([, attr]) => !attr.neverReturn)
-          .map(([name]) => name);
+      // A schema declaring the rule already asks it once.
+      const attributes = fields ?? [
+        ...new Set([
+          ...Object.entries(entity.schema.attributes)
+            .filter(([, attr]) => !attr.neverReturn)
+            .map(([name]) => name),
+          ...(this.rules.attribute ? [this.rules.attribute] : []),
+        ]),
+      ];
       if (attributes.length) params.set('attributes', attributes.join(','));
     }
     const query = params.toString();
@@ -959,19 +965,27 @@ export class ConsoleApiClient {
   }
 
   /**
-   * What a card reads of a group beyond its name: its type and the
-   * organization it hangs from. Its members are not among them: returning
-   * a whole group only to show its type is what made a card read every
-   * group whole (#388).
+   * What a card reads of a group beyond its name: its type, the
+   * organization it hangs from, and its rule where the server keeps groups
+   * from rules, an account's card offering no × on a rule group (#454). Its
+   * members are not among them: returning a whole group only to show its
+   * type is what made a card read every group whole (#388). Only a rule
+   * group holds a rule: the others' answers do not grow, and `memberships`
+   * needs it too, its groups being read no further (see `groupItems`).
    *
    * @param entity the groups' entity
    * @returns the attributes to ask a group list for
    */
   private cardAttributes(entity: EntityDescriptor): string[] {
     const type = roleAttribute(entity.schema, 'mailboxType');
-    return [entity.mainAttribute, type, entity.organizationLink].filter(
-      (name): name is string => !!name
-    );
+    return [
+      ...new Set([
+        entity.mainAttribute,
+        type,
+        entity.organizationLink,
+        this.rules.attribute,
+      ]),
+    ].filter((name): name is string => !!name);
   }
 
   /** Delete an entry. */

@@ -176,9 +176,11 @@ The card of such a group says the rule in words, such as
 *Members from a rule: Department is Sales, sub-organizations included;
 Status is Active*, and lists the members without the :guilabel:`×` nor
 :guilabel:`Add members…`: the server refuses to add or remove one by hand.
-Where it can still be tried, from :guilabel:`Add to a group…` or the
-:guilabel:`×` of the group on an account's card, the console says why it is
-refused. To change the members, change the rule with :guilabel:`Edit`.
+On an account's card, such a group is said *Member through its rule*,
+without its :guilabel:`×`, and :guilabel:`Add to a group…` does not offer
+it; a group turned into one since the card was drawn is refused with the
+reason, the rule to be changed on the group's page. To change the members,
+change the rule with :guilabel:`Edit` on the group's card.
 Choosing :guilabel:`Chosen by hand` and saving turns the group back into an
 ordinary one: it keeps the members it has, which can then be changed by
 hand.

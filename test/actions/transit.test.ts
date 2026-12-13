@@ -260,6 +260,29 @@ describe('actions/transit', () => {
       expect(toast(root)).to.equal('alice (Sales / France) is in transit');
     });
 
+    it('should neither offer nor name a group whose members follow a rule (#454)', async () => {
+      // The server keeps its members by the rule, from the account's new
+      // place too: a removal by hand it would refuse.
+      const { root } = await handingOver(alice, server => {
+        // Set before the mount's configuration and handingOver's own
+        // sales-team, these answer: nock takes the first interceptor
+        // matching (see `MountOptions.answers`).
+        // The configuration as recorded, rule groups served.
+        server.get('/api/v1/config').reply(200, read('config.json'));
+        server.get('/api/v1/ldap/groups/sales-team').reply(200, {
+          ...group('sales-team', sales, 'teamMailbox'),
+          twakeMembershipRule: '{"match":"all","conditions":[]}',
+        });
+      });
+      const { body } = panelOf(root);
+      expect(body.querySelector('.dc-confirm-choices')).to.equal(null);
+      const said = body.querySelector('[data-confirm-body]')?.textContent;
+      expect(said).to.include(
+        'Alice Moreau stays in all-staff, which you do not manage.'
+      );
+      expect(said).to.not.include('sales-team');
+    });
+
     it('should leave the account in a group unchecked', async () => {
       const { root, calls, server } = await handingOver();
       const { body } = panelOf(root);
