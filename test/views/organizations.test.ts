@@ -189,15 +189,11 @@ describe('views/organizations', () => {
       // One step for the address the test opened, none for the top's.
       expect(window.history.length).to.equal(steps + 1);
       expect(selected(root)).to.equal(top);
-      // Only the top is read. happy-dom tells a `replaceState` as a change
-      // of hash, which a browser does not: on its own timer, the page may be
-      // drawn, and its card read, once more.
-      expect(callsOf(calls, 'organization')).to.include(`organization(${top})`);
-      expect(
-        callsOf(calls, 'organization').filter(
-          call => call !== `organization(${top})`
-        )
-      ).to.deep.equal([]);
+      // Only the top is read, once: the replaced address draws nothing again.
+      await settled(root);
+      expect(callsOf(calls, 'organization')).to.deep.equal([
+        `organization(${top})`,
+      ]);
     });
 
     it('should keep Select an organization when there is no tree to open on', async () => {
@@ -238,18 +234,11 @@ describe('views/organizations', () => {
       // Picked, it opens; what was open stays so.
       await until(() => open(root, sales));
       expect(open(root, engineering)).to.be.true;
-      // Only its card is read. In a browser the page is not drawn again:
-      // happy-dom tells a `pushState` as a change of hash, and on its own
-      // timer the page may be drawn, and the card read, once more.
+      // Only its card is read, once: the address named draws nothing again.
       await settled(root);
-      expect(callsOf(calls, 'organization').slice(reads)).to.include(
-        `organization(${sales})`
-      );
-      expect(
-        callsOf(calls, 'organization')
-          .slice(reads)
-          .filter(call => call !== `organization(${sales})`)
-      ).to.deep.equal([]);
+      expect(callsOf(calls, 'organization').slice(reads)).to.deep.equal([
+        `organization(${sales})`,
+      ]);
     });
 
     it('should go Back and Forward between the organizations picked', async () => {

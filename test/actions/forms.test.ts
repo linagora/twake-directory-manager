@@ -1152,17 +1152,10 @@ describe('actions/forms', () => {
       expect(
         root.querySelector(`[data-tree] [data-select="${lyon}"]`)?.textContent
       ).to.equal('Lyon');
-      // Only it is read. happy-dom tells a `pushState` as a change of hash,
-      // which a browser does not: on its own timer, the page may be drawn,
-      // and its card read, once more.
-      expect(callsOf(calls, 'organization').slice(reads)).to.include(
-        `organization(${lyon})`
-      );
-      expect(
-        callsOf(calls, 'organization')
-          .slice(reads)
-          .filter(call => call !== `organization(${lyon})`)
-      ).to.deep.equal([]);
+      // Only it is read, once: the address named draws nothing again.
+      expect(callsOf(calls, 'organization').slice(reads)).to.deep.equal([
+        `organization(${lyon})`,
+      ]);
     });
 
     it('should leave the Overview where it is after a creation, the tree drawn before', async () => {
