@@ -1,7 +1,7 @@
 import { ConfirmDialog, LoginPage } from '../pages';
 import { ADMIN } from '../support/accounts';
-import { inTrash, trashOf } from '../support/api';
-import { HUMAN_RESOURCES } from '../support/directory';
+import { callApi, inTrash, purgeTrashed, trashOf } from '../support/api';
+import { HUMAN_RESOURCES, uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
 test.describe('TRASH deleted items (#423)', () => {
@@ -72,5 +72,40 @@ test.describe('TRASH deleted items (#423)', () => {
     await app.expectToast(`Deleted for good: ${user.displayName}`);
     await expect(row).toHaveCount(0);
     expect(await inTrash(page, user.dn)).toBe(false);
+  });
+
+  test('TRASH-03 an address a deleted account holds is said to be kept in the trash', async ({
+    page,
+    directory,
+  }) => {
+    const user = await directory.createUser();
+    const app = await new LoginPage(page).loginAs(ADMIN, 'users');
+    const deleted = await callApi(
+      page,
+      'DELETE',
+      `/api/v1/ldap/users/${encodeURIComponent(user.uid)}`
+    );
+    expect(deleted.status).toBe(200);
+    expect(await inTrash(page, user.dn)).toBe(true);
+
+    await app.list().newButton.click();
+    const form = app.form();
+    await form.expectOpen('New user');
+    await form.fillAll({
+      'Employee ID': `E-${uniquePart()}`,
+      'Last name': 'Trash',
+      'First name': 'Kept',
+      'Full name': 'Kept Trash',
+    });
+    await form.pick('Department', 'Human', 'Human Resources');
+    await form.fill('Email', user.mail);
+    await form.submit();
+    // The server names the trashed holder to whoever may restore or purge it (linagora/ldap-rest#942)
+    await app.expectToast('Not saved: see the highlighted field', true);
+    await expect(form.error('Email')).toHaveText(
+      `“${user.mail}” belongs to a deleted entry kept in Deleted items: delete that entry for good there to use “${user.mail}” again.`
+    );
+    // Its own account: purged, so that the trash does not fill up across runs.
+    await purgeTrashed(page, user.dn);
   });
 });

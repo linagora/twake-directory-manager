@@ -20,7 +20,7 @@ import type {
   RuleField,
   RulePreview,
 } from '../api/ruleGroups';
-import { serializeRule } from '../api/ruleGroups';
+import { ruleFault, serializeRule } from '../api/ruleGroups';
 import type { GroupAnswer } from './GroupPicker';
 import { GroupPicker, type GroupChoice } from './GroupPicker';
 import { SEARCH_MINIMUM } from './EntityList';
@@ -42,6 +42,16 @@ const PREVIEW_NAMES = 5;
 
 /** The id of the paragraph saying a refusal of the rule */
 const ERROR = 'dc-rule-error';
+
+/** Mark a condition's value invalid, described by the refusal under the rule. */
+function markInvalid(control: HTMLElement | null | undefined): void {
+  if (!control) return;
+  control.setAttribute('aria-invalid', 'true');
+  control.setAttribute(
+    'aria-describedby',
+    `${control.getAttribute('aria-describedby') ?? ''} ${ERROR}`.trim()
+  );
+}
 
 export interface RuleEditorOptions {
   translator: Translator;
@@ -162,41 +172,47 @@ export class RuleEditor {
       return true;
     }
     this.refuse(this.options.translator.t('rule.incomplete'));
-    const rows = Array.from(
-      this.root?.querySelectorAll<HTMLElement>('[data-rule-row]') ?? []
-    );
-    // A row's value: its select or text, or the search of its picker.
-    const controls = rows.map(row =>
-      row.querySelector<HTMLElement>(
-        '[data-rule-value], [data-rule-picker] input'
-      )
-    );
+    const controls = this.valueControls();
     rule.conditions.forEach((condition, index) => {
-      if (condition.value) return;
-      const control = controls[index];
-      if (!control) return;
-      control.setAttribute('aria-invalid', 'true');
-      control.setAttribute(
-        'aria-describedby',
-        `${control.getAttribute('aria-describedby') ?? ''} ${ERROR}`.trim()
-      );
+      if (!condition.value) markInvalid(controls[index]);
     });
     controls[Math.max(empty, 0)]?.focus();
     return false;
   }
 
+  /** The value of each condition: its select or text, or its picker's search. */
+  private valueControls(): (HTMLElement | null)[] {
+    return Array.from(
+      this.root?.querySelectorAll<HTMLElement>('[data-rule-row]') ?? []
+    ).map(row =>
+      row.querySelector<HTMLElement>(
+        '[data-rule-value], [data-rule-picker] input'
+      )
+    );
+  }
+
   /**
-   * Say a refusal of the rule under it, the server's or the form's; an
-   * empty one clears it.
+   * Say a refusal of the rule under it, the server's or the form's, in place
+   * of the one said before; an empty one clears it.
    *
    * @param message what to say
+   * @param condition the condition at fault, counted from 1, when the
+   *   server names one: its value is marked and focused
    */
-  refuse(message: string): void {
+  refuse(message: string, condition?: number): void {
     const error = this.root?.querySelector<HTMLElement>('[data-rule-error]');
     if (!error) return;
+    this.unmark();
     error.textContent = message;
     error.hidden = !message;
-    if (message) return;
+    if (!message) return;
+    const control = condition ? this.valueControls()[condition - 1] : undefined;
+    markInvalid(control);
+    control?.focus();
+  }
+
+  /** Take the marks of the refusal said before off the conditions. */
+  private unmark(): void {
     for (const control of Array.from(
       this.root?.querySelectorAll('[aria-invalid]') ?? []
     )) {
@@ -630,9 +646,11 @@ export class RuleEditor {
     }).render(holder);
   }
 
-  /** The rule changed: what a preview said of it no longer holds. */
+  /** The rule changed: what a preview or a refusal said of it no longer holds. */
   private stale(): void {
     this.generation++;
+    // A refusal was of the rule as it was sent.
+    this.refuse('');
     const preview = this.root?.querySelector<HTMLElement>(
       '[data-rule-preview]'
     );
@@ -663,7 +681,8 @@ export class RuleEditor {
       this.refuse(
         status === 400 && message
           ? message
-          : translator.t('app.failed', { cause: String(message ?? err) })
+          : translator.t('app.failed', { cause: String(message ?? err) }),
+        ruleFault(err)?.condition
       );
       return;
     }

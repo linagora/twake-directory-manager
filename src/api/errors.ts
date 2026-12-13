@@ -31,16 +31,18 @@ export function statusError(
     refusal?: Refusal;
   };
   error.status = status;
-  const { code, attribute, value, domains } = (body ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const { code, attribute, value, domains, condition, trashId } = (body ??
+    {}) as Record<string, unknown>;
   if (typeof code === 'string')
     error.refusal = {
       code,
       ...(typeof attribute === 'string' ? { attribute } : {}),
       ...(typeof value === 'string' ? { value } : {}),
       ...(Array.isArray(domains) ? { domains: domains.map(String) } : {}),
+      ...(Number.isInteger(condition) && (condition as number) > 0
+        ? { condition: condition as number }
+        : {}),
+      ...(typeof trashId === 'string' ? { trashId } : {}),
     };
   return error;
 }

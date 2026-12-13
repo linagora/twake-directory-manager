@@ -32,7 +32,11 @@ If its organization was deleted since, or you no longer administer it, the
 console asks where to restore it among the organizations you administer.
 
 A restore is refused when the entry's mail address was given to another
-entry since the deletion: change it there first.
+entry since the deletion: change it there first. It is refused too when an
+entry it points to, such as its position, was deleted since:
+:guilabel:`Cannot restore Alice Moreau: Sales Manager (Position) no longer
+exists.` Restore that entry first if Deleted items holds it, or create it
+again under the same name.
 
 Deleting for good
 -----------------
@@ -42,4 +46,5 @@ end of the delay. This cannot be undone.
 
 While a deleted account waits in the trash, its mail address stays
 reserved: a new account cannot take it. The form says so when it refuses
-the address; delete the old account for good to use it again.
+the address to someone who may restore or delete the old account; delete
+the old account for good to use the address again.

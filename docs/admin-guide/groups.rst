@@ -154,7 +154,8 @@ A rule is made of conditions, of which the members match
 :guilabel:`Add a condition` adds a row, the :guilabel:`×` of a row takes it
 out. :guilabel:`Check` asks the server how many accounts the rule selects,
 among those you can see, and names the first ones; nothing is saved. A rule
-the server refuses is said under it, in the server's words.
+the server refuses is said under it, in the server's words, and the condition
+at fault, when the server names one, is highlighted.
 
 Who may save which rule:
 

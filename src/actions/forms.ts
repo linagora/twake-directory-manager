@@ -27,7 +27,12 @@ import {
 import { forgetDraft, takeDraft, type Draft } from '../session';
 import { background } from '../shared/background';
 import { html, render } from '../shared/html';
-import type { EntityDescriptor, Entry, PasswordPolicy } from '../types';
+import type {
+  EntityDescriptor,
+  Entry,
+  PasswordPolicy,
+  Refusal,
+} from '../types';
 
 /** What a form a draft was taken from is opened with again. */
 interface Kept {
@@ -214,7 +219,7 @@ export class FormActions {
             entry,
             form
           );
-          await this.refuseSave(
+          this.refuseSave(
             err,
             entity,
             form,
@@ -660,7 +665,7 @@ export class FormActions {
         else ctx.toast(message, true);
         return;
       }
-      await this.refuseSave(
+      this.refuseSave(
         err,
         entity,
         form,
@@ -795,13 +800,13 @@ export class FormActions {
    *   organization it goes to
    * @param field the attribute naming that organization
    */
-  private async refuseSave(
+  private refuseSave(
     err: unknown,
     entity: EntityDescriptor,
     form: EntityForm | undefined,
     name: string,
     field?: string
-  ): Promise<void> {
+  ): void {
     const { ctx } = this;
     const password = passwordRefusal(
       err,
@@ -817,41 +822,14 @@ export class FormActions {
           name || undefined,
           field
         );
-    const kept = await this.keptInTrash(err);
+    const kept = keptInTrash(err);
     const { attribute } = explained;
     const message = kept
       ? ctx.t('refusal.uniqueTrashed', { value: kept })
       : explained.message;
-    // The form may have been closed while the trash was read.
     if (attribute && form?.isShown() && form.refuse(attribute, message))
       ctx.toast(ctx.t('refusal.seeField'), true);
     else ctx.toast(message, true);
-  }
-
-  /**
-   * The address a refusal says is taken, when a deleted account the caller
-   * may restore holds it in the trash: the directory keeps it reserved there
-   * until the account is deleted for good, and its refusal does not say so.
-   *
-   * @param err what the save threw
-   * @returns the address, none when the trash does not hold it or cannot be
-   *   read
-   */
-  private async keptInTrash(err: unknown): Promise<string | undefined> {
-    const { trash } = this.ctx.api;
-    const refusal = (err as { refusal?: { code?: string; value?: string } })
-      .refusal;
-    if (!trash.served || refusal?.code !== 'unique' || !refusal.value) return;
-    const wanted = refusal.value.toLowerCase();
-    try {
-      const { entries } = await trash.list();
-      return entries.some(entry => entry.mail?.toLowerCase() === wanted)
-        ? refusal.value
-        : undefined;
-    } catch {
-      // Unread, the trash leaves the server's refusal as it was said.
-      return undefined;
-    }
   }
 
   /**
@@ -890,4 +868,20 @@ export class FormActions {
       ? this.ctx.t('create.doneNamed', { name })
       : this.ctx.t('create.done');
   }
+}
+
+/**
+ * The value a refusal says is taken, when a deleted entry the caller may
+ * restore or purge holds it in the trash: the directory keeps it reserved
+ * there until the entry is deleted for good. ldap-rest names that entry
+ * (`trashId`, linagora/ldap-rest#942) only to such a caller.
+ *
+ * @param err what the save threw
+ * @returns the value, none for any other refusal
+ */
+function keptInTrash(err: unknown): string | undefined {
+  const { refusal } = err as { refusal?: Refusal };
+  return refusal?.code === 'unique' && refusal.trashId
+    ? refusal.value
+    : undefined;
 }

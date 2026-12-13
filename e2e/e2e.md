@@ -139,6 +139,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] RULE-01 (P2) A local administrator keeps a group from a rule on their organization: Check counts and names the accounts, the card says the rule (Department and Status) and offers no hand edit, an account of the organization activated afterwards through the API joins it and leaves once disabled — `rule-groups.spec.ts` (#428)
 - [x] RULE-02 (P2) A rule naming no organization is refused to a local administrator, said under the rule — `rule-groups.spec.ts` (#428)
 - [x] RULE-03 (P2) A rule group turned back into a group chosen by hand keeps its members, which take the × again — `rule-groups.spec.ts` (#428)
+- [x] RULE-04 (P2) The condition the server refuses is highlighted and focused, on Check and on Save — `rule-groups.spec.ts` (#428)
 
 ## Organizations
 
@@ -174,6 +175,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 
 - [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped without a trash, #423)
 - [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
+- [x] TRASH-03 (P2) An address a deleted account holds is said to be kept in Deleted items, to whoever may restore or purge it — `trash.spec.ts` (linagora/ldap-rest#942)
 
 ## Who administers what
 

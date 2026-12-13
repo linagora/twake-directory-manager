@@ -196,4 +196,47 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
       app.main.getByRole('button', { name: `Remove ${member.uid} from ${cn}` })
     ).toHaveCount(1);
   });
+
+  test('RULE-04 the condition the server refuses is highlighted, on Check and on Save', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const cn = `qa-rule-${uniquePart()}`;
+    const dn = directory.trackGroup(cn);
+    const app = await new LoginPage(page).loginAs(ADMIN, 'groups');
+    test.skip(!(await servesRuleGroups(page)), 'no rule groups on this server');
+
+    await app.list().newButton.click();
+    const form = app.form();
+    await form.expectOpen('New group');
+    await form.fill('Name', cn);
+    await form.pick('Department', tenant.org.name.slice(0, 6), tenant.org.path);
+    const rule = membership(page);
+    await rule.getByLabel('From a rule').check();
+    await rule
+      .getByLabel('Department, condition 1')
+      .selectOption(tenant.org.dn);
+    await rule.getByRole('button', { name: 'Add a condition' }).click();
+    await rule.getByLabel('Field of condition 2').selectOption('mailDomain');
+    // Not a domain name: the server refuses condition 2 (invalidRule)
+    const domain = rule.getByLabel('Mail domain, condition 2');
+    await domain.fill('nowhere');
+    const department = rule.getByLabel('Department, condition 1');
+
+    await rule.getByRole('button', { name: 'Check' }).click();
+    await expect(rule.locator('[data-rule-error]')).toHaveText(
+      /^Invalid membership rule/
+    );
+    await expect(domain).toHaveAttribute('aria-invalid', 'true');
+    await expect(domain).toBeFocused();
+    await expect(department).not.toHaveAttribute('aria-invalid', 'true');
+
+    await form.submit();
+    await app.expectToast('Not saved: see the highlighted field', true);
+    await expect(domain).toHaveAttribute('aria-invalid', 'true');
+    await expect(domain).toBeFocused();
+    await expect(department).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await directory.exists(dn)).toBe(false);
+  });
 });

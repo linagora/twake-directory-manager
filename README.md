@@ -518,9 +518,9 @@ provider, declare a confidential client:
 - no post-logout redirect URI: signing out ends on the provider's own page;
 - `sub` holding the account's `uid`, which is LemonLDAP::NG's default.
   `authzLinid1` finds the account by it, and refuses every request with a
-  `403` when that `uid` names several entries under `DM_LDAP_BASE` — a
-  homonym left in the trash counts. Keep uids unique, with OpenLDAP's
-  `unique` overlay.
+  `403` when that `uid` names several live entries under `DM_LDAP_BASE` (an
+  account waiting in the trash is no one, ldap-rest 2.13.0). Keep uids
+  unique, with OpenLDAP's `unique` overlay.
 
 `authzLinid1` then grants each administrator the branches whose
 `twakeLocalAdminLink` names them, and their sub-branches: an account named on
@@ -751,9 +751,9 @@ by another application of the Workplace, need their origin in its `img-src`.
 
 ### ldap-rest version
 
-The console requires ldap-rest 2.12.0: the floor (`ldapRest.min` in
+The console requires ldap-rest 2.13.0: the floor (`ldapRest.min` in
 `package.json`) and the version the `Dockerfile` builds on and CI tests
-against (`ldapRest.tested`) are both 2.12.0. A fallback for an older server
+against (`ldapRest.tested`) are both 2.13.0. A fallback for an older server
 is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and `npm run lint`
 refuses it once the floor passes it, until it is removed. The base image is a
 build argument:
@@ -764,10 +764,11 @@ docker build --build-arg LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:<version> \
 ```
 
 An older ldap-rest is neither tested nor supported: the console uses what
-2.11.0 and 2.12.0 serve without a fallback (the state given at creation, the
+2.11.0 to 2.13.0 serve without a fallback (the state given at creation, the
 lists read by `ids=`, the addressees of a hand-over, the password lists, the
-role a branch inherits, the groups list bounded by `limit`), and misbehaves on
-a server without it.
+role a branch inherits, the groups list bounded by `limit`, the codes of a
+rule group's, a delete's and a restore's refusals and the trashed holder of
+a value), and misbehaves on a server without it.
 
 ### Kubernetes
 

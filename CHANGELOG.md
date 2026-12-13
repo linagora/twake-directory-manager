@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-Requires ldap-rest 2.12.0 (was 2.1.0): upgrade the server first.
-Built on ldap-rest 2.12.0.
+Requires ldap-rest 2.13.0 (was 2.1.0): upgrade the server first.
+Built on ldap-rest 2.13.0.
 
 ### Features
 
-- _Membership_ of a group: chosen by hand or _From a rule_ the server keeps (organization, position, title, state, mail domain), checked before saving and said on the card; needs ldap-rest's `core/ldap/ruleGroups` and its schema amendment (#428)
+- _Membership_ of a group: chosen by hand or _From a rule_ the server keeps (organization, position, title, state, mail domain), checked before saving (a refused condition highlighted) and said on the card; needs ldap-rest's `core/ldap/ruleGroups` and its schema amendment (#428)
 
 - _Rename…_ on an account's or a group's card and _Move…_ on an organization's,
   memberships and Department paths following; the image loads `core/ldap/departmentSync` (#410)
@@ -135,6 +135,10 @@ Built on ldap-rest 2.12.0.
 
 - _Require a change at next sign-in_ says it needs a policy requiring the
   change and an identity provider applying it, which Dex does not (#429)
+
+- An account sharing its `uid` with one waiting in the trash signs in, and
+  its _Services_ are its own, with ldap-rest 2.13.0
+  ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))
 
 - Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the branch holding
   the accounts: from ldap-rest 2.9.0 an account's lock, password expiry and
