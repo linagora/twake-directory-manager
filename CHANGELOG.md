@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-Requires ldap-rest 2.13.0 (was 2.1.0): upgrade the server first.
-Built on ldap-rest 2.13.1.
+Requires ldap-rest 2.14.0 (was 2.1.0): upgrade the server first
+([upgrade notes](https://github.com/linagora/ldap-rest/blob/v2.14.0/docs/usage/upgrading.md)).
 
 ### Features
 
@@ -76,6 +76,10 @@ Built on ldap-rest 2.13.1.
 - A deleted account's applicative accounts no longer outlive it in the
   trash, nor block its restore, with ldap-rest 2.13.1
   ([upgrade note](https://github.com/linagora/ldap-rest/blob/v2.13.1/docs/usage/upgrading.md#app-accounts-of-accounts-already-in-the-trash))
+- A deleted entry no longer stays in its groups
+  under its trash address, to come back into all of them on restore, and a
+  hand-over follows its organization when it moves
+  ([GHSA-qw3g-j8mc-67f2](https://github.com/linagora/ldap-rest/security/advisories/GHSA-qw3g-j8mc-67f2))
 - An account sharing its `uid` with one in the trash signs in and sees its
   own _Services_
   ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))

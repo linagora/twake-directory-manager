@@ -437,9 +437,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: an action that cannot succeed should not be offered, and _Edit_ on an account's card edits the account; leaving the groups out of the picker is the simplest, as for the groups the caller does not write.
 - Scope: desktop and mobile, an account's card (`src/console/relations.ts`), _Add to a group…_ and the memberships' refusals (`src/actions/groups.ts`), Hand over (`src/actions/transit.ts`), the client's group lists (`src/api/ConsoleApiClient.ts`); README, admin guide (_Groups whose members follow a rule_, _Handing an entry over_, the accounts list's _Add to a group…_); e2e RULE-05.
 
-## 2026-12-13, [Tech] The image builds on ldap-rest 2.13.1
+## 2026-12-13, [Tech] The console requires ldap-rest 2.14.0
 
-- Decision: `ldapRest.tested`, the `Dockerfile`'s base image and the `ldap-rest` devDependency move to 2.13.1; the floor (`ldapRest.min`) stays 2.13.0, the console using nothing 2.13.1 adds. 2.13.1 takes a deleted account's applicative accounts out with it into the trash, so that its restore is no longer refused as a duplicate mail (linagora/ldap-rest#949); accounts already in the trash need the upgrade note of ldap-rest. The contract fixtures are recorded on 2.13.1.
-- Decided by: Xavier Guimard, 2026-12-13.
-- Why: the image ships the fix; the console needs no change for it.
-- Scope: `package.json`, `Dockerfile`, README, ARCHITECTURE, CHANGELOG, `test/fixtures/`.
+- Decision: the floor (`ldapRest.min`), `ldapRest.tested`, the `Dockerfile`'s base image and the `ldap-rest` devDependency all move to 2.14.0, so that CI tests one version. The console calls nothing 2.13.1 or 2.14.0 adds, but its organization move (#410) and rule groups (#428), both unreleased, are right only with them, and 2.14.0 fixes an authorization flaw. 2.13.1 takes a deleted account's applicative accounts out with it into the trash, so that its restore is no longer refused as a duplicate mail (linagora/ldap-rest#949). 2.14.0 recomputes rule groups once after an organization move (linagora/ldap-rest#953) and no longer loses a rule's rewrite to a concurrent move (linagora/ldap-rest#951); a restore no longer gives back rule groups whose rule left the entry (linagora/ldap-rest#952), nor, with the `refint` overlay, every group under the entry's trash address; a hand-over follows its organization when it moves (GHSA-qw3g-j8mc-67f2). Entries trashed or handed over before the upgrade need ldap-rest's upgrade notes. The contract fixtures are recorded on 2.14.0.
+- Decided by: Xavier Guimard, 2026-12-13 (the floor too).
+- Why: the image ships the fixes and the console needs no change for them; one version is tested and documented, where a floor below 2.14.0 would promise a server on which a move breaks rule groups and hand-overs.
+- Scope: `package.json`, `Dockerfile`, README, ARCHITECTURE, CHANGELOG, `test/fixtures/`; the e2e job runs once, `min` and `tested` being the same.
