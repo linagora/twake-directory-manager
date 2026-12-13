@@ -143,27 +143,34 @@ describe('api/ruleGroups', () => {
     expect(ruleFault(undefined)).to.equal(undefined);
   });
 
-  it('should take a 400 naming the rule’s attribute, which carries no code', () => {
-    const computed = (name: string, refusal?: Record<string, unknown>): Error =>
+  it('should take a refusal of the rule’s attribute as read-only or computed', () => {
+    const refused = (refusal?: Record<string, unknown>): Error =>
       Object.assign(
         new Error(
-          `Attribute "${name}" is computed by the server and cannot be set`
+          'Attribute "twakeMembershipRule" is computed by the server and cannot be set'
         ),
         { status: 400, refusal }
       );
+    const attribute = 'twakeMembershipRule';
     expect(
-      ruleFault(computed('twakeMembershipRule'), 'twakeMembershipRule')
+      ruleFault(refused({ code: 'generated', attribute }), attribute)
     ).to.deep.equal({});
-    expect(ruleFault(computed('twakeMembershipRule'))).to.equal(undefined);
-    expect(ruleFault(computed('mail'), 'twakeMembershipRule')).to.equal(
-      undefined
-    );
-    // A coded refusal is what its code says.
     expect(
       ruleFault(
-        computed('twakeMembershipRule', { code: 'unique' }),
-        'twakeMembershipRule'
+        refused({ code: 'readOnly', attribute: 'TwakeMembershipRule' }),
+        attribute
       )
+    ).to.deep.equal({});
+    expect(ruleFault(refused({ code: 'readOnly', attribute }))).to.equal(
+      undefined
+    );
+    expect(
+      ruleFault(refused({ code: 'generated', attribute: 'mail' }), attribute)
+    ).to.equal(undefined);
+    // The sentence alone, or another code, is not the rule's.
+    expect(ruleFault(refused(), attribute)).to.equal(undefined);
+    expect(
+      ruleFault(refused({ code: 'unique', attribute }), attribute)
     ).to.equal(undefined);
   });
 });

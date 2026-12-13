@@ -482,7 +482,9 @@ describe('groups whose members follow a rule (#428)', () => {
       // A deployment declaring the attribute computed: the server refuses it.
       const message = `Attribute "${attribute}" is computed by the server and cannot be set`;
       const { root, server } = await newGroup();
-      server.post('/api/v1/ldap/groups').reply(400, { error: message });
+      server
+        .post('/api/v1/ldap/groups')
+        .reply(400, { error: message, code: 'generated', attribute });
       await fromRule(root);
       choose(
         rows(root)[0].querySelector<HTMLSelectElement>('[data-rule-value]'),

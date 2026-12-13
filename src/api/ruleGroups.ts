@@ -115,10 +115,9 @@ export function ruleConflict(err: unknown): boolean {
 /**
  * The server's refusal of the rule itself, when it is one: `invalidRule`,
  * with the condition at fault when it names one, or `ruleMatchesNone` (a rule
- * selecting no account, for a group that cannot be empty). Or a `400`
- * naming the rule's attribute, which carries no code: the server's check of
- * an attribute a deployment declares read-only or computed
- * (`Attribute "twakeMembershipRule" is read-only and cannot be set`).
+ * selecting no account, for a group that cannot be empty). Or `readOnly` /
+ * `generated` naming the rule's attribute, from a deployment declaring it
+ * read-only or computed.
  *
  * @param err what the request threw
  * @param attribute the group attribute holding the rule
@@ -129,12 +128,13 @@ export function ruleFault(
   err: unknown,
   attribute?: string
 ): { condition?: number } | undefined {
-  const { status, message, refusal } = failure(err);
+  const { refusal } = failure(err);
   if (refusal?.code === 'invalidRule')
     return refusal.condition ? { condition: refusal.condition } : {};
   if (refusal?.code === 'ruleMatchesNone') return {};
-  if (refusal || status !== 400 || !attribute) return undefined;
-  return message.toLowerCase().includes(`"${attribute.toLowerCase()}"`)
+  return (refusal?.code === 'readOnly' || refusal?.code === 'generated') &&
+    !!attribute &&
+    refusal.attribute?.toLowerCase() === attribute.toLowerCase()
     ? {}
     : undefined;
 }
