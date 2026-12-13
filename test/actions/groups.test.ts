@@ -386,6 +386,12 @@ describe('actions/groups', () => {
       const removal = path(`/api/v1/ldap/groups/sales-team/members/${aliceDn}`);
       const { root } = await aliceCard({
         scope: sophie,
+        ruleGroups: {
+          enabled: true,
+          attribute: 'twakeMembershipRule',
+          fields: { mailDomain: { attribute: 'mail' } },
+          endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+        },
         answers: server => {
           server.delete(removal).reply(409, {
             error: `The members of ${String(salesTeam.dn)} are computed by the server from its rule`,
@@ -401,6 +407,25 @@ describe('actions/groups', () => {
       expect(toast(root)).to.equal(
         'The members of sales-team follow its rule: they cannot be added or removed by hand. Change the rule with Edit.'
       );
+    });
+
+    it('should keep the server’s words for a rule conflict where the server keeps no rule group', async () => {
+      const removal = path(`/api/v1/ldap/groups/sales-team/members/${aliceDn}`);
+      const { root } = await aliceCard({
+        scope: sophie,
+        answers: server => {
+          server.delete(removal).reply(409, {
+            error: `The members of ${String(salesTeam.dn)} are computed by the server from its rule`,
+          });
+        },
+      });
+      root
+        .querySelector<HTMLElement>(
+          `[data-main] [data-leave="${String(salesTeam.dn)}"]`
+        )
+        ?.click();
+      await until(() => refused(root));
+      expect(toast(root)).to.match(/^The server refused: The members of/);
     });
 
     it('should keep the server’s words for another conflict of the members', async () => {

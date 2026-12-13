@@ -224,6 +224,9 @@ const en: Catalogue = {
   'rule.choose': 'Choose…',
   'rule.unlisted': 'Could not be listed: {cause}',
   'rule.incomplete': 'Give each condition a value.',
+  'rule.kept':
+    'The console cannot show this group’s rule: it keeps it as it is. Chosen by hand turns the group back into an ordinary one.',
+  'rule.partial': 'The members outside your organizations are hidden.',
   'rule.matches.one': '{count} account matches',
   'rule.matches.other': '{count} accounts match',
   'rule.more': 'and {count} more',
@@ -1152,6 +1155,9 @@ const fr: Catalogue = {
   'rule.choose': 'Choisir…',
   'rule.unlisted': 'Liste illisible : {cause}',
   'rule.incomplete': 'Donnez une valeur à chaque condition.',
+  'rule.kept':
+    'La console ne sait pas afficher la règle de ce groupe : elle la garde telle quelle. Choisis à la main, le groupe redevient un groupe ordinaire.',
+  'rule.partial': 'Les membres hors de vos organisations sont masqués.',
   'rule.matches.one': '{count} compte correspond',
   'rule.matches.other': '{count} comptes correspondent',
   'rule.more': 'et {count} de plus',
@@ -2068,6 +2074,9 @@ const mn: Catalogue = {
   'rule.choose': 'Сонгох…',
   'rule.unlisted': 'Жагсааж чадсангүй: {cause}',
   'rule.incomplete': 'Нөхцөл бүрт утга өгнө үү.',
+  'rule.kept':
+    'Консол энэ бүлгийн дүрмийг харуулж чадахгүй: түүнийг хэвээр нь хадгална. Гараар сонговол бүлэг энгийн бүлэг болно.',
+  'rule.partial': 'Таны байгууллагуудаас гадуурх гишүүд далдлагдсан.',
   'rule.matches': '{count} бүртгэл тохирч байна',
   'rule.more': 'бас {count}',
   'rule.delegation':

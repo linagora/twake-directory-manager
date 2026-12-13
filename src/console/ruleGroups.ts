@@ -8,6 +8,7 @@
 
 import { roleAttribute } from '../api/ConsoleApiClient';
 import {
+  ruleInvalid,
   serializeRule,
   type RuleCondition,
   type RuleField,
@@ -242,8 +243,9 @@ export class RuleSection {
       message?: string;
     };
     let said: string | undefined;
-    if (status === 400 && /\brule\b/i.test(String(message ?? '')))
-      said = String(message);
+    if (ruleInvalid(err)) said = String(message);
+    // The server judges the group and the rule apart (ADR 0009), with the
+    // same 403: when the caller writes the group, the rule is what it refused.
     else if (status === 403 && this.ctx.rights().writes(this.entity, after))
       said = this.ctx.t('rule.forbidden');
     if (!said) return false;

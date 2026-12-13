@@ -500,7 +500,8 @@ export class GroupActions {
     entity: EntityDescriptor,
     name: string
   ): string {
-    if (ruleConflict(err)) return this.ctx.t('rule.handEdit', { group: name });
+    if (this.ctx.api.rules.served && ruleConflict(err))
+      return this.ctx.t('rule.handEdit', { group: name });
     return explainRefusal(err, entity.schema, this.ctx.translator(), name)
       .message;
   }

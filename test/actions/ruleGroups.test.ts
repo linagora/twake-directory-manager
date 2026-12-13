@@ -320,6 +320,10 @@ describe('groups whose members follow a rule (#428)', () => {
       expect(
         section(root).querySelector('[data-rule-error]')?.textContent
       ).to.equal('Give each condition a value.');
+      const value = rows(root)[0].querySelector('[data-rule-value]');
+      expect(value?.getAttribute('aria-invalid')).to.equal('true');
+      expect(value?.getAttribute('aria-describedby')).to.equal('dc-rule-error');
+      expect(document.activeElement).to.equal(value);
       expect(calls.filter(call => call.startsWith('create('))).to.deep.equal(
         []
       );
@@ -429,10 +433,10 @@ describe('groups whose members follow a rule (#428)', () => {
 
   describe('a rule group’s card and form', () => {
     /** The card of a group, as the server reads it. */
-    const shown = (entry: Entry): Promise<Mounted> =>
+    const shown = (entry: Entry, served = feature): Promise<Mounted> =>
       mountConsole({
         hash: `groups/${String(entry.cn)}`,
-        ruleGroups: feature,
+        ruleGroups: served,
         answers: server => {
           tree(server);
           server
@@ -475,6 +479,156 @@ describe('groups whose members follow a rule (#428)', () => {
         second.root.querySelector('[data-main] [data-notice]')?.textContent
       ).to.equal('Members from a rule the console cannot read.');
       expect(card(second.root)).to.not.include('data-add-members');
+    });
+
+    it('should keep a rule it cannot show, and save the rest of the group', async () => {
+      const { fields } = feature;
+      // Read, but on a field the server no longer offers; and not read at all.
+      const cases: [Entry, RuleGroupsFeature][] = [
+        [
+          group('titled', {
+            [attribute]:
+              '{"match":"all","conditions":[{"field":"personalTitle","value":"x"}]}',
+            description: 'A',
+          }),
+          {
+            ...feature,
+            fields: { organization: fields?.organization },
+          },
+        ],
+        [
+          group('broken', { [attribute]: '{"match":', description: 'A' }),
+          feature,
+        ],
+      ];
+      for (const [entry, served] of cases) {
+        const cn = String(entry.cn);
+        const { root, server, calls, unmount } = await shown(entry, served);
+        server.put(`/api/v1/ldap/groups/${cn}`).reply(200, {});
+        click(root, '[data-main] [data-edit]');
+        await drawn(root);
+        expect(
+          section(root).querySelector<HTMLInputElement>('#dc-rule-rule')
+            ?.checked
+        ).to.equal(true);
+        expect(
+          section(root).querySelector('[data-rule-kept]')?.textContent
+        ).to.equal(
+          'The console cannot show this group’s rule: it keeps it as it is. Chosen by hand turns the group back into an ordinary one.'
+        );
+        expect(rows(root)).to.deep.equal([]);
+        type(
+          panelOf(root).body.querySelector<HTMLInputElement>(
+            '[name="description"]'
+          ),
+          'B'
+        );
+        save(root);
+        await until(() => toast(root) === 'Saved');
+        expect(calls.filter(call => call.startsWith('update('))[0]).to.include(
+          `, ${JSON.stringify({ description: 'B' })}, [],`
+        );
+        unmount();
+      }
+    });
+
+    it('should take a mail domain as the server stores it, in lower case', async () => {
+      let sent: { replace?: Record<string, string> } | undefined;
+      const domain =
+        '{"match":"all","conditions":[{"field":"mailDomain","value":"example.com"}]}';
+      const { root, server, calls, unmount } = await shown(
+        group('mailed', { [attribute]: domain, description: 'A' })
+      );
+      server.put('/api/v1/ldap/groups/mailed').reply(200, {});
+      click(root, '[data-main] [data-edit]');
+      await drawn(root);
+      await until(() => rows(root).length === 1);
+      const value =
+        rows(root)[0].querySelector<HTMLInputElement>('[data-rule-value]');
+      expect(value?.getAttribute('autocapitalize')).to.equal('none');
+      // Typed otherwise, the same domain: not a change of the rule.
+      type(value, ' Example.COM ');
+      type(
+        panelOf(root).body.querySelector<HTMLInputElement>(
+          '[name="description"]'
+        ),
+        'B'
+      );
+      save(root);
+      await until(() => toast(root) === 'Saved');
+      expect(calls.filter(call => call.startsWith('update('))[0]).to.include(
+        `, ${JSON.stringify({ description: 'B' })}, [],`
+      );
+      unmount();
+
+      const again = await shown(
+        group('mailed', { [attribute]: domain, description: 'A' })
+      );
+      again.server
+        .put('/api/v1/ldap/groups/mailed', (body: typeof sent) => {
+          sent = body;
+          return true;
+        })
+        .reply(200, {});
+      click(again.root, '[data-main] [data-edit]');
+      await drawn(again.root);
+      await until(() => rows(again.root).length === 1);
+      type(
+        rows(again.root)[0].querySelector<HTMLInputElement>(
+          '[data-rule-value]'
+        ),
+        'Other.ORG'
+      );
+      save(again.root);
+      await until(() => toast(again.root) === 'Saved');
+      expect(sent?.replace?.[attribute]).to.equal(
+        '{"match":"all","conditions":[{"field":"mailDomain","value":"other.org"}]}'
+      );
+    });
+
+    it('should choose a stored organization written in another case', async () => {
+      const upper = `{"match":"all","conditions":[{"field":"organization","value":"${sales.toUpperCase()}"}]}`;
+      const { root } = await shown(group('upper', { [attribute]: upper }));
+      click(root, '[data-main] [data-edit]');
+      await drawn(root);
+      await until(
+        () =>
+          !!rows(root)[0]?.querySelector(
+            `[data-rule-value] option[value="${sales}"]`
+          )
+      );
+      expect(
+        rows(root)[0].querySelector<HTMLSelectElement>('[data-rule-value]')
+          ?.value
+      ).to.equal(sales);
+    });
+
+    it('should tell a delegated administrator that the members outside their organizations are hidden', async () => {
+      const { root } = await mountConsole({
+        hash: 'groups/sales-active',
+        ruleGroups: feature,
+        scope: {
+          user: `uid=sophie,${users}`,
+          unrestricted: false,
+          described: true,
+          branches: [{ dn: groupsBase, read: true, write: false }],
+          entities: [],
+          delegatedGroups: [
+            { dn: `cn=sales-active,${groupsBase}`, manageMembers: true },
+          ],
+        },
+        answers: server => {
+          server
+            .get('/api/v1/ldap/groups/sales-active')
+            .reply(200, group('sales-active', { [attribute]: salesRule }));
+        },
+      });
+      expect(
+        root.querySelector('[data-main] [data-notice]')?.textContent
+      ).to.equal(
+        'Members from a rule: Department is Sales, sub-organizations included; Status is Active The members outside your organizations are hidden.'
+      );
+      expect(card(root)).to.not.include('Remove bob from sales-active');
     });
 
     it('should keep the × and Add members… of a group chosen by hand', async () => {
@@ -587,7 +741,15 @@ describe('groups whose members follow a rule (#428)', () => {
         '[data-field="member"]'
       );
       expect(members?.hidden).to.equal(true);
-      tick(section(root).querySelector<HTMLInputElement>('#dc-rule-hand'));
+      const hand =
+        section(root).querySelector<HTMLInputElement>('#dc-rule-hand');
+      expect(hand?.getAttribute('aria-describedby')).to.equal(
+        'dc-rule-to-hand'
+      );
+      expect(
+        section(root).querySelector('#dc-rule-to-hand')?.textContent
+      ).to.match(/^Saved as chosen by hand/);
+      tick(hand);
       expect(members?.hidden).to.equal(false);
       save(root);
       await until(() => toast(root) === 'Saved');

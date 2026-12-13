@@ -134,6 +134,12 @@ export class EntryView {
         ? relations
         : undefined;
     if (members) for (const item of members.items) item.removable = true;
+    // A delegated administrator of a rule group sees the members of their
+    // organizations only, and none to change.
+    const partial =
+      !!rule &&
+      rights.managesMembers(entity, entry) &&
+      !rights.writes(entity, entry);
     const joins =
       !!groups &&
       rights.writes(entity, entry) &&
@@ -146,7 +152,9 @@ export class EntryView {
         ? ctx.t('reference.readOnly')
         : members && !rights.writes(entity, entry)
           ? ctx.t('group.delegatedMembers')
-          : rule;
+          : rule && partial
+            ? `${rule} ${ctx.t('rule.partial')}`
+            : rule;
     const canDelete = !readOnly && rights.deletes(entity, entry);
     const detail: EntityDetail = new EntityDetail({
       report: ctx.report,

@@ -87,12 +87,26 @@ export class RuleEditor {
   private data?: Loaded;
   /** A preview answered after a later change is dropped */
   private generation = 0;
+  /**
+   * The group holds a rule the console cannot show: not in the form it
+   * knows, or on a field the server no longer offers. It is kept as it is,
+   * never rewritten; only _Chosen by hand_ changes it.
+   */
+  private readonly unreadable: boolean;
+  /** The stored rule, as it would be sent: what a rule kept is told by */
+  private readonly storedJson?: string;
 
   constructor(options: RuleEditorOptions) {
     this.options = options;
+    const { stored } = options;
+    this.unreadable =
+      options.holdsRule &&
+      (!stored ||
+        stored.conditions.some(c => !options.fields.includes(c.field)));
+    this.storedJson = stored && serializeRule(stored);
     this.fromRule = options.holdsRule;
-    this.match = options.stored?.match ?? 'all';
-    this.conditions = options.stored?.conditions.map(c => ({ ...c })) ?? [];
+    this.match = stored?.match ?? 'all';
+    this.conditions = stored?.conditions.map(c => ({ ...c })) ?? [];
   }
 
   /** Whether the members come from a rule, as the form says now. */
@@ -100,15 +114,23 @@ export class RuleEditor {
     return this.fromRule;
   }
 
-  /** The rule the form holds, the stored lists kept; none by hand. */
+  /**
+   * The rule the form holds, the stored lists kept; none by hand, nor for a
+   * rule the console cannot show, which is kept.
+   */
   rule(): MembershipRule | undefined {
-    if (!this.fromRule) return undefined;
+    if (!this.fromRule || this.unreadable) return undefined;
     const { stored } = this.options;
     return {
       match: this.match,
       conditions: this.conditions.map(c => ({
         field: c.field,
-        value: c.value.trim(),
+        // The server lowercases a domain: one typed otherwise would read as
+        // a change at every save.
+        value:
+          c.field === 'mailDomain'
+            ? c.value.trim().toLowerCase()
+            : c.value.trim(),
         ...(c.field === 'organization' && c.subOrganizations
           ? { subOrganizations: true }
           : {}),
@@ -121,9 +143,7 @@ export class RuleEditor {
   /** Whether the rule differs from the one stored: only then is it sent. */
   changed(): boolean {
     const rule = this.rule();
-    if (!rule) return false;
-    const { stored } = this.options;
-    return !stored || serializeRule(rule) !== serializeRule(stored);
+    return !!rule && serializeRule(rule) !== this.storedJson;
   }
 
   /**
@@ -139,10 +159,21 @@ export class RuleEditor {
       return true;
     }
     this.refuse(this.options.translator.t('rule.incomplete'));
-    this.root
-      ?.querySelectorAll<HTMLElement>('[data-rule-row]')
-      [Math.max(empty, 0)]?.querySelector<HTMLElement>('[data-rule-value]')
-      ?.focus();
+    const rows = Array.from(
+      this.root?.querySelectorAll<HTMLElement>('[data-rule-row]') ?? []
+    );
+    // A row's value: its select or text, or the search of its picker.
+    const controls = rows.map(row =>
+      row.querySelector<HTMLElement>(
+        '[data-rule-value], [data-rule-picker] input'
+      )
+    );
+    rule.conditions.forEach((condition, index) => {
+      if (condition.value) return;
+      controls[index]?.setAttribute('aria-invalid', 'true');
+      controls[index]?.setAttribute('aria-describedby', 'dc-rule-error');
+    });
+    controls[Math.max(empty, 0)]?.focus();
     return false;
   }
 
@@ -157,6 +188,13 @@ export class RuleEditor {
     if (!error) return;
     error.textContent = message;
     error.hidden = !message;
+    if (message) return;
+    for (const control of Array.from(
+      this.root?.querySelectorAll('[aria-invalid]') ?? []
+    )) {
+      control.removeAttribute('aria-invalid');
+      control.removeAttribute('aria-describedby');
+    }
   }
 
   /**
@@ -175,6 +213,9 @@ export class RuleEditor {
     const section = document.createElement('fieldset');
     section.className = 'dc-form-group dc-rule';
     section.dataset.rule = '';
+    // A refusal of the rule describes the section as a whole.
+    if (!this.unreadable)
+      section.setAttribute('aria-describedby', 'dc-rule-error');
     render(
       section,
       html`
@@ -182,11 +223,17 @@ export class RuleEditor {
         <div class="dc-field dc-state-choice">
           <input type="radio" id="dc-rule-hand" name="dc-rule-mode" value="hand"${
             this.fromRule ? '' : ' checked'
+          }${
+            this.options.holdsRule
+              ? html` aria-describedby="dc-rule-to-hand"`
+              : ''
           } />
           <label for="dc-rule-hand">${t('rule.byHand')}</label>
           ${
             this.options.holdsRule
-              ? html`<p class="dc-hint">${t('rule.toHand')}</p>`
+              ? html`<p class="dc-hint" id="dc-rule-to-hand">${t(
+                  'rule.toHand'
+                )}</p>`
               : ''
           }
         </div>
@@ -196,8 +243,24 @@ export class RuleEditor {
           } />
           <label for="dc-rule-rule">${t('rule.fromRule')}</label>
         </div>
-        <div class="dc-rule-body" data-rule-body hidden>
-          <div class="dc-field">
+        <div class="dc-rule-body" data-rule-body hidden>${
+          this.unreadable
+            ? html`<p class="dc-hint" data-rule-kept>${t('rule.kept')}</p>`
+            : this.bodyMarkup()
+        }</div>`
+    );
+    if (anchor) anchor.before(section);
+    else form.append(section);
+    this.root = section;
+    this.members = members ?? null;
+    this.bind(section);
+    this.show();
+  }
+
+  /** The rule's match, its conditions, their buttons and what Check said. */
+  private bodyMarkup(): SafeHtml {
+    const t = (key: string): string => this.options.translator.t(key);
+    return html`<div class="dc-field">
             <label for="dc-rule-match">${t('rule.match')}</label>
             <select id="dc-rule-match" class="dc-input">
               <option value="all"${this.match === 'all' ? ' selected' : ''}>${t(
@@ -209,7 +272,7 @@ export class RuleEditor {
             </select>
           </div>
           <ol class="dc-rule-conditions" data-rule-conditions></ol>
-          <p class="dc-error" data-rule-error role="alert" hidden></p>
+          <p class="dc-error" id="dc-rule-error" data-rule-error role="alert" hidden></p>
           <div class="dc-rule-actions">
             <button type="button" class="dc-button" data-rule-add>${t(
               'rule.add'
@@ -219,15 +282,7 @@ export class RuleEditor {
             )}</button>
           </div>
           <div class="dc-rule-preview" data-rule-preview role="status"></div>
-          <p class="dc-hint" data-rule-note>${t('rule.delegation')}</p>
-        </div>`
-    );
-    if (anchor) anchor.before(section);
-    else form.append(section);
-    this.root = section;
-    this.members = members ?? null;
-    this.bind(section);
-    this.show();
+          <p class="dc-hint" data-rule-note>${t('rule.delegation')}</p>`;
   }
 
   private bind(section: HTMLElement): void {
@@ -271,7 +326,7 @@ export class RuleEditor {
     if (body) body.hidden = !this.fromRule;
     if (this.members) this.members.hidden = this.fromRule;
     this.refuse('');
-    if (!this.fromRule) return;
+    if (!this.fromRule || this.unreadable) return;
     if (this.conditions.length === 0) this.conditions.push(this.blank());
     if (this.data) {
       this.drawRows();
@@ -464,7 +519,7 @@ export class RuleEditor {
       default:
         return html`<input type="text" class="dc-input" data-rule-value
           aria-label="${label}" placeholder="example.com" autocomplete="off"
-          value="${condition.value}" />`;
+          autocapitalize="none" spellcheck="false" value="${condition.value}" />`;
     }
   }
 
@@ -498,8 +553,16 @@ export class RuleEditor {
       '[data-rule-value]'
     );
     // Said by the markup already; set again, as a select drawn into the
-    // page does not always take the option its markup selects.
-    if (value) value.value = this.conditions[index].value;
+    // page does not always take the option its markup selects. A DN stored
+    // in another case is its option's.
+    const held = this.conditions[index].value;
+    const options =
+      value?.tagName === 'SELECT'
+        ? Array.from((value as HTMLSelectElement).options, o => o.value)
+        : [];
+    if (value)
+      value.value =
+        options.find(o => o.toLowerCase() === held.toLowerCase()) ?? held;
     const update = (): void => {
       if (value) this.conditions[index].value = value.value;
       this.stale();

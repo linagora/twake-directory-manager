@@ -7,6 +7,7 @@ import { expect } from 'chai';
 import {
   RuleRoutes,
   ruleConflict,
+  ruleInvalid,
   serializeRule,
 } from '../../src/api/ruleGroups';
 
@@ -81,6 +82,34 @@ describe('api/ruleGroups', () => {
       ruleConflict(error(409, 'Cannot remove a, the last member of cn=x'))
     ).to.equal(false);
     expect(ruleConflict(error(400, 'Invalid membership rule'))).to.equal(false);
+    expect(
+      ruleConflict(error(409, 'The rule of cn=x was changed meanwhile'))
+    ).to.equal(false);
     expect(ruleConflict(undefined)).to.equal(false);
+  });
+
+  it('should take a 400 for a refusal of the rule only in the server’s words for it', () => {
+    const error = (status: number, message: string): Error =>
+      Object.assign(new Error(message), { status });
+    expect(
+      ruleInvalid(
+        error(
+          400,
+          'Invalid membership rule: "conditions" must be a non-empty array'
+        )
+      )
+    ).to.equal(true);
+    expect(
+      ruleInvalid(
+        error(
+          400,
+          'No account matches the rule, and a group cannot be empty without --group-dummy-user'
+        )
+      )
+    ).to.equal(true);
+    expect(ruleInvalid(error(400, 'Password rule not met'))).to.equal(false);
+    expect(ruleInvalid(error(409, 'Invalid membership rule: x'))).to.equal(
+      false
+    );
   });
 });

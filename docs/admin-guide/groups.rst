@@ -182,6 +182,11 @@ Choosing :guilabel:`Chosen by hand` and saving turns the group back into an
 ordinary one: it keeps the members it has, which can then be changed by
 hand.
 
+A rule the console cannot show (written through the API in a form it does
+not know, or on a field the server no longer offers) is said so on the card
+and in the form, which keeps it as it is: the group's other fields are saved
+without it, and only :guilabel:`Chosen by hand` changes it.
+
 The accounts a rule may list as *always included* or *never included*,
 which only the API sets, are kept when the rule is changed in the console,
 and counted on the card.

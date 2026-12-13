@@ -94,15 +94,25 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
       twakeDepartmentLink: tenant.org.dn,
     });
     expect(created.status, 'POST /api/v1/ldap/users').toBeLessThan(300);
-    await app.reload();
-    await expect(members.filter({ hasText: uid })).toHaveCount(1);
+    // The server updates the members after it answered: the card is read
+    // again until they follow.
+    await expect(async () => {
+      await app.reload();
+      await expect(members.filter({ hasText: uid })).toHaveCount(1, {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
 
     // ...and leaves it once deleted.
     const deleted = await callApi(page, 'DELETE', `/api/v1/ldap/users/${uid}`);
     expect(deleted.status, 'DELETE /api/v1/ldap/users').toBeLessThan(300);
-    await app.reload();
+    await expect(async () => {
+      await app.reload();
+      await expect(members.filter({ hasText: uid })).toHaveCount(0, {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
     await expect(members.filter({ hasText: second.uid })).toHaveCount(1);
-    await expect(members.filter({ hasText: uid })).toHaveCount(0);
   });
 
   test('RULE-02 a local administrator cannot save a rule reaching beyond their organizations', async ({

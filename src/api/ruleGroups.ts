@@ -86,19 +86,41 @@ export function serializeRule(rule: MembershipRule): string {
   });
 }
 
-/**
- * Whether a refusal is the server's of a hand edit of a rule group's
- * members: a `409` speaking of the rule. Another `409` of the members (the
- * last member of a group without a placeholder) says nothing of a rule.
- *
- * @param err what the request threw
- */
-export function ruleConflict(err: unknown): boolean {
+/** What a failed request carries: its status and the server's words. */
+function failure(err: unknown): { status?: number; message: string } {
   const { status, message } = (err ?? {}) as {
     status?: number;
     message?: string;
   };
-  return status === 409 && /\brule\b/i.test(String(message ?? ''));
+  return { status, message: String(message ?? '') };
+}
+
+/**
+ * Whether a refusal is the server's of a hand edit of a rule group's
+ * members: a `409` in ldap-rest's words for it ("The members of … are
+ * computed by the server …"). Another `409` of the members (the last member
+ * of a group without a placeholder) is not one.
+ *
+ * @param err what the request threw
+ */
+export function ruleConflict(err: unknown): boolean {
+  const { status, message } = failure(err);
+  return status === 409 && / are computed by the server\b/.test(message);
+}
+
+/**
+ * Whether a refusal is the server's of the rule itself: a `400` in
+ * ldap-rest's words for an invalid rule, or for one that would leave the
+ * group empty.
+ *
+ * @param err what the request threw
+ */
+export function ruleInvalid(err: unknown): boolean {
+  const { status, message } = failure(err);
+  return (
+    status === 400 &&
+    /^(Invalid membership rule|No account matches the rule)\b/.test(message)
+  );
 }
 
 /** A stored rule read back, or undefined when it is not one. */
