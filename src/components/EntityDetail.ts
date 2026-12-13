@@ -206,6 +206,12 @@ export interface DetailOptions {
    * in place of the related entries
    */
   attached?: AttachedTables;
+  /**
+   * Fill _Who administers this_, folded beside _Technical details_ and read
+   * the first time it is opened (#422), settled true once read; none leaves
+   * the fold out
+   */
+  administration?: (body: HTMLElement) => Promise<boolean>;
 }
 
 /** Read an entry value as a list of display strings. */
@@ -317,6 +323,7 @@ export class EntityDetail {
           <h3>${translator.t('detail.attributes')}</h3>
           ${this.fieldsMarkup()}
           ${this.dnMarkup()}
+          ${this.administrationMarkup()}
         </section>
 
         ${this.options.attached?.markup() ?? this.relationsMarkup()}
@@ -457,6 +464,47 @@ export class EntityDetail {
               </div>
             </dl>
           </details>`;
+  }
+
+  /**
+   * _Who administers this_ (#422), closed: read once opened, as few readers
+   * of a card ask it.
+   */
+  private administrationMarkup(): SafeHtml {
+    if (!this.options.administration) return html``;
+    return html`
+          <details class="dc-detail-fold" data-administration>
+            <summary>${this.options.translator.t('who.title')}</summary>
+            <div data-administration-body></div>
+          </details>`;
+  }
+
+  /** Fill _Who administers this_ the first time it is opened and read. */
+  private bindAdministration(container: HTMLElement): void {
+    const fill = this.options.administration;
+    const fold = container.querySelector<HTMLDetailsElement>(
+      '[data-administration]'
+    );
+    const body = fold?.querySelector<HTMLElement>('[data-administration-body]');
+    if (!fill || !fold || !body) return;
+    // Read once: a read that failed is tried again on the next opening.
+    let state: 'idle' | 'reading' | 'read' = 'idle';
+    fold.addEventListener('toggle', () => {
+      if (!fold.open || state !== 'idle') return;
+      state = 'reading';
+      background(
+        async () => {
+          let read = false;
+          try {
+            read = await fill(body);
+          } finally {
+            state = read ? 'read' : 'idle';
+          }
+        },
+        'administration',
+        this.options.report
+      );
+    });
   }
 
   /**
@@ -897,6 +945,7 @@ export class EntityDetail {
   private bind(container: HTMLElement): void {
     const closeMenu = this.bindMenu(container);
     this.options.attached?.bind(container);
+    this.bindAdministration(container);
     container
       .querySelector('[data-edit]')
       ?.addEventListener('click', () => this.options.onEdit());

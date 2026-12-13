@@ -11,9 +11,18 @@ export const POLICIES_KEY = 'password-policies';
 /** The address of the Deleted items page, after `#/`. */
 export const TRASH_KEY = 'deleted-items';
 
+/** The address of the Administrators page, after `#/` (#413). */
+export const ADMINISTRATORS_KEY = 'administrators';
+
 /** Where the console currently is. */
 export interface Route {
-  view: 'dashboard' | 'entity' | 'organizations' | 'policies' | 'trash';
+  view:
+    | 'dashboard'
+    | 'entity'
+    | 'organizations'
+    | 'policies'
+    | 'trash'
+    | 'administrators';
   entity?: string;
   id?: string;
 }
@@ -42,5 +51,6 @@ export function routeOf(hash: string): Route {
   if (first === 'organizations') return { view: 'organizations', id: second };
   if (first === POLICIES_KEY) return { view: 'policies' };
   if (first === TRASH_KEY) return { view: 'trash' };
+  if (first === ADMINISTRATORS_KEY) return { view: 'administrators' };
   return { view: 'entity', entity: first, id: second };
 }

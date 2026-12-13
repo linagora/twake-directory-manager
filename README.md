@@ -271,6 +271,27 @@ only reader of a sub-organization is still its helpdesk there, and the
 banner lists it under _You are the helpdesk of_
 ([linagora/ldap-rest#905](https://github.com/linagora/ldap-rest/issues/905)).
 
+### Who administers what
+
+The sidebar's _Administrators_ page lists who holds a role on which
+organization — administrators, helpdesk and readers, sub-organizations
+included — with each account's state (one that cannot sign in is marked
+_Account not active_), a filter, sorting by column, a CSV export, and the
+groups delegating the management of their members. On the card of an
+account, a group or an organization, _Who administers this_, folded beside
+_Technical details_, says which organizations hold the entry, from its own up
+to the top, who holds a role on each, who manages a delegating group's
+members, and what the reader may do to it
+([admin guide](docs/admin-guide/scope.rst)).
+
+Both read ldap-rest's `GET /v1/authz/delegations` (`authzScope` with
+`authzLinid1`, 2.12.0,
+[linagora/ldap-rest#920](https://github.com/linagora/ldap-rest/issues/920)),
+as the reader: everyone holding an organization sees what they may read, and
+the organizations above it are said to be there without being named. The
+image loads both plugins; nothing to turn on. A server whose authorization
+names no role holders gets neither.
+
 ### Addressed hand-overs
 
 Off by default. _Hand over_ can name the organization an entry is for and

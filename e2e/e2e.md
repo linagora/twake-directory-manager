@@ -165,6 +165,14 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped without a trash, #423)
 - [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
 
+## Who administers what
+
+- [x] ADMINS-01 (P1) As admin, the sidebar's Administrators lists who holds a role on which organization (Sophie Martin on Sales, Eric Dubois on Engineering, Henry the helpdesk and Iris a reader of Human Resources), all-staff under Delegated groups with Sales and Engineering; the filter narrows the rows and Export (N) writes those shown — `administrators.spec.ts` (#413, linagora/ldap-rest#920)
+- [x] ADMINS-02 (P1) As sophie.martin, then eric.dubois, Administrators lists the holders of their own branch only, neither the other's nor admin's — `administrators.spec.ts`
+- [x] ADMINS-03 (P2) A holder whose account is disabled stands out as "Account not active" — `administrators.spec.ts` (on an organization of the test's own)
+- [x] ADMINS-04 (P1) Who administers this, folded on alice's card: as admin, Sales (Sophie Martin) then the top (Ada Admin), and the caller's own rights; as sophie.martin, Sales only, what lies above said without names — `administrators.spec.ts` (#422)
+- [x] ADMINS-05 (P2) As eric.dubois, all-staff's card says who manages its members: Eric Dubois from Engineering, no administrator he can see from Sales (not his to read), never admin, named only above both — `administrators.spec.ts`
+
 ## Scheduled disables and deletions
 
 - [x] LIFE-01 (P1) A Disable date set to tomorrow on an account's form (refused in the past, as the deletion date) is said on its card, "Will be disabled on …", and listed under the Overview's Upcoming, To be disabled, its name leading to the card — `lifecycle.spec.ts` (the stack loads ldap-rest's `lifecycleSchedule` with its task on, hourly, its first run an hour after start-up; the console shows nothing of a task off, #427)

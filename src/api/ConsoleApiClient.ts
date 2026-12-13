@@ -57,6 +57,11 @@ import type { ConfigResponse } from './config';
 import { LifecycleRoutes } from './lifecycle';
 import { TrashRoutes } from './trash';
 import { readTransitTargets, type TransitTargets } from './transitTargets';
+import {
+  readDelegations,
+  type Delegations,
+  type DelegationsQuery,
+} from './delegations';
 import { mailDomainLookup, type MailDomains } from './mailDomains';
 
 export type { MailDomains } from './mailDomains';
@@ -1923,6 +1928,14 @@ export class ConsoleApiClient {
   /** The organizations a hand-over may be addressed to (#906). */
   transitTargets(query: string): Promise<TransitTargets> {
     return readTransitTargets(path => this.call(path), this.apiPrefix, query);
+  }
+
+  /**
+   * Who holds a role on the organizations (#413, #422): along the chain of
+   * an entry, or over a subtree, the whole tree the caller reads by default.
+   */
+  delegations(query: DelegationsQuery = {}): Promise<Delegations> {
+    return readDelegations(path => this.call(path), this.apiPrefix, query);
   }
 
   /** Turn an organization entry into a tree node. */
