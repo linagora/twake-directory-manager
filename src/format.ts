@@ -1046,6 +1046,16 @@ export function pointerLabel(
 const BADGED_STATES = ['disabled', 'noAccess', 'toDelete'];
 
 /**
+ * Whether an account's state keeps it from signing in: one of the
+ * exceptions the lists badge. A deployment's own states are not judged.
+ *
+ * @param state the state's key, as {@link accountState} finds it
+ */
+export function inactiveState(state: string | undefined): boolean {
+  return !!state && BADGED_STATES.includes(state);
+}
+
+/**
  * The state an account's status names, by the key its schema gives it:
  * `enabled`, `disabled`, `noAccess`, `toDelete`.
  *

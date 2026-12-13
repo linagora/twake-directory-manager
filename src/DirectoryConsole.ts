@@ -44,7 +44,13 @@ import { consoleReporter } from './console/report';
 import type { ConsoleDeps } from './console/deps';
 import { DialogService } from './console/dialog';
 import { groupEntity, readRelations, relationHref } from './console/relations';
-import { POLICIES_KEY, type Route, routeOf, TRASH_KEY } from './console/route';
+import {
+  ADMINISTRATORS_KEY,
+  POLICIES_KEY,
+  type Route,
+  routeOf,
+  TRASH_KEY,
+} from './console/route';
 import { PanelService } from './console/panel';
 import { searchSections } from './console/search';
 import {
@@ -56,6 +62,7 @@ import { announcer } from './ui/announce';
 import { DashboardView } from './views/dashboard';
 import { PoliciesView } from './views/policies';
 import { TrashView } from './views/trash';
+import { AdministratorsView } from './views/administrators';
 import { OrganizationsView } from './views/organizations';
 import { EntryView } from './views/entry';
 import { ListsView } from './views/list';
@@ -276,6 +283,7 @@ export class DirectoryConsole {
       },
       renderMain: (): Promise<void> => this.renderMain(),
       trash: (): boolean => this.offersTrash(),
+      administrators: (): boolean => this.rights.seesAdministrators(),
       search: (): SearchSection[] => searchSections(this.context),
       report: this.report,
     });
@@ -568,6 +576,7 @@ export class DirectoryConsole {
         (this.route.view === 'organizations' && key === 'organizations') ||
         (this.route.view === 'policies' && key === POLICIES_KEY) ||
         (this.route.view === 'trash' && key === TRASH_KEY) ||
+        (this.route.view === 'administrators' && key === ADMINISTRATORS_KEY) ||
         (this.route.view === 'entity' && key === this.route.entity);
       button.classList.toggle('dc-active', active);
       if (active) button.setAttribute('aria-current', 'page');
@@ -610,6 +619,12 @@ export class DirectoryConsole {
     if (this.route.view === 'trash') {
       if (this.offersTrash())
         return new TrashView(this.context).render(main, generation);
+      new DashboardView(this.context).render(main, generation);
+      return;
+    }
+    if (this.route.view === 'administrators') {
+      if (this.rights.seesAdministrators())
+        return new AdministratorsView(this.context).render(main, generation);
       new DashboardView(this.context).render(main, generation);
       return;
     }

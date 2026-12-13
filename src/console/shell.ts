@@ -21,7 +21,7 @@ import { html, render, trusted, type SafeHtml } from '../shared/html';
 import type { AppLink, EntityDescriptor, Scope } from '../types';
 import { appsMarkup, bindApps } from './apps';
 import { overlayMarkup } from './panel';
-import { POLICIES_KEY, TRASH_KEY } from './route';
+import { ADMINISTRATORS_KEY, POLICIES_KEY, TRASH_KEY } from './route';
 import {
   highContrast,
   referenceOpen,
@@ -380,6 +380,8 @@ export interface ShellDeps {
   renderMain(): Promise<void>;
   /** Whether the Deleted items page is offered */
   trash(): boolean;
+  /** Whether the Administrators page is offered (#413) */
+  administrators(): boolean;
   /** What the header's search box looks through: none draws no box (#414) */
   search(): SearchSection[];
   /** Where work nobody waits for ends when it fails */
@@ -470,6 +472,9 @@ export class ShellView {
               key: entity.key,
               label: deps.plural(entity),
             })),
+            ...(deps.administrators()
+              ? [{ key: ADMINISTRATORS_KEY, label: t('nav.administrators') }]
+              : []),
             ...(deps.trash()
               ? [{ key: TRASH_KEY, label: t('nav.trash') }]
               : []),
