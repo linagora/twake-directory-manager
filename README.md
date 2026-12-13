@@ -187,10 +187,10 @@ groups, owners and delegations naming it at the new DN before it answers, so
 memberships follow; without it, the entry is renamed and what named it keeps
 the former DN. _Move…_, in the _More_ menu of an organization's card, puts
 it under another organization the caller administers (not itself, not below
-itself, not where it is, not the transit branch); its sub-organizations,
-accounts and groups follow, with their _Department path_, and the tree
-selects it where it now stands. Both are offered where the server publishes
-the route (`rename` of the users and groups,
+itself, not where it is, not the transit branch, not above the tree's top);
+its sub-organizations, accounts and groups follow, with their _Department
+path_, and the tree selects it where it now stands. Both are offered where
+the server publishes the route (`rename` of the users and groups,
 `ldapOrganizations.endpoints.move`) and the caller may do it: Edit's and
 Delete's rights on the entry for a rename, which ldap-rest judges as a
 delete where the entry stays, never on one's own account; Delete's for a

@@ -227,9 +227,14 @@ export class RenameActions {
                 renamed = newId;
                 const done = t('rename.done', { old: id, new: newId });
                 const left = t('rename.unfinished', { old: id, new: newId });
+                // Checked once the answer is in, before either way below:
+                // nothing is awaited between here and `unfinished()`.
                 if (!own()) {
                   // Replaced by another panel meanwhile, whose close told
-                  // nothing yet: the card follows now.
+                  // nothing yet: `whenClosed` is set once the panel is
+                  // filled (`PanelService.open()` clears it first), and
+                  // fired at the replacement, before `renamed` was set. The
+                  // card follows now.
                   ctx.toast(result.complete ? done : left, !result.complete);
                   this.reopen(entity, id, newId);
                   return;
@@ -478,16 +483,21 @@ export class RenameActions {
       return;
     const parent = parentDn(dn);
     const transit = ctx.rights().transit;
+    const top = ctx.api.organizationRoot;
     // Not offered: the organization itself and what lies under it, which
     // the server refuses (`Cannot move organization into itself or its
-    // descendant`); the one it hangs from, which it refuses too (`Cannot
-    // move organization to its current location`); and anything in the
-    // transit branch, where entries wait to be claimed and no organization
-    // belongs (Move to… leaves it out the same way).
+    // descendant`); anything in the transit branch (`An organization cannot
+    // be moved into the transit branch`); a branch the caller writes above
+    // the tree's top (`An organization cannot be moved out of the
+    // organization tree`); and the one it hangs from, a move to where it
+    // is, which the server refuses when it is named as it names it (`Cannot
+    // move organization to its current location`), and which would change
+    // nothing otherwise.
     const keep = (target: string): boolean =>
       !withinDn(target, dn) &&
       !(parent && comparableDn(target) === comparableDn(parent)) &&
-      !(transit && withinDn(target, transit));
+      !(transit && withinDn(target, transit)) &&
+      !(top && !withinDn(target, top));
     const listed =
       'listed' in found
         ? found.listed.filter(target => keep(target.dn))
@@ -571,13 +581,16 @@ export class RenameActions {
           '[data-org-move-picker]'
         );
         if (holder && picker) picker.render(holder);
-        // Enter in the search picks a suggestion; with none to pick, the
-        // browser would send the form, a move made from a search field.
-        // Enter on the × of the organization chosen still removes it.
+        // Enter in the search picks a suggestion. With none to pick and no
+        // organization chosen, the browser would send a form that cannot
+        // move anything: held back. Once one is chosen, the form is
+        // complete and Enter sends it, as from any field. Enter on the × of
+        // the one chosen, or on Move, is the button's.
         holder?.addEventListener('keydown', event => {
           if (
             event.key === 'Enter' &&
             !event.defaultPrevented &&
+            !target &&
             (event.target as HTMLElement).matches('input')
           )
             event.preventDefault();

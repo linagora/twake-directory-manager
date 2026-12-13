@@ -2,10 +2,13 @@
  * Rename… on an account's or a group's card, and Move… on an organization's,
  * mounted (src/actions/rename.ts, #410).
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect } from 'chai';
 import type nock from 'nock';
 
-import type { Entry } from '../../src/types';
+import type { Entry, Scope } from '../../src/types';
 import { click, gate, panelOf, press, type, until } from '../support/act';
 import {
   mountConsole,
@@ -653,7 +656,7 @@ describe('actions/rename', () => {
       expect(panel.hidden).to.be.true;
     });
 
-    it('should not move with Enter in an empty search of a tree too wide to list', async () => {
+    it('should hold Enter in the search back until an organization is chosen, in a tree too wide to list', async () => {
       const wide = Array.from({ length: 60 }, (_, index) =>
         node(`ou=unit-${index},${top}`, `unit-${index}`)
       );
@@ -674,11 +677,18 @@ describe('actions/rename', () => {
       let asked = false;
       mounted.server.post(/\/move$/).reply(() => {
         asked = true;
+        mounted.state.moved = true;
         return [200, { success: true, newDn: movedOrg }];
       });
       const { body, panel } = await moving(mounted);
       const input = body.querySelector<HTMLInputElement>('[role="combobox"]');
       const results = body.querySelector<HTMLElement>('[role="listbox"]');
+      const submit = body.querySelector<HTMLButtonElement>(
+        'button[type="submit"]'
+      );
+      // Nothing chosen: Enter in the empty search sends nothing.
+      input?.focus();
+      expect(press('Enter')).to.be.true;
       type(input, 'uni');
       await until(
         () => !!results?.querySelector('[role="option"]')?.textContent
@@ -688,20 +698,58 @@ describe('actions/rename', () => {
           option => option.textContent
         )
       ).to.deep.equal(['unit-7']);
-      press('Enter');
-      expect(
-        body.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled
-      ).to.be.false;
+      // Enter picks the suggestion, and sends nothing yet.
+      expect(press('Enter')).to.be.true;
+      expect(submit?.disabled).to.be.false;
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(asked).to.be.false;
       // Enter on the × of the one chosen is left to the button.
       body.querySelector<HTMLElement>('[data-remove]')?.focus();
       expect(press('Enter')).to.be.false;
-      // The search empty, Enter sends nothing: Move does.
+      // On Move, Enter is the button's.
+      submit?.focus();
+      expect(press('Enter')).to.be.false;
+      // Back in the search, emptied by the pick: the form is complete, and
+      // Enter is left to the browser, which sends it (the DOM of the tests
+      // does not, so the form is sent as the browser would).
       input?.focus();
       expect(input?.value).to.equal('');
-      expect(press('Enter')).to.be.true;
-      await new Promise(resolve => setTimeout(resolve, 20));
-      expect(asked).to.be.false;
-      expect(panel.hidden).to.be.false;
+      expect(press('Enter')).to.be.false;
+      body.querySelector('form')?.requestSubmit();
+      await until(() => panel.hidden);
+      expect(asked).to.be.true;
+      // Its card, where it went, done with before the next test.
+      await until(
+        () =>
+          document.activeElement ===
+          mounted.root.querySelector('[data-org-detail] [data-more]')
+      );
+      expect(window.location.hash).to.equal(
+        `#/organizations/${encodeURIComponent(movedOrg)}`
+      );
+    });
+
+    it('should offer no organization above the top of the tree', async () => {
+      const recorded = JSON.parse(
+        readFileSync(join(__dirname, '../fixtures/scopes/admin.json'), 'utf8')
+      ) as Scope;
+      const base = 'dc=example,dc=com';
+      const mounted = await page(org, {
+        // A root administrator whose branch holds the tree's top.
+        scope: {
+          ...recorded,
+          branches: recorded.branches.map(branch => ({ ...branch, dn: base })),
+        },
+        answers: server => {
+          server.get(subnodes(base)).reply(200, [node(top, 'organization')]);
+        },
+      });
+      const { body } = await moving(mounted);
+      expect(offered(body)).to.deep.equal([
+        'organization',
+        'Engineering',
+        'Sales / France',
+      ]);
     });
 
     it('should say in the panel a server that cannot move, and stay', async () => {
