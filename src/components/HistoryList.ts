@@ -250,7 +250,8 @@ export function historyCsv(
         words.name,
         record.dn,
         words.where,
-        words.changes.map(unformula).join('\n'),
+        // Split again: a value may hold a line break of its own
+        words.changes.join('\n').split('\n').map(unformula).join('\n'),
       ];
     }),
   ]);

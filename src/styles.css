@@ -2474,6 +2474,12 @@ select.dc-input {
   cursor: default;
 }
 
+/* Inert while the server answers, the focus kept on it (#419) */
+.dc-button[aria-busy='true'] {
+  opacity: 0.45;
+  cursor: progress;
+}
+
 .dc-button-primary {
   background: var(--dc-accent);
   border-color: var(--dc-accent);
@@ -3186,6 +3192,15 @@ textarea.dc-policy-text {
 
 .dc-history-item:last-child {
   border-bottom: none;
+}
+
+/* Where Show more takes the focus */
+.dc-history-item:focus {
+  outline: none;
+}
+
+.dc-history-item:focus-visible {
+  box-shadow: var(--dc-focus);
 }
 
 .dc-history-head,

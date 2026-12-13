@@ -269,15 +269,19 @@ export class HistoryView {
     const button = main.querySelector<HTMLButtonElement>(
       '[data-history-export]'
     );
-    if (!button || button.disabled) return;
+    if (!button || button.getAttribute('aria-disabled') === 'true') return;
     const { ctx } = this;
     const t = ctx.t;
     const generation = this.generation;
     const cap = HISTORY_LIMITS.export;
-    // A button disabled drops the focus it held: given back once it is not
-    const focused = document.activeElement === button;
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
+    // Inert while it reads: `aria-disabled` rather than `disabled`, which
+    // would throw the keyboard's focus off the button
+    const busy = (on: boolean): void => {
+      for (const name of ['aria-disabled', 'aria-busy'])
+        if (on) button.setAttribute(name, 'true');
+        else button.removeAttribute(name);
+    };
+    busy(true);
     let read: { records: AuditRecord[]; capped: boolean };
     try {
       read = await ctx.api.audit.collect(this.filters, cap);
@@ -286,9 +290,7 @@ export class HistoryView {
         ctx.toast(readFailure(err, ctx.translator()).message, true);
       return;
     } finally {
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
-      if (focused) button.focus();
+      busy(false);
     }
     // Left for another page meanwhile: no file nobody waits for
     if (!ctx.current(generation)) return;

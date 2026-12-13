@@ -121,22 +121,28 @@ export class HistoryFeed {
       '[data-history-more]'
     );
     added?.addEventListener('click', () => {
-      if (added.disabled) return;
+      if (added.getAttribute('aria-disabled') === 'true') return;
       background(() => this.more(added), 'readHistory', this.options.report);
     });
   }
 
-  /** Read the next page, and add it under the records shown. */
+  /**
+   * Read the next page, and add it under the records shown. The button is
+   * inert meanwhile through `aria-disabled`, not `disabled`, which would
+   * throw the keyboard's focus off it before the read even starts.
+   */
   private async more(button: HTMLButtonElement): Promise<void> {
     const holder = this.holder;
     const list = holder?.querySelector<HTMLElement>('.dc-history-list');
     const said = holder?.querySelector<HTMLElement>('[data-history-failure]');
     if (!holder || !list || !said) return;
     const ticket = this.ticket;
-    // A button disabled drops the focus it held: given back once it is not
-    const focused = document.activeElement === button;
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
+    const busy = (on: boolean): void => {
+      for (const name of ['aria-disabled', 'aria-busy'])
+        if (on) button.setAttribute(name, 'true');
+        else button.removeAttribute(name);
+    };
+    busy(true);
     said.hidden = true;
     let page: AuditPage;
     try {
@@ -145,9 +151,7 @@ export class HistoryFeed {
       if (!this.wanted(ticket)) return;
       said.textContent = this.options.failure(err).message;
       said.hidden = false;
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
-      if (focused) button.focus();
+      busy(false);
       return;
     }
     if (!this.wanted(ticket)) return;
@@ -156,16 +160,12 @@ export class HistoryFeed {
       list,
       historyItems(page.records, this.options.naming, this.options.withEntry)
     );
-    button.disabled = false;
-    button.removeAttribute('aria-busy');
+    busy(false);
     this.cursor = page.cursor;
     this.offerMore();
-    // The focus goes to the first record added, the button it was on being
-    // gone or behind them
-    const first = list.children[shown] as HTMLElement | undefined;
-    if (!focused) return;
-    if (first) first.focus();
-    else if (this.cursor) button.focus();
+    // On to the first record added, where reading goes on: the button is
+    // gone, or behind them
+    (list.children[shown] as HTMLElement | undefined)?.focus();
   }
 }
 

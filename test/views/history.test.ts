@@ -329,7 +329,7 @@ describe('views/history', () => {
       const button = root.querySelector<HTMLButtonElement>(
         '[data-history-export]'
       );
-      expect(button?.disabled).to.equal(false);
+      expect(button?.hasAttribute('aria-disabled')).to.equal(false);
       expect(button?.hasAttribute('aria-busy')).to.equal(false);
     } finally {
       HISTORY_LIMITS.export = cap;

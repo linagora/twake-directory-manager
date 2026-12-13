@@ -84,9 +84,14 @@ describe('HistoryFeed', () => {
     fold(container).open = true;
     expect(asked).to.have.length(1);
 
-    // From the keyboard: the button holds the focus
-    more(container)?.focus();
-    more(container)?.click();
+    const button = more(container) as HTMLButtonElement;
+    button.click();
+    // Inert while it reads, the focus left where it was: a second click
+    // asks nothing more
+    expect(button.getAttribute('aria-disabled')).to.equal('true');
+    expect(button.getAttribute('aria-busy')).to.equal('true');
+    expect(button.disabled).to.equal(false);
+    button.click();
     await until(() => items(container).length === 2);
     expect(asked).to.deep.equal([undefined, '41']);
     // Added, not drawn again: the record shown stays the same element
@@ -108,7 +113,7 @@ describe('HistoryFeed', () => {
     await until(() => !failure(container).hidden);
     expect(failure(container).textContent).to.equal('Failed: down');
     expect(items(container)).to.have.length(1);
-    expect(more(container)?.disabled).to.equal(false);
+    expect(more(container)?.hasAttribute('aria-disabled')).to.equal(false);
     expect(more(container)?.hasAttribute('aria-busy')).to.equal(false);
     expect(failure(container).getAttribute('role')).to.equal('alert');
 

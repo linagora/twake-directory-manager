@@ -345,6 +345,8 @@ describe('HistoryList', () => {
             deltas: {
               mobile: { added: ['+33'] },
               '=cmd': { added: ['x'] },
+              // A value of several lines, one of them a formula
+              description: { added: ['first\n=HYPERLINK("http://evil.test")'] },
             },
           },
         ],
@@ -354,10 +356,13 @@ describe('HistoryList', () => {
     const [, who, , , name, , , details] = table.rows[0];
     expect(who).to.equal('\'=HYPERLINK("http://evil.test")');
     expect(name).to.equal("'@evil");
-    // A line of its own opening on `=` is guarded, not only the cell's first
+    // Every line opening on `=` is guarded, not only the cell's first, which
+    // opens on `Mobile` here: a guard on the whole cell guards nothing
     expect(details.split('\n')).to.deep.equal([
       'Mobile: — → +33',
       "'=cmd: — → x",
+      'Description: — → first',
+      '\'=HYPERLINK("http://evil.test")',
     ]);
   });
 });
