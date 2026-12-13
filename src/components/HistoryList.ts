@@ -5,7 +5,9 @@
  * (`HistoryFeed`).
  *
  * A record says what the server stored and nothing more: a password, or a
- * binary value, is said to have changed, its value never recorded.
+ * binary value, is said to have changed, its value never recorded. What the
+ * console hides elsewhere it leaves out here too, save a group's membership
+ * rule, said as the group's card says it (#453).
  *
  * @module twake-directory-manager/components/HistoryList
  */
@@ -33,6 +35,12 @@ export interface HistoryNaming {
   organizationRoot?: string;
   /** The address of an entry's card, none for one no page shows */
   relationHref?(dn: string): string | undefined;
+  /** Whether the console hides an attribute: its changes are left out */
+  hides?(name: string): boolean;
+  /** The attribute holding a group's membership rule (#428) */
+  ruleAttribute?: string;
+  /** A membership rule as the group's card says it */
+  ruleWords?: (raw: string) => string;
 }
 
 /** A record in words. */
@@ -128,6 +136,26 @@ function changeLine(
 }
 
 /**
+ * A change of a group's membership rule: _Membership: old → new_, each rule
+ * as the group's card says it rather than as its JSON. A value the server cut
+ * is not one the console can read, and is said so, as on the card.
+ */
+function ruleLine(
+  naming: HistoryNaming,
+  words: (raw: string) => string,
+  delta: AuditDelta
+): string {
+  const t = naming.translator.t.bind(naming.translator);
+  const said = (values: string[] | undefined): string =>
+    values?.[0] ? words(values[0]) : '—';
+  return t('history.change.value', {
+    attribute: t('rule.membership'),
+    from: said(delta.removed),
+    to: said(delta.added),
+  });
+}
+
+/**
  * A record in words.
  *
  * @param record as the server lists it
@@ -157,9 +185,15 @@ export function describeRecord(
   // An entry created or deleted lists every value it held: its classes say
   // nothing to the reader.
   const whole = record.operation === 'created' || GONE.has(record.operation);
+  const { ruleAttribute, ruleWords } = naming;
   const changes = Object.entries(record.deltas ?? {})
     .filter(([name]) => !(whole && name.toLowerCase() === 'objectclass'))
-    .map(([name, delta]) => changeLine(naming, label(name), delta));
+    .filter(([name]) => !naming.hides?.(name))
+    .map(([name, delta]) =>
+      ruleWords && name.toLowerCase() === ruleAttribute?.toLowerCase()
+        ? ruleLine(naming, ruleWords, delta)
+        : changeLine(naming, label(name), delta)
+    );
   const where = [record.org, record.orgTo]
     .filter((dn): dn is string => !!dn)
     .map(dn => naming.pathOf(dn))

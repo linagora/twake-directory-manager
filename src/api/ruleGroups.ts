@@ -130,8 +130,13 @@ export function ruleFault(
     : undefined;
 }
 
-/** A stored rule read back, or undefined when it is not one. */
-function parseRule(raw: string): MembershipRule | undefined {
+/**
+ * A stored rule read back, or undefined when it is not one: a group's, or one
+ * the History recorded (#453).
+ *
+ * @param raw the rule's JSON, as the directory holds it
+ */
+export function parseRule(raw: string): MembershipRule | undefined {
   let value: unknown;
   try {
     value = JSON.parse(raw);
