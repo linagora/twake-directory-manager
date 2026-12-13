@@ -5,7 +5,9 @@ export {
   ClaimDialog,
   ConfirmDialog,
   MoveDialog,
+  OrganizationMoveDialog,
   PostponeDialog,
+  RenameDialog,
   ResetPasswordDialog,
 } from './dialogs';
 export { EntryPage, exactly } from './EntryPage';

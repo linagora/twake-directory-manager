@@ -400,3 +400,97 @@ export class PostponeDialog {
     await scanHere(this.page);
   }
 }
+
+/**
+ * Rename…, in the panel, on an account's or a group's card (#410): the new identifier (_New
+ * identifier_, _New name_ for a group), what is refused said under it, and, when the server left
+ * references behind, Retry.
+ */
+export class RenameDialog {
+  readonly page: Page;
+  readonly dialog: Locator;
+  readonly title: Locator;
+  readonly field: Locator;
+  /** _Today: <identifier>_ */
+  readonly today: Locator;
+  /** What is refused, under the field */
+  readonly error: Locator;
+  readonly confirmButton: Locator;
+  readonly cancelButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.dialog = page.getByRole('dialog');
+    this.title = this.dialog.getByRole('heading', { level: 2 });
+    this.field = this.dialog.locator('#dc-rename-id');
+    this.today = this.dialog.locator('#dc-rename-today');
+    this.error = this.dialog.locator('#dc-rename-error');
+    this.confirmButton = this.dialog.locator('button[type=submit]');
+    this.cancelButton = this.dialog.locator('[data-cancel]');
+  }
+
+  async expectOpen(title: string): Promise<void> {
+    await expect(this.title).toHaveText(title);
+    await expect(this.field).toBeVisible();
+    await scanHere(this.page);
+  }
+
+  /** Type the new identifier, then Rename */
+  async renameTo(id: string): Promise<void> {
+    await this.field.fill(id);
+    await this.confirmButton.click();
+  }
+}
+
+/**
+ * Move…, in the panel, on an organization's card (#410): the organization it goes under, a
+ * select over a small tree, a search over a wider one.
+ */
+export class OrganizationMoveDialog {
+  readonly page: Page;
+  readonly dialog: Locator;
+  readonly title: Locator;
+  /** The select of the organizations, over a small tree */
+  readonly target: Locator;
+  /** The search over the organizations, over a tree too wide to walk */
+  readonly search: Locator;
+  readonly error: Locator;
+  readonly confirmButton: Locator;
+  readonly cancelButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    this.dialog = page.getByRole('dialog');
+    this.title = this.dialog.getByRole('heading', { level: 2 });
+    this.target = this.dialog.locator('#dc-org-move-target');
+    this.search = this.dialog.locator('#dc-group-search');
+    this.error = this.dialog.locator('#dc-org-move-error');
+    this.confirmButton = this.dialog.locator('button[type=submit]');
+    this.cancelButton = this.dialog.locator('[data-cancel]');
+  }
+
+  async expectOpen(title: string): Promise<void> {
+    await expect(this.title).toHaveText(title);
+    await expect(this.target.or(this.search)).toBeVisible();
+    await scanHere(this.page);
+  }
+
+  /** The organizations the select offers, by their path, _Choose an organization_ left out */
+  targets(): Locator {
+    return this.target.locator('option:not([value=""])');
+  }
+
+  /** Choose the organization by its path, then Move */
+  async moveUnder(path: string): Promise<void> {
+    await expect(this.target.or(this.search)).toBeVisible();
+    if (await this.target.isVisible()) {
+      await this.target.selectOption({ label: path });
+    } else {
+      await this.search.fill(path);
+      await this.dialog
+        .getByRole('option', { name: path, exact: true })
+        .click();
+    }
+    await this.confirmButton.click();
+  }
+}
