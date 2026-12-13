@@ -48,10 +48,12 @@ function records(page: Page): Locator {
  * (`tenant`), standing for sophie.martin: the seed stays as it is.
  */
 test.describe('HISTORY changes recorded by the server (#419)', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ loginInNewContext }) => {
     // The stack serves the History, as a deployment may: one that does not has no History.
-    await new LoginPage(page).loginAs(ADMIN);
-    test.skip(!(await servesHistory(page)), 'no History on this server');
+    // Asked in a context of its own: signed in on the test's page, the administrator's session
+    // would be the one each test's login finds, and every change would be theirs.
+    const admin = await loginInNewContext(ADMIN);
+    test.skip(!(await servesHistory(admin.page)), 'no History on this server');
   });
 
   test('HISTORY-01 an edit by a local administrator is on the card, old and new values, and on the History page', async ({
