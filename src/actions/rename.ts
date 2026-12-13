@@ -342,6 +342,8 @@ export class RenameActions {
     // it go first, so that the drawing awaited here is the last.
     await new Promise(resolve => setTimeout(resolve));
     await this.ctx.refresh();
+    // Not behind a panel open meanwhile, which holds the keyboard.
+    if (this.ctx.panel.isOpen()) return;
     this.ctx.main()?.querySelector<HTMLElement>(`${card} [data-more]`)?.focus();
   }
 
