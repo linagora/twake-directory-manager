@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import {
   ADMINISTRATORS_KEY,
+  HISTORY_KEY,
   POLICIES_KEY,
   routeOf,
 } from '../../src/console/route';
@@ -26,6 +27,7 @@ describe('the route the address names', () => {
       id: 'ou=Sales,ou=organization,dc=example',
     });
     expect(routeOf(`#/${POLICIES_KEY}`)).to.deep.equal({ view: 'policies' });
+    expect(routeOf(`#/${HISTORY_KEY}`)).to.deep.equal({ view: 'history' });
     expect(routeOf(`#/${ADMINISTRATORS_KEY}`)).to.deep.equal({
       view: 'administrators',
     });

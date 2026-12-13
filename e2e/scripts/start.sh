@@ -1,8 +1,8 @@
 #!/bin/bash
 #
 # Starts the stack of the QA environment (scripts/qa-environment/: the console image, OpenLDAP
-# with the Twake schemas and the seed data, Dex) under the compose project
-# `twake-directory-manager-e2e`, then writes the addresses Playwright needs to
+# with the Twake schemas and the seed data, Dex, PostgreSQL for the History) under the compose
+# project `twake-directory-manager-e2e`, then writes the addresses Playwright needs to
 # .generated/stack.json.
 #
 #   ../scripts/qa-environment/build.sh   # once, and whenever the console changes

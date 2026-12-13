@@ -1,6 +1,7 @@
 # QA stack started by start.sh: the console image (ldap-rest + the console) in front of an
 # OpenLDAP holding the Twake schemas, behind Dex as OpenID Connect provider. Dex authenticates
-# against the same OpenLDAP. Only the console and Dex are published, on 127.0.0.1.
+# against the same OpenLDAP; PostgreSQL holds the History (#419). Only the console and Dex are
+# published, on 127.0.0.1.
 #
 # Dex's issuer is http://sso:$QA_SSO_PORT, the one URL both ldap-rest (docker DNS) and the
 # browser agree on: a container on the stack network resolves `sso` natively, a browser on the
@@ -39,11 +40,30 @@ services:
       - '127.0.0.1:${QA_SSO_PORT:?}:${QA_SSO_PORT:?}'
     restart: on-failure
 
+  # Where ldap-rest's audit plugin stores the records of the History (#419), as a deployment
+  # that turns it on does: start.sh names it in DM_AUDIT_POSTGRES_URL. The plugin creates its
+  # table; nothing is kept between two runs of the stack.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=audit
+      - POSTGRES_PASSWORD=audit
+      - POSTGRES_DB=audit
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U audit -d audit']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   directory:
     image: twake-directory-manager-qa
     depends_on:
-      - ldap
-      - sso
+      ldap:
+        condition: service_started
+      sso:
+        condition: service_started
+      postgres:
+        condition: service_healthy
     environment:
       - DM_LDAP_URL=ldap://ldap:${QA_LDAP_PORT:-389}
       - DM_LDAP_DN=cn=admin,dc=example,dc=com
@@ -95,7 +115,8 @@ services:
       - DM_AUTHZ_IDENTITY=req.userName
       - DM_BASE_URL=http://localhost:${QA_APP_PORT:?}
     # The API alone on 8082, signed with HMAC as the service of `admin` (README, The API alone,
-    # on another port), the trash and the scheduled lifecycle actions: start.sh writes the file
+    # on another port), the trash, the scheduled lifecycle actions and the History: start.sh
+    # writes the file
     env_file:
       - path: .generated/instances.env
         required: false

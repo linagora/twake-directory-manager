@@ -2,9 +2,9 @@
 #
 # Builds the console image start.sh runs, from the working tree, with the release Dockerfile
 # (ldap-rest + the console), and the OpenLDAP image of openldap/ from the upstream release
-# (#399); pulls Dex. QA_OPENLDAP_VERSION picks another OpenLDAP release than the Dockerfile's;
-# QA_LDAP_IMAGE=osixia/openldap:1.5.0 pulls the 2.4 image of the compatibility check (#118)
-# instead of building one.
+# (#399); pulls Dex and PostgreSQL (the History, #419). QA_OPENLDAP_VERSION picks another
+# OpenLDAP release than the Dockerfile's; QA_LDAP_IMAGE=osixia/openldap:1.5.0 pulls the 2.4
+# image of the compatibility check (#118) instead of building one.
 #
 #   scripts/qa-environment/build.sh    # once, and whenever the code under test changes
 #   QA_OPENLDAP_VERSION=2.7.2 scripts/qa-environment/build.sh   # on OpenLDAP 2.7
@@ -37,6 +37,6 @@ else
 fi
 
 # Pinned tags: a local copy is as good when the registry does not answer
-for image in "${images[@]}" ghcr.io/dexidp/dex:v2.41.1; do
+for image in "${images[@]}" ghcr.io/dexidp/dex:v2.41.1 postgres:17-alpine; do
   docker pull -q "$image" || docker image inspect "$image" >/dev/null
 done

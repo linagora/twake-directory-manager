@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { LoginPage } from '../pages';
 import { ADMIN, SOPHIE } from '../support/accounts';
-import { trashOf } from '../support/api';
+import { servesHistory, trashOf } from '../support/api';
 import { uniquePart } from '../support/directory';
 import { CONSOLE_PATH } from '../support/env';
 import { expect, test } from '../support/fixtures';
@@ -21,19 +21,23 @@ const REFERENCE_LISTS = [
 
 /**
  * The sidebar's entries: Administrators (#413), offered to admin as the stack names role
- * holders, then Deleted items on a stack that keeps a trash (#423), before the reference data
+ * holders, then Deleted items on a stack that keeps a trash (#423), then History on a stack
+ * that serves one (#419), before the reference data
  */
 async function sidebar(
   page: Page,
   labels: string[],
   administrators: string,
-  deleted: string
+  deleted: string,
+  history: string
 ): Promise<string[]> {
   const trash = (await trashOf(page))?.watchedBases ? [deleted] : [];
+  const changes = (await servesHistory(page)) ? [history] : [];
   return [
     ...labels.slice(0, -1),
     administrators,
     ...trash,
+    ...changes,
     ...labels.slice(-1),
   ];
 }
@@ -53,7 +57,8 @@ test.describe('NAV layout, navigation and language', () => {
         page,
         ['Overview', 'Users', 'Groups', 'Organizations', 'Reference data'],
         'Administrators',
-        'Deleted items'
+        'Deleted items',
+        'History'
       )
     );
     await expect(app.referenceToggle()).toHaveAttribute(
@@ -208,7 +213,8 @@ test.describe('NAV layout, navigation and language', () => {
           'Référentiels',
         ],
         'Administrateurs',
-        'Éléments supprimés'
+        'Éléments supprimés',
+        'Historique'
       )
     );
     await expect(app.sidebar).toContainText('Langue');
@@ -297,11 +303,9 @@ test.describe('NAV layout, navigation and language', () => {
     );
 
     await app.navItem('Référentiels').click();
-    await app
-      .navItem('Postes')
-      .or(app.nav.getByRole('button').nth(5))
-      .first()
-      .click();
+    // By its name: a button counted by its position was another one once the sidebar grew
+    await app.navItem('Postes').click();
+    await expect(app.mainHeading).toHaveText('Postes');
     await expect(app.list().rows.first()).toBeVisible();
 
     await app.open('users/grace');
@@ -432,7 +436,8 @@ test.describe('NAV layout, navigation and language', () => {
         page,
         ['Тойм', 'Хэрэглэгчид', 'Бүлгүүд', 'Байгууллагууд', 'Лавлах өгөгдөл'],
         'Администраторууд',
-        'Устгасан зүйлс'
+        'Устгасан зүйлс',
+        'Түүх'
       )
     );
     await expect(app.sidebar).toContainText('Хэл');
@@ -773,7 +778,9 @@ test.describe('NAV layout, navigation and language', () => {
     await expect(app.nav.getByRole('list')).toHaveCount(1);
     await expect(app.nav.getByRole('list').getByRole('listitem')).toHaveCount(
       // Administrators too (#413)
-      (await trashOf(page))?.watchedBases ? 6 : 5
+      5 +
+        ((await trashOf(page))?.watchedBases ? 1 : 0) +
+        ((await servesHistory(page)) ? 1 : 0)
     );
     await app.referenceToggle().click();
     await expect(app.nav.getByRole('list')).toHaveCount(2);

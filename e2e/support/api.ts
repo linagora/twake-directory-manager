@@ -97,3 +97,10 @@ export async function inTrash(page: Page, dn: string): Promise<boolean> {
   };
   return entries.some(entry => entry.originalDn === dn);
 }
+
+/** Whether the server serves the History (`features.audit.history`, #419). */
+export async function servesHistory(page: Page): Promise<boolean> {
+  const answer = await callApi(page, 'GET', '/api/v1/config');
+  return !!(answer.body as { features?: { audit?: { history?: boolean } } })
+    .features?.audit?.history;
+}

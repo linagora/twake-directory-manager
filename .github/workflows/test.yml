@@ -248,6 +248,17 @@ jobs:
           helm template test helm/twake-directory-manager "$@" \
             --set secrets.extraEnv.DM_JAMES_WEBADMIN_TOKEN=secret \
             | grep -q 'DM_JAMES_WEBADMIN_TOKEN: "secret"'
+          # The History (#419): its plugins in the ConfigMap, its URL in the
+          # Secret, and no History without that URL.
+          history=$(helm template test helm/twake-directory-manager "$@" \
+            --set audit.enabled=true --set audit.postgres.url=postgres://a:b@db/audit)
+          grep -q 'DM_EXTRA_PLUGINS: "core/ldap/onChange,core/ldap/audit"' <<< "$history"
+          grep -q 'DM_AUDIT_POSTGRES_URL: "postgres://a:b@db/audit"' <<< "$history"
+          if helm template test helm/twake-directory-manager "$@" \
+            --set audit.enabled=true > /dev/null 2>&1; then
+            echo "audit.enabled rendered without audit.postgres.url" >&2
+            exit 1
+          fi
           # A credential the ConfigMap already sets is refused, not shadowed.
           if helm template test helm/twake-directory-manager "$@" \
             --set extraEnv.FOO=a --set secrets.extraEnv.FOO=b > /dev/null 2>&1; then

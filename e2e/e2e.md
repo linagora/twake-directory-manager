@@ -179,6 +179,13 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] ADMINS-04 (P1) Who administers this, folded on alice's card: as admin, Sales (Sophie Martin) then the top (Ada Admin), and the caller's own rights; as sophie.martin, Sales only, what lies above said without names — `administrators.spec.ts` (#422)
 - [x] ADMINS-05 (P2) As eric.dubois, all-staff's card says who manages its members: Eric Dubois from Engineering, no administrator he can see from Sales (not his to read), never admin, named only above both — `administrators.spec.ts`
 
+## History
+
+- [x] HISTORY-01 (P1) An edit by a local administrator on an account of their branch is on the card's History, opened, with the old and new values, by them and in their organization, and on the History page filtered by _Changed by_, linked to the card — `history.spec.ts` (the tenant stands for sophie.martin; the stack stores the History in its PostgreSQL, skipped without it, #419)
+- [x] HISTORY-02 (P1) a local administrator's History lists their branches' changes only: admin changes an account in the tenant's branch and one in another; the tenant's administrator lists the first and not the second, eric.dubois neither and only Engineering's — `history.spec.ts`
+- [x] HISTORY-03 (P2) A password reset is recorded as _Password: changed (the value is not recorded)_, the password nowhere — `history.spec.ts`
+- [x] HISTORY-04 (P2) _Export CSV_ saves the records the filters keep, `history-<date>.csv`, the change line in its Details — `history.spec.ts`
+
 ## Scheduled disables and deletions
 
 - [x] LIFE-01 (P1) A Disable date set to tomorrow on an account's form (refused in the past, as the deletion date) is said on its card, "Will be disabled on …", and listed under the Overview's Upcoming, To be disabled, its name leading to the card — `lifecycle.spec.ts` (the stack loads ldap-rest's `lifecycleSchedule` with its task on, hourly, its first run an hour after start-up; the console shows nothing of a task off, #427)

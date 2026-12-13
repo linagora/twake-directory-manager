@@ -2474,6 +2474,12 @@ select.dc-input {
   cursor: default;
 }
 
+/* Inert while the server answers, the focus kept on it (#419) */
+.dc-button[aria-busy='true'] {
+  opacity: 0.45;
+  cursor: progress;
+}
+
 .dc-button-primary {
   background: var(--dc-accent);
   border-color: var(--dc-accent);
@@ -3212,4 +3218,53 @@ textarea.dc-policy-text {
 
 .dc-members-table tbody tr:not([data-href]) {
   cursor: default;
+}
+
+/* History (#419): one item a change, its values a line an attribute. The
+   organization filter waits hidden until there are organizations to offer. */
+.dc-filter[hidden] {
+  display: none;
+}
+
+.dc-card.dc-history-card > .dc-detail-fold {
+  margin: 0;
+}
+
+.dc-history-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+
+.dc-history-item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--dc-line);
+}
+
+.dc-history-item:last-child {
+  border-bottom: none;
+}
+
+/* Where Show more takes the focus */
+.dc-history-item:focus {
+  outline: none;
+}
+
+.dc-history-item:focus-visible {
+  box-shadow: var(--dc-focus);
+}
+
+.dc-history-head,
+.dc-history-meta {
+  margin: 0;
+}
+
+.dc-history-meta {
+  font-size: 13px;
+}
+
+.dc-history-changes {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
 }

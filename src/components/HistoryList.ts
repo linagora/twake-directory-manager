@@ -1,0 +1,258 @@
+/**
+ * The records of the History (#419) in words: what was done to which entry,
+ * by whom, when and where, and each attribute's old and new values. Shared
+ * by the History page, its CSV file and the History section of a card
+ * (`HistoryFeed`).
+ *
+ * A record says what the server stored and nothing more: a password, or a
+ * binary value, is said to have changed, its value never recorded.
+ *
+ * @module twake-directory-manager/components/HistoryList
+ */
+
+import type { AuditDelta, AuditRecord } from '../api/audit';
+import { unformula, writeCsv } from '../csv';
+import {
+  attributeLabel,
+  formatInstant,
+  isDnShaped,
+  rdnValue,
+  withinDn,
+} from '../format';
+import type { Translator } from '../i18n';
+import { html, type SafeHtml } from '../shared/html';
+import type { EntityDescriptor } from '../types';
+
+/** What names the entries, the organizations and the attributes of a record. */
+export interface HistoryNaming {
+  translator: Translator;
+  entities: EntityDescriptor[];
+  /** An organization by its path */
+  pathOf(dn: string): string;
+  /** The top of the organization tree, under which a DN is named by its path */
+  organizationRoot?: string;
+  /** The address of an entry's card, none for one no page shows */
+  relationHref?(dn: string): string | undefined;
+}
+
+/** A record in words. */
+export interface RecordWords {
+  operation: string;
+  kind: string;
+  name: string;
+  who: string;
+  /** Its organization, and where a move took it */
+  where: string;
+  /** One line an attribute */
+  changes: string[];
+}
+
+/** The operations whose entry is gone: no link leads to it. */
+const GONE = new Set(['deleted', 'purged']);
+
+/**
+ * The length the server cuts a value at (`DEFAULT_MAX_VALUE_LENGTH` of
+ * ldap-rest's audit): a value that long, in a delta saying a value was cut,
+ * is said to go on.
+ */
+const VALUE_CAP = 1024;
+
+/**
+ * Values shown as read: an organization by its path (`Sales / France`),
+ * another DN by its first value (`alice` for `uid=alice,…`), a value the
+ * server cut followed by `…`.
+ */
+function shown(
+  values: string[] | undefined,
+  naming: HistoryNaming,
+  cut = false
+): string[] {
+  const root = naming.organizationRoot;
+  return (values ?? []).map(value => {
+    const named = !isDnShaped(value)
+      ? value
+      : root && withinDn(value, root)
+        ? naming.pathOf(value)
+        : rdnValue(value);
+    return cut && value.length >= VALUE_CAP ? `${named}…` : named;
+  });
+}
+
+/** The entity whose schema names a record's attributes. */
+function entityOf(
+  record: AuditRecord,
+  entities: EntityDescriptor[]
+): EntityDescriptor | undefined {
+  if (record.type === 'organization')
+    return entities.find(entity => entity.kind === 'organization');
+  return entities.find(
+    entity =>
+      entity.kind !== 'organization' &&
+      !!entity.base &&
+      withinDn(record.dn, entity.base)
+  );
+}
+
+/** One attribute's change, in words. */
+function changeLine(
+  naming: HistoryNaming,
+  attribute: string,
+  delta: AuditDelta
+): string {
+  const t = naming.translator.t.bind(naming.translator);
+  if (delta.changed) return t('history.change.secret', { attribute });
+  const added = shown(delta.added, naming, delta.valueTruncated);
+  const removed = shown(delta.removed, naming, delta.valueTruncated);
+  // A sample of the values, and how many there were in all
+  const list = (values: string[], count?: number): string =>
+    count && count > values.length
+      ? t('history.change.sampled', { values: values.join(', '), count })
+      : values.join(', ');
+  if (!delta.truncated && added.length <= 1 && removed.length <= 1)
+    return t('history.change.value', {
+      attribute,
+      from: removed[0] ?? '—',
+      to: added[0] ?? '—',
+    });
+  const parts = [
+    added.length
+      ? t('history.change.added', { values: list(added, delta.addedCount) })
+      : '',
+    removed.length
+      ? t('history.change.removed', {
+          values: list(removed, delta.removedCount),
+        })
+      : '',
+  ].filter(Boolean);
+  return t('history.change.list', { attribute, changes: parts.join('; ') });
+}
+
+/**
+ * A record in words.
+ *
+ * @param record as the server lists it
+ * @param naming what names its entry, organizations and attributes
+ */
+export function describeRecord(
+  record: AuditRecord,
+  naming: HistoryNaming
+): RecordWords {
+  const { translator } = naming;
+  const t = translator.t.bind(translator);
+  const known = (key: string, fallback: string): string => {
+    const said = t(key);
+    return said === key ? fallback : said;
+  };
+  const attributes = entityOf(record, naming.entities)?.schema.attributes;
+  const label = (name: string): string => {
+    const own = Object.keys(attributes ?? {}).find(
+      key => key.toLowerCase() === name.toLowerCase()
+    );
+    return attributeLabel(
+      own ?? name,
+      own ? attributes?.[own] : undefined,
+      translator.language
+    );
+  };
+  // An entry created or deleted lists every value it held: its classes say
+  // nothing to the reader.
+  const whole = record.operation === 'created' || GONE.has(record.operation);
+  const changes = Object.entries(record.deltas ?? {})
+    .filter(([name]) => !(whole && name.toLowerCase() === 'objectclass'))
+    .map(([name, delta]) => changeLine(naming, label(name), delta));
+  const where = [record.org, record.orgTo]
+    .filter((dn): dn is string => !!dn)
+    .map(dn => naming.pathOf(dn))
+    .join(' → ');
+  return {
+    operation: known(`history.operation.${record.operation}`, record.operation),
+    kind: known(`history.type.${record.type}`, record.type),
+    name: rdnValue(record.dn),
+    who: record.actor || t('history.automatic'),
+    where,
+    changes,
+  };
+}
+
+/**
+ * The records as the items of a list.
+ *
+ * @param records newest first
+ * @param naming what names them
+ * @param withEntry whether each names its entry: not on the entry's own card
+ */
+export function historyItems(
+  records: AuditRecord[],
+  naming: HistoryNaming,
+  withEntry: boolean
+): SafeHtml {
+  return html`${records.map(record => {
+    const words = describeRecord(record, naming);
+    const href = GONE.has(record.operation)
+      ? undefined
+      : naming.relationHref?.(record.dn);
+    // When, in the reader's time zone; the file keeps the time stored
+    const when =
+      formatInstant(record.time, naming.translator.language) ?? record.time;
+    const meta = [when, words.who, words.where].filter(Boolean);
+    return html`<li class="dc-history-item" data-history-record tabindex="-1">
+      <p class="dc-history-head"><strong>${words.operation}</strong>${
+        withEntry
+          ? html` ${
+              href ? html`<a href="${href}">${words.name}</a>` : words.name
+            } <span class="dc-muted">(${words.kind})</span>`
+          : ''
+      }</p>
+      <p class="dc-muted dc-history-meta">${meta.join(' · ')}</p>
+      ${
+        words.changes.length
+          ? html`<ul class="dc-history-changes">${words.changes.map(
+              line => html`<li>${line}</li>`
+            )}</ul>`
+          : ''
+      }
+    </li>`;
+  })}`;
+}
+
+/**
+ * The records as a CSV file: the time as stored (ISO 8601, UTC), then each
+ * record as the page says it, the changes one a line in their cell. Each
+ * line is kept from being read as a formula, as `writeCsv` keeps a cell: a
+ * spreadsheet reads every line of a cell.
+ *
+ * @param records newest first
+ * @param naming what names them
+ */
+export function historyCsv(
+  records: AuditRecord[],
+  naming: HistoryNaming
+): string {
+  const t = naming.translator.t.bind(naming.translator);
+  return writeCsv([
+    [
+      t('history.column.time'),
+      t('history.column.who'),
+      t('history.column.operation'),
+      t('history.column.kind'),
+      t('history.column.entry'),
+      t('history.column.dn'),
+      t('history.column.organization'),
+      t('history.column.changes'),
+    ],
+    ...records.map(record => {
+      const words = describeRecord(record, naming);
+      return [
+        record.time,
+        words.who,
+        words.operation,
+        words.kind,
+        words.name,
+        record.dn,
+        words.where,
+        // Split again: a value may hold a line break of its own
+        words.changes.join('\n').split('\n').map(unformula).join('\n'),
+      ];
+    }),
+  ]);
+}

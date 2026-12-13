@@ -35,6 +35,7 @@ import {
 import { lockedByFailures, type PasswordStatus } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
+import type { HistorySection } from './HistoryFeed';
 import { MembersTable } from './MembersTable';
 import { reminderLabel } from './choiceFields';
 import type { Translator } from '../i18n';
@@ -210,6 +211,8 @@ export interface DetailOptions {
    * in place of the related entries
    */
   attached?: AttachedTables;
+  /** The entry's History, folded, where the server serves one (#419) */
+  history?: HistorySection;
   /**
    * Fill _Who administers this_, folded beside _Technical details_ and read
    * the first time it is opened (#422), settled true once read; none leaves
@@ -331,6 +334,7 @@ export class EntityDetail {
         </section>
 
         ${this.options.attached?.markup() ?? this.relationsMarkup()}
+        ${this.options.history?.markup() ?? ''}
       </article>`
     );
 
@@ -953,6 +957,7 @@ export class EntityDetail {
   private bind(container: HTMLElement): void {
     const closeMenu = this.bindMenu(container);
     this.options.attached?.bind(container);
+    this.options.history?.bind(container);
     this.bindAdministration(container);
     container
       .querySelector('[data-edit]')

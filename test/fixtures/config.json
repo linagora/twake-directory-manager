@@ -1797,6 +1797,14 @@
         "move": "/api/v1/ldap/organizations/:dn/move",
         "delete": "/api/v1/ldap/organizations/:dn"
       }
+    },
+    "audit": {
+      "enabled": true,
+      "history": true,
+      "retentionDays": 365,
+      "endpoints": {
+        "history": "/api/v1/audit"
+      }
     }
   },
   "version": "2.12.0"

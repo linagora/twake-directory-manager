@@ -45,6 +45,7 @@ import type { ConsoleDeps } from './console/deps';
 import { DialogService } from './console/dialog';
 import { groupEntity, readRelations, relationHref } from './console/relations';
 import {
+  HISTORY_KEY,
   ADMINISTRATORS_KEY,
   POLICIES_KEY,
   type Route,
@@ -62,6 +63,7 @@ import { announcer } from './ui/announce';
 import { DashboardView } from './views/dashboard';
 import { PoliciesView } from './views/policies';
 import { TrashView } from './views/trash';
+import { HistoryView } from './views/history';
 import { AdministratorsView } from './views/administrators';
 import { OrganizationsView } from './views/organizations';
 import { EntryView } from './views/entry';
@@ -286,6 +288,7 @@ export class DirectoryConsole {
       },
       renderMain: (): Promise<void> => this.renderMain(),
       trash: (): boolean => this.offersTrash(),
+      history: (): boolean => this.offersHistory(),
       administrators: (): boolean => this.rights.seesAdministrators(),
       search: (): SearchSection[] => searchSections(this.context),
       report: this.report,
@@ -583,6 +586,7 @@ export class DirectoryConsole {
         (this.route.view === 'organizations' && key === 'organizations') ||
         (this.route.view === 'policies' && key === POLICIES_KEY) ||
         (this.route.view === 'trash' && key === TRASH_KEY) ||
+        (this.route.view === 'history' && key === HISTORY_KEY) ||
         (this.route.view === 'administrators' && key === ADMINISTRATORS_KEY) ||
         (this.route.view === 'entity' && key === this.route.entity);
       button.classList.toggle('dc-active', active);
@@ -635,6 +639,12 @@ export class DirectoryConsole {
       new DashboardView(this.context).render(main, generation);
       return;
     }
+    if (this.route.view === 'history') {
+      if (this.offersHistory())
+        return new HistoryView(this.context).render(main, generation);
+      new DashboardView(this.context).render(main, generation);
+      return;
+    }
 
     const entity = this.entity(this.route.entity);
     if (!entity) return this.renderNotFound(main);
@@ -657,6 +667,15 @@ export class DirectoryConsole {
    */
   private offersTrash(): boolean {
     return this.api.trash.served && this.rights.canWrite();
+  }
+
+  /**
+   * Whether the History page is offered: the server serves it, and shows
+   * each caller the records of the branches they read (#419). A caller
+   * placed nowhere would be refused it.
+   */
+  private offersHistory(): boolean {
+    return this.api.audit.served && !this.rights.administersNothing();
   }
 
   private entity(key?: string): EntityDescriptor | undefined {
