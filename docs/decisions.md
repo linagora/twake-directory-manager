@@ -254,3 +254,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 ("I prefer a refusal when it gets difficult to solving every problem of an import by making things complicated").
 - Why: the import's code stays simple to keep working; an update mode would need matching, diffs, three modes and membership reconciliation, which SCIM already serves to the tools made for it.
 - Scope: the import (`src/importer.ts`, `src/components/EntityImport.ts`); closes #411 as not planned.
+
+## 2026-12-13, [Infra] The image loads ldap-rest's departmentSync (#410)
+
+- Decision: the image's `DM_CONSOLE_PLUGINS` loads `core/ldap/departmentSync`, after `core/ldap/organizations`: ldap-rest 2.12.0 answers an organization move once the entries attached to it and below it carry its new link and _Department path_, which this plugin writes, and refuses every move without it. It needs no setting with the Twake schemas: it reads the link and path attributes from the `organizationLink` and `organizationPath` roles (`twakeDepartmentLink`, `twakeDepartmentPath`, also the defaults of `DM_LDAP_ORGANIZATION_LINK_ATTRIBUTE` and `DM_LDAP_ORGANIZATION_PATH_ATTRIBUTE`), and with `core/ldap/enterpriseRules`, loaded already, points every other reference at the new DN. The QA stack runs the image's list, so the e2e suite moves organizations through it.
+- Decided by: Xavier Guimard, 2026-12-12 (#410: "the image will load the organization update when Move is offered"); the agent (this PR) for its place in the list and the README, to be confirmed by Xavier Guimard in review.
+- Why: _Move…_ is offered where the route is published, which it is with or without the plugin; without it every move would end in a refusal.
+- Scope: `Dockerfile`, README (_Plugins_), `docs/usage.md`; a deployment overriding `DM_CONSOLE_PLUGINS` or `DM_PLUGINS_OVERRIDE` adds it to move organizations.

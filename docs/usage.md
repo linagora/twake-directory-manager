@@ -95,6 +95,7 @@ _Exported pieces_), which escapes it.
 | `core/ldap/flatGeneric`      | Lists, reads, creates, updates and deletes entries |
 | `core/ldap/groups`           | Same, for groups                                   |
 | `core/ldap/organizations`    | The tree, with `--organization-schema` set         |
+| `core/ldap/departmentSync`   | Move… of an organization: its entries follow       |
 | `core/ldap/accountLifecycle` | The state and password actions on an account       |
 | `core/ldap/passwordPolicy`   | The policies page, and an account's lock           |
 | `core/auth/authzScope`       | The scope banner, and which actions to offer       |

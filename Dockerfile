@@ -71,10 +71,22 @@ COPY docker/consoleRoot.mjs docker/consoleSettings.mjs /app/plugins/
 # LemonLDAP::NG plugins refuse a change a browser sends from an origin other
 # than DM_BASE_URL's.
 #
+# core/ldap/departmentSync is what lets an organization move (#410): ldap-rest
+# answers a move once the accounts and groups attached to it, and below it,
+# carry its new DN and Department path, which this plugin writes, and refuses
+# every move without it (503). It also keeps those paths in step when an
+# organization is renamed by code using the server. It reads the link and
+# path attributes from the schemas' `organizationLink` and `organizationPath`
+# roles, twakeDepartmentLink and twakeDepartmentPath in the Twake schemas,
+# the defaults of DM_LDAP_ORGANIZATION_LINK_ATTRIBUTE and
+# DM_LDAP_ORGANIZATION_PATH_ATTRIBUTE: nothing to set. With
+# core/ldap/enterpriseRules, every other pointer to the moved organization or
+# below it follows too.
+#
 # Hidden by default, because nothing in the stack acts on them: the "other
 # mailboxes", which no plugin reads, and the delivery mode, which no plugin
 # applies — and its nomenclature with it.
-ENV DM_CONSOLE_PLUGINS=core/static,/app/plugins/consoleRoot.mjs,/app/plugins/consoleSettings.mjs,core/configApi,core/ldap/groups,core/ldap/organizations,core/ldap/enterpriseRules,core/ldap/accountLifecycle,core/ldap/passwordPolicy,core/auth/authzScope \
+ENV DM_CONSOLE_PLUGINS=core/static,/app/plugins/consoleRoot.mjs,/app/plugins/consoleSettings.mjs,core/configApi,core/ldap/groups,core/ldap/organizations,core/ldap/departmentSync,core/ldap/enterpriseRules,core/ldap/accountLifecycle,core/ldap/passwordPolicy,core/auth/authzScope \
  DM_AUTH_PLUGINS=core/auth/openidconnect,core/auth/authzLinid1 \
  DM_EXTRA_PLUGINS= \
  DM_CONSOLE_HIDDEN_ATTRIBUTES=twakeOtherMailbox,twakeDeliveryMode \
