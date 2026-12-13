@@ -33,7 +33,8 @@ The filters keep the changes made between two days (:guilabel:`From`,
 identifier, such as ``sophie.martin``), of one kind (:guilabel:`Change`), on
 one kind of entry (:guilabel:`Entry type`), or in one organization and the
 organizations under it. :guilabel:`Filter` applies them,
-:guilabel:`Clear filters` takes them off.
+:guilabel:`Clear filters` takes them off. When the organizations could not all
+be read, a note under the filters says so: the choice is then incomplete.
 
 Exporting
 ---------
@@ -50,7 +51,9 @@ On a card
 The card of an account, a group or an organization ends with a folded
 :guilabel:`History` section. Opened, it lists the entry's own changes, the
 most recent first, under every name the entry had: a renamed or moved entry
-keeps its History. :guilabel:`Show more` reads the older ones.
+keeps its History. :guilabel:`Show more` reads the older ones. The changes
+of reference data, such as positions and titles, are on the History page
+only.
 
 Turning it on
 -------------

@@ -187,7 +187,12 @@ export class EntryView {
         : undefined,
       pointerLabel: named,
       relations,
-      history: historySection(ctx, dn),
+      // Accounts and groups: reference data's changes are no one's
+      // business here (#419)
+      history:
+        entity.kind === 'group' || !reference
+          ? historySection(ctx, dn)
+          : undefined,
       readMembers: (items): Promise<void> => readMemberRows(ctx, items),
       onEdit: (): void => {
         background(() => ctx.openForm(entity, entry), 'openForm', ctx.report);

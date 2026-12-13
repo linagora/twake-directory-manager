@@ -506,11 +506,19 @@ const en: Catalogue = {
   'history.change.value': '{attribute}: {from} → {to}',
   'history.change.added': 'added {values}',
   'history.change.removed': 'removed {values}',
-  'history.change.moreValues': 'and {count} more',
+  'history.change.sampled': '{values} ({count} in all)',
+  'history.change.list': '{attribute}: {changes}',
   'history.change.secret': '{attribute}: changed (the value is not recorded)',
-  'history.empty': 'No change recorded.',
+  'history.empty': 'No change recorded in the branches you read.',
   'history.emptyFiltered': 'No change matches these filters.',
-  'history.none': 'No change recorded for this entry.',
+  'history.none':
+    'No change to this entry is recorded in the branches you read.',
+  'history.notFollowed':
+    'The server could not follow this entry’s History: it may have been moved or deleted meanwhile.',
+  'history.orgPartial':
+    'Some organizations could not be listed: the filter offers those read.',
+  'history.orgUnread':
+    'The organizations could not be read: the organization filter is not offered.',
   'history.more': 'Show more',
   'history.export': 'Export CSV',
   'history.fileName': 'history',
@@ -1319,12 +1327,21 @@ const fr: Catalogue = {
   'history.change.value': '{attribute} : {from} → {to}',
   'history.change.added': 'ajout de {values}',
   'history.change.removed': 'retrait de {values}',
-  'history.change.moreValues': 'et {count} de plus',
+  'history.change.sampled': '{values} ({count} en tout)',
+  'history.change.list': '{attribute} : {changes}',
   'history.change.secret':
     '{attribute} : modifié (la valeur n’est pas enregistrée)',
-  'history.empty': 'Aucune modification enregistrée.',
+  'history.empty':
+    'Aucune modification enregistrée dans les branches que vous lisez.',
   'history.emptyFiltered': 'Aucune modification ne correspond à ces filtres.',
-  'history.none': 'Aucune modification enregistrée pour cette entrée.',
+  'history.none':
+    'Aucune modification de cette entrée n’est enregistrée dans les branches que vous lisez.',
+  'history.notFollowed':
+    'Le serveur n’a pas pu suivre l’historique de cette entrée : elle a peut-être été déplacée ou supprimée entre-temps.',
+  'history.orgPartial':
+    'Certaines organisations n’ont pas pu être listées : le filtre propose celles qui ont été lues.',
+  'history.orgUnread':
+    'Les organisations n’ont pas pu être lues : le filtre par organisation n’est pas proposé.',
   'history.more': 'Afficher plus',
   'history.export': 'Exporter en CSV',
   'history.fileName': 'historique',
@@ -2067,11 +2084,19 @@ const mn: Catalogue = {
   'history.change.value': '{attribute}: {from} → {to}',
   'history.change.added': '{values} нэмсэн',
   'history.change.removed': '{values} хассан',
-  'history.change.moreValues': 'бас {count}',
+  'history.change.sampled': '{values} (нийт {count})',
+  'history.change.list': '{attribute}: {changes}',
   'history.change.secret': '{attribute}: өөрчилсөн (утга нь бүртгэгдээгүй)',
-  'history.empty': 'Бүртгэгдсэн өөрчлөлт алга.',
+  'history.empty': 'Таны унших салбаруудад бүртгэгдсэн өөрчлөлт алга.',
   'history.emptyFiltered': 'Эдгээр шүүлтүүрт тохирох өөрчлөлт алга.',
-  'history.none': 'Энэ бичлэгт бүртгэгдсэн өөрчлөлт алга.',
+  'history.none':
+    'Таны унших салбаруудад энэ бичлэгийн бүртгэгдсэн өөрчлөлт алга.',
+  'history.notFollowed':
+    'Сервер энэ бичлэгийн түүхийг дагаж чадсангүй: бичлэгийг энэ хооронд зөөсөн эсвэл устгасан байж магадгүй.',
+  'history.orgPartial':
+    'Зарим байгууллагыг жагсааж чадсангүй: шүүлтүүр уншсан байгууллагуудыг санал болгож байна.',
+  'history.orgUnread':
+    'Байгууллагуудыг уншиж чадсангүй: байгууллагаар шүүх боломжгүй.',
   'history.more': 'Цааш харах',
   'history.export': 'CSV болгон экспортлох',
   'history.fileName': 'history',

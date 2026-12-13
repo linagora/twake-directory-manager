@@ -6,11 +6,8 @@
  * @module twake-directory-manager/console/history
  */
 
-import {
-  CARD_PAGE,
-  type HistoryNaming,
-  HistorySection,
-} from '../components/HistoryList';
+import { CARD_PAGE, HistorySection } from '../components/HistoryFeed';
+import type { HistoryNaming } from '../components/HistoryList';
 import { dnPath, readFailure } from '../format';
 import type { ConsoleContext } from './context';
 
@@ -25,6 +22,7 @@ export function historyNaming(ctx: ConsoleContext): HistoryNaming {
     entities: ctx.entities(),
     pathOf: (dn: string): string =>
       dnPath(dn, ctx.api.organizationRoot, ctx.api.organizationPathSeparator),
+    organizationRoot: ctx.api.organizationRoot,
     relationHref: (dn: string): string | undefined => ctx.relationHref(dn),
   };
 }
@@ -32,7 +30,11 @@ export function historyNaming(ctx: ConsoleContext): HistoryNaming {
 /**
  * The History section of an entry's card, none when the server serves no
  * History. The server shows the caller the records of the branches they
- * read, and follows the entry across its renames and moves.
+ * read, and follows the entry across its renames and moves by its
+ * `entryUUID`, read live as the caller: an entry it cannot read so answers
+ * 404, said here as a History that cannot be followed, not as the entry
+ * gone, which the card shows. An entry deleted for good has no card, so its
+ * last record is found on the History page only.
  *
  * @param ctx the console
  * @param dn the entry
@@ -45,7 +47,10 @@ export function historySection(
   return new HistorySection({
     naming: historyNaming(ctx),
     load: cursor => ctx.api.audit.page({ entry: dn }, CARD_PAGE, cursor),
-    failure: err => readFailure(err, ctx.translator()).message,
+    failure: err =>
+      (err as { status?: number }).status === 404
+        ? { message: ctx.t('history.notFollowed') }
+        : readFailure(err, ctx.translator()),
     report: ctx.report,
   });
 }

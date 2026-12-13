@@ -15,7 +15,8 @@ import type {
   AuditRecord,
   AuditType,
 } from '../api/audit';
-import { historyCsv, historyItems } from '../components/HistoryList';
+import { HistoryFeed } from '../components/HistoryFeed';
+import { historyCsv } from '../components/HistoryList';
 import type { ConsoleContext } from '../console/context';
 import { historyNaming } from '../console/history';
 import { downloadCsv } from '../csv';
@@ -24,11 +25,11 @@ import { exportFileName } from '../listExport';
 import { background } from '../shared/background';
 import { append, html, render } from '../shared/html';
 
-/** The records the page reads at a time. */
-export const HISTORY_PAGE = 50;
-
-/** The most records a CSV file holds. */
-export const HISTORY_EXPORT_LIMIT = 5000;
+/**
+ * The records the page reads at a time, and the most a CSV file holds. A
+ * test lowers them; nothing else changes them.
+ */
+export const HISTORY_LIMITS = { page: 50, export: 5000 };
 
 const OPERATIONS: AuditOperation[] = [
   'created',
@@ -62,11 +63,9 @@ export function dayBound(value: string, end: boolean): string | undefined {
  */
 export class HistoryView {
   private filters: AuditFilters = {};
-  private records: AuditRecord[] = [];
-  private cursor?: string;
   private generation = 0;
-  /** An export under way: a second click waits for it to end */
-  private exporting = false;
+  /** The records shown, read page after page under the filters */
+  private feed?: HistoryFeed;
 
   /** @param ctx the console, as a view sees it */
   constructor(private readonly ctx: ConsoleContext) {}
@@ -154,6 +153,7 @@ export class HistoryView {
             'list.clearFilters'
           )}</button>
         </form>
+        <p class="dc-muted" data-history-org-note hidden></p>
         <p class="dc-muted" data-history-notice hidden></p>
         <div data-list><p class="dc-empty">${t('app.loading')}</p></div>
       </section>`
@@ -161,6 +161,18 @@ export class HistoryView {
     const form = main.querySelector<HTMLFormElement>(
       '[data-history-filters]'
     ) as HTMLFormElement;
+    this.feed = new HistoryFeed({
+      naming: historyNaming(ctx),
+      load: (cursor?: string): Promise<AuditPage> =>
+        ctx.api.audit.page(this.filters, HISTORY_LIMITS.page, cursor),
+      failure: (err: unknown): { message: string; refused: boolean } =>
+        readFailure(err, ctx.translator()),
+      empty: t('history.empty'),
+      label: t('nav.history'),
+      withEntry: true,
+      current: (): boolean => ctx.current(generation),
+      report: ctx.report,
+    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       this.filters = this.read(form);
@@ -198,17 +210,34 @@ export class HistoryView {
 
   /**
    * Offer the organizations the caller reads, once read: the filter waits
-   * hidden until then, and stays so when none is found.
+   * hidden until then. A walk that stopped short, or failed, is said under
+   * the filters: the organizations missing from the choice are still in the
+   * records.
    */
   private async organizations(main: HTMLElement): Promise<void> {
     const generation = this.generation;
-    const found = await this.ctx.api
-      .organizationOptions()
-      .catch(() => [] as { dn: string; label: string }[]);
-    if (!this.ctx.current(generation) || found.length === 0) return;
+    const t = this.ctx.t;
+    let found: { dn: string; label: string }[];
+    let partial: boolean;
+    try {
+      ({ organizations: found, partial } =
+        await this.ctx.api.organizationWalk());
+    } catch {
+      found = [];
+      partial = true;
+    }
+    if (!this.ctx.current(generation)) return;
     const label = main.querySelector<HTMLElement>('[data-history-org]');
     const select = label?.querySelector('select');
-    if (!label || !select) return;
+    const note = main.querySelector<HTMLElement>('[data-history-org-note]');
+    if (!label || !select || !note) return;
+    if (partial) {
+      note.textContent = t(
+        found.length ? 'history.orgPartial' : 'history.orgUnread'
+      );
+      note.hidden = false;
+    }
+    if (found.length === 0) return;
     append(
       select,
       html`${found.map(
@@ -220,97 +249,49 @@ export class HistoryView {
 
   /** Read the first page under the filters, in place of what is shown. */
   private async first(main: HTMLElement): Promise<void> {
-    this.records = [];
-    this.cursor = undefined;
     const notice = main.querySelector<HTMLElement>('[data-history-notice]');
     if (notice) notice.hidden = true;
     const holder = main.querySelector<HTMLElement>('[data-list]');
-    if (holder)
-      render(
-        holder,
-        html`<p class="dc-empty">${this.ctx.t('app.loading')}</p>`
-      );
-    await this.more(main);
-  }
-
-  /** Read the next page, and draw every record read. */
-  private async more(main: HTMLElement): Promise<void> {
-    const { ctx } = this;
-    const t = ctx.t;
-    const generation = this.generation;
-    const filters = this.filters;
-    const holder = main.querySelector<HTMLElement>('[data-list]');
-    if (!holder) return;
-    let page: AuditPage;
-    try {
-      page = await ctx.api.audit.page(filters, HISTORY_PAGE, this.cursor);
-    } catch (err) {
-      if (!ctx.current(generation) || filters !== this.filters) return;
-      const failure = readFailure(err, ctx.translator());
-      render(
-        holder,
-        html`<p class="dc-empty${
-          failure.refused ? '' : ' dc-error-block'
-        }">${failure.message}</p>`
-      );
-      return;
-    }
-    // Left for another page, or filtered again meanwhile: that answer counts.
-    if (!ctx.current(generation) || filters !== this.filters) return;
-    this.records.push(...page.records);
-    this.cursor = page.cursor;
-    if (this.records.length === 0) {
-      const filtered = Object.values(filters).some(Boolean);
-      render(
-        holder,
-        html`<p class="dc-empty">${t(
-          filtered ? 'history.emptyFiltered' : 'history.empty'
-        )}</p>`
-      );
-      return;
-    }
-    render(
-      holder,
-      html`<ol class="dc-history-list" aria-labelledby="dc-history-title">${historyItems(
-        this.records,
-        historyNaming(ctx),
-        true
-      )}</ol>${
-        this.cursor
-          ? html`<button type="button" class="dc-button" data-history-more>${t(
-              'history.more'
-            )}</button>`
-          : ''
-      }`
+    if (!holder || !this.feed) return;
+    const filtered = Object.values(this.filters).some(Boolean);
+    // What none says depends on the filters: told before the read
+    this.feed.empty = this.ctx.t(
+      filtered ? 'history.emptyFiltered' : 'history.empty'
     );
-    const button = holder.querySelector<HTMLButtonElement>(
-      '[data-history-more]'
-    );
-    button?.addEventListener('click', () => {
-      button.disabled = true;
-      background(() => this.more(main), 'readHistory', ctx.report);
-    });
+    await this.feed.start(holder);
   }
 
   /**
    * Save the records the filters keep as a CSV file, up to
-   * {@link HISTORY_EXPORT_LIMIT}, saying so on the page when more were left
-   * out.
+   * `HISTORY_LIMITS.export`, saying so on the page when more were left out.
    */
   private async export(main: HTMLElement): Promise<void> {
-    if (this.exporting) return;
+    const button = main.querySelector<HTMLButtonElement>(
+      '[data-history-export]'
+    );
+    if (!button || button.disabled) return;
     const { ctx } = this;
     const t = ctx.t;
-    this.exporting = true;
+    const generation = this.generation;
+    const cap = HISTORY_LIMITS.export;
+    // A button disabled drops the focus it held: given back once it is not
+    const focused = document.activeElement === button;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     let read: { records: AuditRecord[]; capped: boolean };
     try {
-      read = await ctx.api.audit.collect(this.filters, HISTORY_EXPORT_LIMIT);
+      read = await ctx.api.audit.collect(this.filters, cap);
     } catch (err) {
-      ctx.toast(readFailure(err, ctx.translator()).message, true);
+      if (ctx.current(generation))
+        ctx.toast(readFailure(err, ctx.translator()).message, true);
       return;
     } finally {
-      this.exporting = false;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      if (focused) button.focus();
     }
+    // Left for another page meanwhile: no file nobody waits for
+    if (!ctx.current(generation)) return;
     downloadCsv(
       exportFileName(t('history.fileName'), new Date()),
       historyCsv(read.records, historyNaming(ctx))
@@ -318,7 +299,7 @@ export class HistoryView {
     const notice = main.querySelector<HTMLElement>('[data-history-notice]');
     if (notice) {
       notice.textContent = read.capped
-        ? t('history.exportCapped', { count: HISTORY_EXPORT_LIMIT })
+        ? t('history.exportCapped', { count: cap })
         : '';
       notice.hidden = !read.capped;
     }

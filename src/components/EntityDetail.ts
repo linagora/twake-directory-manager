@@ -35,7 +35,7 @@ import {
 import { lockedByFailures, type PasswordStatus } from '../api/passwordPolicy';
 import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
-import type { HistorySection } from './HistoryList';
+import type { HistorySection } from './HistoryFeed';
 import { MembersTable } from './MembersTable';
 import { reminderLabel } from './choiceFields';
 import type { Translator } from '../i18n';

@@ -1,7 +1,8 @@
 /**
  * The records of the History in words (src/components/HistoryList.ts,
  * #419): each attribute's old and new values, a password said changed and
- * never shown, the CSV file, and the folded section of a card.
+ * never shown, a value cut, what the directory holds kept as text, and the
+ * CSV file, every line of a cell kept from being read as a formula.
  */
 import { expect } from 'chai';
 
@@ -11,13 +12,11 @@ import {
   type HistoryNaming,
   historyCsv,
   historyItems,
-  HistorySection,
 } from '../../src/components/HistoryList';
 import { parseCsv } from '../../src/csv';
 import { Translator } from '../../src/i18n';
 import { render } from '../../src/shared/html';
 import type { EntityDescriptor } from '../../src/types';
-import { until } from '../support/act';
 import { page } from '../support/dom';
 
 const top = 'ou=organization,dc=example,dc=com';
@@ -65,6 +64,7 @@ const naming = (language = 'en'): HistoryNaming => ({
   entities,
   pathOf: dn =>
     dn === sales ? 'Sales' : dn === engineering ? 'Engineering' : dn,
+  organizationRoot: top,
   relationHref: dn =>
     dn.endsWith(users) ? `#/users/${dn.split(',')[0].slice(4)}` : undefined,
 });
@@ -112,6 +112,7 @@ describe('HistoryList', () => {
           twakeDepartmentLink: { removed: [sales], added: [engineering] },
           mobile: { added: ['+33 2'] },
           description: { removed: ['old'] },
+          seeAlso: { added: [`uid=bob,${users}`] },
         },
       },
       naming()
@@ -121,6 +122,8 @@ describe('HistoryList', () => {
       'Mobile: — → +33 2',
       // Unknown to the schema: named after the attribute
       'Description: old → —',
+      // Another DN by its first value
+      'See Also: — → bob',
     ]);
   });
 
@@ -155,7 +158,27 @@ describe('HistoryList', () => {
       },
       naming()
     );
-    expect(sampled.changes).to.deep.equal(['Members: added bob and 119 more']);
+    expect(sampled.changes).to.deep.equal(['Members: added bob (120 in all)']);
+    const both = describeRecord(
+      {
+        ...changed,
+        dn: `cn=staff,${groups}`,
+        type: 'group',
+        deltas: {
+          member: {
+            added: [member('bob')],
+            addedCount: 120,
+            removed: [member('carol')],
+            removedCount: 5,
+            truncated: true,
+          },
+        },
+      },
+      naming('fr')
+    );
+    expect(both.changes).to.deep.equal([
+      'Members (fr) : ajout de bob (120 en tout); retrait de carol (5 en tout)',
+    ]);
   });
 
   it('should leave the classes of a new entry out, and say who did nothing by hand', () => {
@@ -262,77 +285,79 @@ describe('HistoryList', () => {
     ]);
   });
 
-  describe('the section of a card', () => {
-    /** A section drawn, its reads answered by the pages given in order. */
-    const section = (
-      pages: { records: AuditRecord[]; cursor?: string }[] | Error
-    ): { container: HTMLElement; asked: (string | undefined)[] } => {
-      const asked: (string | undefined)[] = [];
-      const container = page();
-      const history = new HistorySection({
-        naming: naming(),
-        load: cursor => {
-          asked.push(cursor);
-          if (pages instanceof Error) return Promise.reject(pages);
-          return Promise.resolve(pages.shift() ?? { records: [] });
+  it('should mark a value the server cut', () => {
+    const long = 'x'.repeat(1024);
+    const words = describeRecord(
+      {
+        ...changed,
+        deltas: {
+          mobile: { removed: ['short'], added: [long], valueTruncated: true },
         },
-        failure: err => `Failed: ${(err as Error).message}`,
-      });
-      render(container, history.markup());
-      history.bind(container);
-      return { container, asked };
-    };
-    const fold = (container: HTMLElement): HTMLDetailsElement =>
-      container.querySelector('[data-history]') as HTMLDetailsElement;
-    const body = (container: HTMLElement): string =>
-      container.querySelector('[data-history-body]')?.textContent ?? '';
+      },
+      naming()
+    );
+    expect(words.changes).to.deep.equal([`Mobile: short → ${long}…`]);
+    // And in the file
+    expect(
+      historyCsv(
+        [
+          {
+            ...changed,
+            deltas: { mobile: { added: [long], valueTruncated: true } },
+          },
+        ],
+        naming()
+      )
+    ).to.include(`${long}…`);
+  });
 
-    it('should read nothing until opened, then show more on demand', async () => {
-      const { container, asked } = section([
-        { records: [changed], cursor: '41' },
-        { records: [{ ...changed, operation: 'created' }] },
-      ]);
-      expect(fold(container).open).to.equal(false);
-      expect(container.querySelector('summary')?.textContent).to.equal(
-        'History'
-      );
-      expect(asked).to.deep.equal([]);
-      fold(container).open = true;
-      await until(
-        () => container.querySelectorAll('[data-history-record]').length === 1
-      );
-      expect(asked).to.deep.equal([undefined]);
-      expect(body(container)).to.include(
-        'Mobile: +33 1 00 00 00 01 → +33 1 00 00 00 02'
-      );
-      // Closed and opened again, it reads nothing more
-      fold(container).open = false;
-      fold(container).open = true;
-      expect(asked).to.have.length(1);
-      (
-        container.querySelector('[data-history-more]') as HTMLButtonElement
-      ).click();
-      await until(
-        () => container.querySelectorAll('[data-history-record]').length === 2
-      );
-      expect(asked).to.deep.equal([undefined, '41']);
-      expect(container.querySelector('[data-history-more]')).to.equal(null);
-    });
+  it('should write what the directory holds as text, never as markup', () => {
+    const evil = '<img src=x onerror="window.pwned=1">';
+    const container = page();
+    render(
+      container,
+      historyItems(
+        [
+          {
+            ...changed,
+            actor: evil,
+            dn: `uid=${evil},${users}`,
+            org: `ou=${evil},${top}`,
+            deltas: { mobile: { removed: [evil], added: ['+33'] } },
+          },
+        ],
+        { ...naming(), pathOf: dn => dn },
+        true
+      )
+    );
+    expect(container.querySelector('img')).to.equal(null);
+    expect(container.textContent).to.include(evil);
+  });
 
-    it('should say when nothing is recorded, and why a read failed', async () => {
-      const empty = section([{ records: [] }]);
-      fold(empty.container).open = true;
-      await until(() => body(empty.container).includes('No change'));
-      expect(body(empty.container)).to.equal(
-        'No change recorded for this entry.'
-      );
-      const failed = section(new Error('refused'));
-      fold(failed.container).open = true;
-      await until(() => body(failed.container).includes('Failed'));
-      expect(body(failed.container)).to.equal('Failed: refused');
-      expect(failed.container.querySelector('.dc-error-block')).to.not.equal(
-        null
-      );
-    });
+  it('should keep every line of a cell from being read as a formula', () => {
+    const table = parseCsv(
+      historyCsv(
+        [
+          {
+            ...changed,
+            actor: '=HYPERLINK("http://evil.test")',
+            dn: `uid=@evil,${users}`,
+            deltas: {
+              mobile: { added: ['+33'] },
+              '=cmd': { added: ['x'] },
+            },
+          },
+        ],
+        naming()
+      )
+    );
+    const [, who, , , name, , , details] = table.rows[0];
+    expect(who).to.equal('\'=HYPERLINK("http://evil.test")');
+    expect(name).to.equal("'@evil");
+    // A line of its own opening on `=` is guarded, not only the cell's first
+    expect(details.split('\n')).to.deep.equal([
+      'Mobile: — → +33',
+      "'=cmd: — → x",
+    ]);
   });
 });

@@ -10,7 +10,7 @@ import { expect } from 'chai';
 
 import type { AuditFeature, AuditRecord } from '../../src/api/audit';
 import type { Entry } from '../../src/types';
-import { dayBound, HISTORY_EXPORT_LIMIT } from '../../src/views/history';
+import { dayBound, HISTORY_LIMITS } from '../../src/views/history';
 import { click, until } from '../support/act';
 import {
   mountConsole,
@@ -74,6 +74,7 @@ async function mount(
           asked.push(new URL(uri, 'http://server.test').searchParams);
           return (answers.length > 1 ? answers.shift() : answers[0]) as Answer;
         });
+      options.answers?.(server);
     },
   });
   await settled(mounted.root);
@@ -122,9 +123,7 @@ async function exported(root: HTMLElement): Promise<string> {
   HTMLAnchorElement.prototype.click = () => undefined;
   try {
     click(root, '[data-history-export]');
-    // Thousands of records are read and written: longer than `until` waits
-    for (let i = 0; i < 2000 && blob === undefined; i++)
-      await new Promise(resolve => setTimeout(resolve, 5));
+    await until(() => blob !== undefined);
   } finally {
     URL.createObjectURL = create;
     URL.revokeObjectURL = revoke;
@@ -165,7 +164,9 @@ describe('views/history', () => {
       );
       // Nothing but the page asked for: the scope is the server's
       expect(Object.fromEntries(asked[0])).to.deep.equal({ limit: '50' });
-      expect(said(root)).to.equal('No change recorded.');
+      expect(said(root)).to.equal(
+        'No change recorded in the branches you read.'
+      );
       unmount();
     }
   });
@@ -307,19 +308,106 @@ describe('views/history', () => {
   });
 
   it('should say when the file holds the latest records only', async () => {
-    const full = Array.from({ length: 1000 }, () => changed);
-    const { root } = await mount([
-      [200, { entries: [changed] }],
-      [200, { entries: full, cursor: '9' }],
-    ]);
-    await exported(root);
-    const notice = root.querySelector<HTMLElement>('[data-history-notice]');
-    await until(() => notice?.hidden === false);
-    expect(notice?.textContent).to.equal(
-      `The file holds the latest ${HISTORY_EXPORT_LIMIT.toLocaleString(
-        'en'
-      )} changes only: narrow the filters to export the others.`
+    const cap = HISTORY_LIMITS.export;
+    HISTORY_LIMITS.export = 3;
+    try {
+      const { root, asked } = await mount([
+        [200, { entries: [changed] }],
+        [200, { entries: [changed, changed], cursor: '9' }],
+      ]);
+      await exported(root);
+      // Asked for what the bound leaves, page after page
+      expect(asked.slice(1).map(query => query.get('limit'))).to.deep.equal([
+        '3',
+        '1',
+      ]);
+      const notice = root.querySelector<HTMLElement>('[data-history-notice]');
+      await until(() => notice?.hidden === false);
+      expect(notice?.textContent).to.equal(
+        'The file holds the latest 3 changes only: narrow the filters to export the others.'
+      );
+      const button = root.querySelector<HTMLButtonElement>(
+        '[data-history-export]'
+      );
+      expect(button?.disabled).to.equal(false);
+      expect(button?.hasAttribute('aria-busy')).to.equal(false);
+    } finally {
+      HISTORY_LIMITS.export = cap;
+    }
+  });
+
+  it('should offer the organizations read, and ask for one with those under it', async () => {
+    const engineering = `ou=Engineering,${top}`;
+    const { root, asked } = await mount(
+      [
+        [200, { entries: [changed] }],
+        [200, { entries: [] }],
+      ],
+      {
+        answers: server => {
+          server.get('/api/v1/ldap/organizations/top').reply(200, {
+            dn: top,
+            ou: 'organization',
+            objectClass: ['top', 'organizationalUnit', 'twakeDepartment'],
+          });
+          server
+            .get(uri =>
+              decodeURIComponent(uri).startsWith(
+                `/api/v1/ldap/organizations/${top}/subnodes`
+              )
+            )
+            .reply(200, [
+              {
+                dn: engineering,
+                ou: 'Engineering',
+                twakeDepartmentPath: 'Engineering',
+                objectClass: ['top', 'organizationalUnit', 'twakeDepartment'],
+              },
+            ]);
+          server
+            .get(uri =>
+              decodeURIComponent(uri).startsWith(
+                `/api/v1/ldap/organizations/${engineering}/subnodes`
+              )
+            )
+            .reply(200, []);
+        },
+      }
     );
+    const label = root.querySelector<HTMLElement>('[data-history-org]');
+    await until(() => label?.hidden === false);
+    const select = field(root, 'org') as unknown as HTMLSelectElement;
+    expect(Array.from(select.options).map(option => option.value)).to.include(
+      engineering
+    );
+    select.value = engineering;
+    root
+      .querySelector('[data-history-filters]')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await until(() => said(root).startsWith('No change matches'));
+    expect(asked[1].get('org')).to.equal(engineering);
+    expect(asked[1].get('orgSubtree')).to.equal('true');
+    expect(
+      root.querySelector<HTMLElement>('[data-history-org-note]')?.hidden
+    ).to.equal(true);
+  });
+
+  it('should say when the organizations could not be read', async () => {
+    const { root } = await mount([[200, { entries: [] }]], {
+      answers: server => {
+        server
+          .get('/api/v1/ldap/organizations/top')
+          .reply(500, { error: 'down' });
+      },
+    });
+    const note = root.querySelector<HTMLElement>('[data-history-org-note]');
+    await until(() => note?.hidden === false);
+    expect(note?.textContent).to.equal(
+      'The organizations could not be read: the organization filter is not offered.'
+    );
+    expect(
+      root.querySelector<HTMLElement>('[data-history-org]')?.hidden
+    ).to.equal(true);
   });
 
   describe('on a card', () => {
@@ -350,6 +438,35 @@ describe('views/history', () => {
         'Mobile: +33 1 00 00 00 01 → +33 1 00 00 00 02'
       );
       expect(fold?.querySelector('[data-history-more]')).to.not.equal(null);
+    });
+
+    it('should say a History the server cannot follow as such, not as the entry gone', async () => {
+      const { root } = await mount([[404, { error: 'Entry not found' }]], {
+        hash: 'users/alice',
+        account: alice,
+      });
+      const fold = root.querySelector<HTMLDetailsElement>('[data-history]');
+      (fold as HTMLDetailsElement).open = true;
+      await until(() => !!fold?.querySelector('.dc-error-block'));
+      expect(fold?.querySelector('.dc-error-block')?.textContent).to.equal(
+        'The server could not follow this entry’s History: it may have been moved or deleted meanwhile.'
+      );
+    });
+
+    it('should leave it out of reference data', async () => {
+      const { root } = await mount([[200, { entries: [] }]], {
+        hash: 'positions/Administrator',
+        answers: server => {
+          server.get('/api/v1/ldap/positions/Administrator').reply(200, {
+            dn: 'cn=Administrator,ou=positions,dc=example,dc=com',
+            cn: 'Administrator',
+          });
+        },
+      });
+      await until(
+        () => !!root.querySelector('[data-main] [data-detail] .dc-detail-title')
+      );
+      expect(root.querySelector('[data-history]')).to.equal(null);
     });
 
     it('should leave it out where the server serves no History', async () => {
