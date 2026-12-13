@@ -245,24 +245,41 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
     directory,
     tenant,
   }) => {
-    const member = await directory.createUser({
+    // The rule takes in the accounts of a sub-organization of its own: one
+    // account in it, one beside it in the tenant's organization.
+    const branch = await directory.createOrganization({
+      parent: tenant.org.dn,
+      name: 'Rule',
+    });
+    const member = await directory.createUser({ org: branch, prefix: 'rl' });
+    const outsider = await directory.createUser({
       org: tenant.org,
       prefix: 'rl',
     });
-    const cn = `qa-rule-${uniquePart()}`;
+    // A stem both groups share: the search finds them alone.
+    const stem = `qa-rule-${uniquePart()}`;
+    const cn = `${stem}-ruled`;
     directory.trackGroup(cn);
     const app = await new LoginPage(page).loginAs(ADMIN, 'groups');
     test.skip(!(await servesRuleGroups(page)), 'no rule groups on this server');
     const created = await callApi(page, 'POST', '/api/v1/ldap/groups', {
       cn,
-      twakeDepartmentLink: tenant.org.dn,
-      twakeMembershipRule: ofOrganization(tenant.org.dn),
+      twakeDepartmentLink: branch.dn,
+      twakeMembershipRule: ofOrganization(branch.dn),
     });
     expect(created.status, 'POST /api/v1/ldap/groups').toBeLessThan(300);
+    // Chosen by hand, the control the search does offer
+    const chosen = await directory.createGroup({
+      org: tenant.org,
+      prefix: stem,
+    });
 
     const card = await app.openEntry(`users/${member.uid}`);
     // Said to follow its rule, without the × the server would refuse
-    const chip = card.related('Groups').locator('li', { hasText: cn });
+    const chip = card
+      .related('Groups')
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('link', { name: cn, exact: true }) });
     await expect(chip).toHaveCount(1);
     // After its type, when it has one
     await expect(chip.locator('.dc-relation-note')).toHaveText(
@@ -270,11 +287,13 @@ test.describe('RULE groups whose members follow a rule (#428)', () => {
     );
     await expect(card.leaveGroup(cn)).toHaveCount(0);
 
-    // Nor is it offered by Add to a group…
-    await card.addToGroup().click();
+    // Nor is it offered by Add to a group… to an account the rule leaves out
+    const other = await app.openEntry(`users/${outsider.uid}`);
+    await other.addToGroup().click();
     const dialog = new AddToGroupsDialog(page);
     await dialog.expectOpen();
-    await dialog.search.fill(cn);
-    await expect(dialog.note).toHaveText('No entry matches this search');
+    await dialog.search.fill(stem);
+    await expect(dialog.option(chosen.cn)).toHaveCount(1);
+    await expect(dialog.option(cn)).toHaveCount(0);
   });
 });

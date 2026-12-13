@@ -694,11 +694,14 @@ export class ConsoleApiClient {
     }
     if (limit) params.set('limit', String(limit));
     if (entity.kind === 'group') {
+      // A schema declaring the rule already asks it once.
       const attributes = fields ?? [
-        ...Object.entries(entity.schema.attributes)
-          .filter(([, attr]) => !attr.neverReturn)
-          .map(([name]) => name),
-        ...(this.rules.attribute ? [this.rules.attribute] : []),
+        ...new Set([
+          ...Object.entries(entity.schema.attributes)
+            .filter(([, attr]) => !attr.neverReturn)
+            .map(([name]) => name),
+          ...(this.rules.attribute ? [this.rules.attribute] : []),
+        ]),
       ];
       if (attributes.length) params.set('attributes', attributes.join(','));
     }
@@ -966,7 +969,9 @@ export class ConsoleApiClient {
    * organization it hangs from, and its rule where the server keeps groups
    * from rules, an account's card offering no × on a rule group (#454). Its
    * members are not among them: returning a whole group only to show its
-   * type is what made a card read every group whole (#388).
+   * type is what made a card read every group whole (#388). Only a rule
+   * group holds a rule: the others' answers do not grow, and `memberships`
+   * needs it too, its groups being read no further (see `groupItems`).
    *
    * @param entity the groups' entity
    * @returns the attributes to ask a group list for
@@ -974,10 +979,12 @@ export class ConsoleApiClient {
   private cardAttributes(entity: EntityDescriptor): string[] {
     const type = roleAttribute(entity.schema, 'mailboxType');
     return [
-      entity.mainAttribute,
-      type,
-      entity.organizationLink,
-      this.rules.attribute,
+      ...new Set([
+        entity.mainAttribute,
+        type,
+        entity.organizationLink,
+        this.rules.attribute,
+      ]),
     ].filter((name): name is string => !!name);
   }
 

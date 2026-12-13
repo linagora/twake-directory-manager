@@ -32,8 +32,8 @@ export class GroupActions {
    * Add an account to groups, chosen in the panel _Add to a group…_ opens.
    * The groups offered are those the caller writes and whose members do
    * not follow a rule (#454): any other would be refused. Each is joined on
-   * its own, so that one refused leaves the
-   * others joined, and stays chosen in the panel with why.
+   * its own, so that one refused leaves the others joined, and stays chosen
+   * in the panel with why.
    *
    * @param entry the account
    * @param name what its card is headed with
@@ -67,7 +67,8 @@ export class GroupActions {
       ): Promise<{ left: GroupChoice[]; error?: string }> => {
         const joined: string[] = [];
         const left: GroupChoice[] = [];
-        const refused: string[] = [];
+        // Said once it is known whether several are.
+        const refused: { err: unknown; owner: EntityDescriptor }[] = [];
         for (const group of chosen) {
           const owner = owners.get(comparableDn(group.dn));
           if (!owner) continue;
@@ -78,7 +79,7 @@ export class GroupActions {
             holds.add(comparableDn(group.dn));
           } catch (err) {
             left.push(group);
-            refused.push(this.refusal(err, owner, group.name));
+            refused.push({ err, owner });
           }
         }
         if (joined.length)
@@ -94,13 +95,16 @@ export class GroupActions {
           );
         }
         // Several refused: each said with the group it is about.
-        const error =
-          refused.length > 1
-            ? refused
-                .map((message, index) => `${left[index].name}: ${message}`)
-                .join(' ')
-            : refused[0];
-        return { left, error };
+        const prefixed = refused.length > 1;
+        const error = refused
+          .map(({ err, owner }, index) => {
+            const said = this.refusal(err, owner, left[index].name, {
+              prefixed,
+            });
+            return prefixed ? `${left[index].name}: ${said}` : said;
+          })
+          .join(' ');
+        return { left, error: error || undefined };
       },
       onCancel: (): void => ctx.panel.close(),
     });
@@ -194,7 +198,9 @@ export class GroupActions {
               });
             } catch (err) {
               left.push(group);
-              refused.push(this.refusal(err, owner, group.name));
+              refused.push(
+                this.refusal(err, owner, group.name, { prefixed: true })
+              );
             }
           }
         } finally {
@@ -354,7 +360,7 @@ export class GroupActions {
         } catch (err) {
           return {
             left: chosen,
-            error: this.refusal(err, entity, name, true),
+            error: this.refusal(err, entity, name, { onGroup: true }),
           };
         }
         ctx.toast(
@@ -395,7 +401,7 @@ export class GroupActions {
     try {
       await ctx.api.removeMember(entity, id, dn);
     } catch (err) {
-      ctx.toast(this.refusal(err, entity, name, true), true);
+      ctx.toast(this.refusal(err, entity, name, { onGroup: true }), true);
       return;
     }
     ctx.toast(ctx.t('groups.removed', { name: member, group: name }));
@@ -504,18 +510,24 @@ export class GroupActions {
    * @param err what the request threw
    * @param entity the entity of the group refused
    * @param name the group, or the entry, the refusal is about
-   * @param onGroup whether the refusal is said on the group's own card
+   * @param where `onGroup`: said on the group's own card; `prefixed`: after
+   *   the group's name, which the sentence then does not repeat
    */
   private refusal(
     err: unknown,
     entity: EntityDescriptor,
     name: string,
-    onGroup = false
+    where: { onGroup?: boolean; prefixed?: boolean } = {}
   ): string {
     if (this.ctx.api.rules.served && ruleConflict(err))
-      return this.ctx.t(onGroup ? 'rule.handEdit' : 'rule.handEditAway', {
-        group: name,
-      });
+      return this.ctx.t(
+        where.onGroup
+          ? 'rule.handEdit'
+          : where.prefixed
+            ? 'rule.handEditNamed'
+            : 'rule.handEditAway',
+        { group: name }
+      );
     return explainRefusal(err, entity.schema, this.ctx.translator(), name)
       .message;
   }

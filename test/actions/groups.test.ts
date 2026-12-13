@@ -480,6 +480,41 @@ describe('actions/groups', () => {
       );
     });
 
+    it('should name each group refused for its rule once, before its sentence (#454)', async () => {
+      const fr = group('sales-fr', `ou=France,${sales}`);
+      const de = group('sales-de', `ou=Germany,${sales}`);
+      const mounted = await aliceCard({
+        scope: sophie,
+        ruleGroups,
+        answers: server => {
+          server
+            .get(searchOf('groups'))
+            .reply(uri =>
+              searchedFor(uri) === 'sales-fr'
+                ? [200, { 'sales-fr': fr }]
+                : [200, { 'sales-de': de }]
+            );
+          for (const cn of ['sales-fr', 'sales-de'])
+            server.post(`/api/v1/ldap/groups/${cn}/members`).reply(409, {
+              error: 'Hand edits are refused',
+              code: 'ruleGroupMembers',
+              attribute: 'member',
+            });
+        },
+      });
+      const { body } = await adding(mounted);
+      const picker = pickerOf(body);
+      await picker.choose('sales-fr');
+      await picker.choose('sales-de');
+      click(body, '[data-add]');
+      await until(() => picker.error() !== '');
+      const sentence =
+        'Its members follow its rule: they cannot be added or removed by hand. Change the rule on the group’s page.';
+      expect(picker.error()).to.equal(
+        `sales-fr: ${sentence} sales-de: ${sentence}`
+      );
+    });
+
     it('should keep the server’s words for a rule conflict where the server keeps no rule group', async () => {
       const removal = path(`/api/v1/ldap/groups/sales-team/members/${aliceDn}`);
       const { root } = await aliceCard({
@@ -730,6 +765,29 @@ describe('actions/groups', () => {
         'The members of staff follow its rule: they cannot be added or removed by hand. Change the rule with Edit.'
       );
     });
+
+    it('should say the rule of a group Add members… meets is changed with Edit (#454)', async () => {
+      // A group turned into a rule group since its card was drawn: on its
+      // own card, Edit is the group's.
+      const mounted = await staffCard(group('staff', top, 'group', [bob]), {
+        ruleGroups,
+        answers: server => {
+          server.post('/api/v1/ldap/groups/staff/members').reply(409, {
+            error: 'Hand edits are refused',
+            code: 'ruleGroupMembers',
+            attribute: 'member',
+          });
+        },
+      });
+      const { body } = await adding(mounted);
+      const picker = pickerOf(body);
+      await picker.choose('carol');
+      click(body, '[data-add]');
+      await until(() => picker.error() !== '');
+      expect(picker.error()).to.equal(
+        'The members of staff follow its rule: they cannot be added or removed by hand. Change the rule with Edit.'
+      );
+    });
   });
 
   describe('Add to a group…, on a selection of accounts', () => {
@@ -853,7 +911,8 @@ describe('actions/groups', () => {
       click(body, '[data-add]');
       await until(() => picker.error() !== '');
       expect(picker.error()).to.equal(
-        'sales-team: The members of sales-team follow its rule: they cannot be added or removed by hand. Change the rule on the group’s page.'
+        // Named once, before the sentence (#454)
+        'sales-team: Its members follow its rule: they cannot be added or removed by hand. Change the rule on the group’s page.'
       );
     });
 

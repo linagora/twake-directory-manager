@@ -238,6 +238,8 @@ const en: Catalogue = {
     'The members of {group} follow its rule: they cannot be added or removed by hand. Change the rule with Edit.',
   'rule.handEditAway':
     'The members of {group} follow its rule: they cannot be added or removed by hand. Change the rule on the group’s page.',
+  'rule.handEditNamed':
+    'Its members follow its rule: they cannot be added or removed by hand. Change the rule on the group’s page.',
   'rule.card': 'Members from a rule: {conditions}',
   'rule.cardAny': 'Members from a rule, any of: {conditions}',
   'rule.cardUnread': 'Members from a rule the console cannot read.',
@@ -1195,6 +1197,8 @@ const fr: Catalogue = {
     'Les membres de {group} suivent sa règle : ils ne s’ajoutent ni ne se retirent à la main. Changez la règle par Modifier.',
   'rule.handEditAway':
     'Les membres de {group} suivent sa règle : ils ne s’ajoutent ni ne se retirent à la main. Changez la règle sur la page du groupe.',
+  'rule.handEditNamed':
+    'Ses membres suivent sa règle : ils ne s’ajoutent ni ne se retirent à la main. Changez la règle sur la page du groupe.',
   'rule.card': 'Membres selon une règle : {conditions}',
   'rule.cardAny': 'Membres selon une règle, l’une de : {conditions}',
   'rule.cardUnread': 'Membres selon une règle que la console ne sait pas lire.',
@@ -2140,6 +2144,8 @@ const mn: Catalogue = {
     '{group}-ийн гишүүд дүрмээ дагадаг: тэднийг гараар нэмэх, хасах боломжгүй. Дүрмийг Засах-аар өөрчилнө үү.',
   'rule.handEditAway':
     '{group}-ийн гишүүд дүрмээ дагадаг: тэднийг гараар нэмэх, хасах боломжгүй. Дүрмийг бүлгийн хуудсанд өөрчилнө үү.',
+  'rule.handEditNamed':
+    'Гишүүд нь бүлгийн дүрмийг дагадаг: тэднийг гараар нэмэх, хасах боломжгүй. Дүрмийг бүлгийн хуудсанд өөрчилнө үү.',
   'rule.card': 'Дүрмээр тодорхойлсон гишүүд: {conditions}',
   'rule.cardAny': 'Дүрмээр тодорхойлсон гишүүд, аль нэг нь: {conditions}',
   'rule.cardUnread': 'Консол уншиж чадахгүй дүрмээр тодорхойлсон гишүүд.',

@@ -134,7 +134,8 @@ appears:
    with ``=``, ``+``, ``-`` or ``@``) is prefixed with an apostrophe.
 
 :guilabel:`Add to a group…` (accounts list)
-   Opens a search among the groups you administer. Choose one or more, then
+   Opens a search among the groups you administer, those whose members
+   follow a rule (see :ref:`rule-groups`) left out. Choose one or more, then
    click :guilabel:`Add`: each selected account joins each group, one already
    in it being left as it is. A group that refuses stays chosen in the panel,
    with the reason; the others are joined.

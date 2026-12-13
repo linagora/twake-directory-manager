@@ -225,6 +225,27 @@ describe('ConsoleApiClient', () => {
       expect(found).to.deep.equal([{ dn: staff.dn, cn: 'staff' }]);
     });
 
+    it('should ask the groups holding it for their rule too, which nothing reads after (#454)', async () => {
+      // Without the memberof overlay, the card and a hand-over tell a rule
+      // group by this answer alone; only a rule group holds the attribute.
+      const client = new ConsoleApiClient(baseUrl);
+      client.rules.discover({
+        enabled: true,
+        attribute: 'twakeMembershipRule',
+        fields: { mailDomain: { attribute: 'mail' } },
+        endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+      });
+      nock(baseUrl)
+        .get('/api/v1/ldap/groups')
+        .query({
+          match: `(member=${john})`,
+          attributes: 'cn,twakeDepartmentLink,twakeMembershipRule',
+        })
+        .reply(200, {});
+      await client.memberships(john, [twakeGroups]);
+      expect(nock.isDone()).to.equal(true);
+    });
+
     it('should find no group where ldap-rest refuses the filter', async () => {
       // ldap-rest before 0.20.1 refused a dot in it.
       nock(baseUrl)
@@ -1826,6 +1847,32 @@ describe('ConsoleApiClient', () => {
       .query({ attributes: 'cn,description,member,twakeMembershipRule' })
       .reply(200, {});
     await client.listBounded(groups);
+    expect(nock.isDone()).to.equal(true);
+  });
+
+  it('should ask the rule once of a schema that declares it (#454)', async () => {
+    const client = new ConsoleApiClient(baseUrl);
+    client.rules.discover({
+      enabled: true,
+      attribute: 'twakeMembershipRule',
+      fields: { mailDomain: { attribute: 'mail' } },
+      endpoints: { preview: '/api/v1/ldap/groups/rule-preview' },
+    });
+    const declaring: EntityDescriptor = {
+      ...groups,
+      schema: {
+        ...groups.schema,
+        attributes: {
+          ...groups.schema.attributes,
+          twakeMembershipRule: { type: 'string', role: 'membershipRule' },
+        },
+      },
+    };
+    nock(baseUrl)
+      .get('/api/v1/ldap/groups')
+      .query({ attributes: 'cn,description,member,twakeMembershipRule' })
+      .reply(200, {});
+    await client.listBounded(declaring);
     expect(nock.isDone()).to.equal(true);
   });
 

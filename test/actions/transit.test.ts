@@ -264,6 +264,9 @@ describe('actions/transit', () => {
       // The server keeps its members by the rule, from the account's new
       // place too: a removal by hand it would refuse.
       const { root } = await handingOver(alice, server => {
+        // Set before the mount's configuration and handingOver's own
+        // sales-team, these answer: nock takes the first interceptor
+        // matching (see `MountOptions.answers`).
         // The configuration as recorded, rule groups served.
         server.get('/api/v1/config').reply(200, read('config.json'));
         server.get('/api/v1/ldap/groups/sales-team').reply(200, {
