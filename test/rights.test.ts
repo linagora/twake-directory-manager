@@ -359,7 +359,7 @@ describe('Rights, from the scopes the QA server describes', () => {
     }
   });
 
-  it('should let rename an account or a group whoever may edit it, where the server renames (#410)', () => {
+  it('should let rename an account or a group whoever may edit and delete it, where the server renames (#410)', () => {
     const team = (cn: string, organization: string): Entry => ({
       dn: `cn=${cn},ou=groups,dc=example,dc=com`,
       [groups.organizationLink as string]: organization,
@@ -402,6 +402,28 @@ describe('Rights, from the scopes the QA server describes', () => {
         of(uid).renames(users, person('erin', HUMAN_RESOURCES)),
         uid
       ).to.equal(false);
+    // ldap-rest judges a rename as a delete where the entry stands: writing
+    // Sales without deleting there renames nothing.
+    const recorded = read<Scope>('scopes/sophie.martin.json');
+    const writer = new Rights(
+      {
+        ...recorded,
+        branches: recorded.branches.map(branch => ({
+          ...branch,
+          delete: false,
+        })),
+      },
+      null,
+      false
+    );
+    expect(writer.writes(users, person('carol', FRANCE))).to.equal(true);
+    expect(writer.renames(users, person('carol', FRANCE))).to.equal(false);
+    expect(writer.renames(groups, team('sales', SALES))).to.equal(false);
+    // Nor one's own account, which the session names by its DN.
+    expect(admin.renames(users, person('admin', SALES))).to.equal(false);
+    expect(sophie.renames(users, person('sophie.martin', SALES))).to.equal(
+      false
+    );
   });
 
   it('should let move an organization where Delete is offered, never the top nor the transit branch (#410)', () => {

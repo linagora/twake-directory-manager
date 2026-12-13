@@ -699,21 +699,26 @@ export class Rights {
   /**
    * Whether the caller may give an account or a group a new identifier
    * (#410): the server publishes the entity's rename, and the caller may
-   * change the entry, as Edit is offered. ldap-rest judges a rename where
-   * the entry stays as a change of it (linagora/ldap-rest#922). Reference
-   * data is left out: the values the accounts point at are kept outside the
-   * console.
+   * both change and delete the entry. ldap-rest judges a rename where the
+   * entry stays (`ldaprenamerequest`) on the branch it is attached to, as a
+   * delete of it: `delete` there, then `write` there as the destination.
+   * Not the caller's own account: the session names it by its DN, which the
+   * rename changes under it. Reference data is left out: the values the
+   * accounts point at are kept outside the console.
    *
    * @param entity entity the entry belongs to
    * @param entry the entry, as read
    */
   renames(entity: EntityDescriptor, entry: Entry): boolean {
+    const user = this.user;
     return (
       !!entity.renames &&
       (entity.kind === 'group' ||
         (entity.kind === 'flat' && !!entity.organizationLink)) &&
       !!entry.dn &&
-      this.writes(entity, entry)
+      !(user && comparableDn(String(entry.dn)) === comparableDn(user)) &&
+      this.writes(entity, entry) &&
+      this.deletes(entity, entry)
     );
   }
 

@@ -96,6 +96,7 @@ _Exported pieces_), which escapes it.
 | `core/ldap/groups`           | Same, for groups                                            |
 | `core/ldap/organizations`    | The tree, with `--organization-schema` set                  |
 | `core/ldap/departmentSync`   | Move… of an organization: its entries follow                |
+| `core/ldap/enterpriseRules`  | Rename…: the groups and delegations naming the entry follow |
 | `core/ldap/accountLifecycle` | The state and password actions on an account                |
 | `core/ldap/passwordPolicy`   | The policies page, and an account's lock                    |
 | `core/auth/authzScope`       | The scope banner, and which actions to offer                |

@@ -206,8 +206,10 @@ The card opens at the new identifier, and a message says
 :guilabel:`<old> is now <new>`. The person signs in with the new
 identifier from then on. Their groups, the groups they own, the
 delegations naming them and their department stay as they are: the server
-points them at the new name before it answers. The email address is not
-changed: edit it with :guilabel:`Edit` if it must follow.
+points them at the new name before it answers, when it loads
+``core/ldap/enterpriseRules``, as the image does; without it, the account
+is renamed and what named it keeps the former name. The email address is
+not changed: edit it with :guilabel:`Edit` if it must follow.
 
 An identifier already taken is refused under the field
 (:guilabel:`alice is already taken`) and nothing changes; so is any other
@@ -218,8 +220,9 @@ naming it, the panel says so: :guilabel:`Retry` sends the same request,
 which finishes the update; :guilabel:`Close` leaves it for later, the card
 opening at the new identifier.
 
-:guilabel:`Rename…` is offered to whoever may edit the account: not to a
-helpdesk or a reader.
+:guilabel:`Rename…` is offered to whoever may both edit and delete the
+account, as the server judges a rename where the account stays: not to a
+helpdesk or a reader, nor on your own account.
 
 Changing an account’s status
 ----------------------------

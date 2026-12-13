@@ -6,7 +6,7 @@ import { expect } from 'chai';
 import type nock from 'nock';
 
 import type { Entry } from '../../src/types';
-import { click, panelOf, type, until } from '../support/act';
+import { click, gate, panelOf, press, type, until } from '../support/act';
 import {
   mountConsole,
   type Mounted,
@@ -18,6 +18,7 @@ const sales = `ou=Sales,${top}`;
 const france = `ou=France,${sales}`;
 const engineering = `ou=Engineering,${top}`;
 const transit = `ou=Transit,${top}`;
+const arrivals = `ou=Arrivals,${transit}`;
 const org = `ou=feat-4-org,${sales}`;
 const team = `ou=Team,${org}`;
 const movedOrg = `ou=feat-4-org,${engineering}`;
@@ -117,6 +118,32 @@ describe('actions/rename', () => {
       expect(toast(root)).to.equal('feat-4-user is now feat-4-renamed');
       expect(panel.hidden).to.be.true;
       await until(() => window.location.hash === '#/users/feat-4-renamed');
+      // The keyboard goes on from the new card's More actions.
+      await until(
+        () =>
+          document.activeElement ===
+          root.querySelector('[data-main] [data-more]')
+      );
+    });
+
+    it('should keep the panel open while the server renames', async () => {
+      const { root, body, panel, server } = await renaming();
+      const answer = gate();
+      server.post('/api/v1/ldap/users/feat-4-user/rename').reply(async () => {
+        await answer.opened;
+        return [200, { success: true }];
+      });
+      type(field(body), 'feat-4-renamed');
+      click(body, 'button[type="submit"]');
+      const cancel = body.querySelector<HTMLButtonElement>('[data-cancel]');
+      expect(cancel?.disabled).to.be.true;
+      // Neither Escape nor Cancel leaves the answer to a panel gone.
+      press('Escape');
+      cancel?.click();
+      expect(panel.hidden).to.be.false;
+      answer.open();
+      await until(() => panel.hidden);
+      expect(toast(root)).to.equal('feat-4-user is now feat-4-renamed');
     });
 
     it('should say a taken identifier under the field, and keep the panel', async () => {
@@ -128,6 +155,9 @@ describe('actions/rename', () => {
       click(body, 'button[type="submit"]');
       await until(() => error(body) !== '');
       expect(error(body)).to.equal('alice is already taken');
+      expect(body.querySelector('[data-error]')?.getAttribute('role')).to.equal(
+        'alert'
+      );
       expect(field(body).getAttribute('aria-invalid')).to.equal('true');
       expect(field(body).getAttribute('aria-describedby')).to.include(
         'dc-rename-error'
@@ -141,6 +171,19 @@ describe('actions/rename', () => {
       ).to.be.false;
     });
 
+    it('should say another conflict in the server’s words, not as a taken identifier', async () => {
+      const { body, panel, server } = await renaming();
+      server.post('/api/v1/ldap/users/feat-4-user/rename').reply(409, {
+        error: 'feat-4-renamed is the configured placeholder member',
+      });
+      type(field(body), 'feat-4-renamed');
+      click(body, 'button[type="submit"]');
+      await until(() => error(body) !== '');
+      expect(error(body)).to.include('configured placeholder member');
+      expect(error(body)).to.not.include('already taken');
+      expect(panel.hidden).to.be.false;
+    });
+
     it('should hold the identifier to the creation rule before asking the server', async () => {
       const { body, panel, server } = await renaming();
       let asked = false;
@@ -148,6 +191,12 @@ describe('actions/rename', () => {
         asked = true;
         return [200, { success: true }];
       });
+      click(body, 'button[type="submit"]');
+      expect(error(body)).to.equal(
+        'Type a new value: this one is the current one.'
+      );
+      // The directory finds it whatever its case: no new value either.
+      type(field(body), 'FEAT-4-User');
       click(body, 'button[type="submit"]');
       expect(error(body)).to.equal(
         'Type a new value: this one is the current one.'
@@ -184,6 +233,39 @@ describe('actions/rename', () => {
       const item = hers.root.querySelector('[data-main] [data-rename]');
       expect(item?.textContent).to.equal('Rename…');
       expect(item?.closest('[data-more-menu]')).to.not.equal(null);
+      hers.unmount();
+      // Nor one's own account, which the session names by its DN.
+      const own = await mountConsole({
+        hash: 'users/sophie.martin',
+        scope: 'sophie.martin',
+        account: {
+          ...account,
+          dn: 'uid=sophie.martin,ou=users,dc=example,dc=com',
+          uid: 'sophie.martin',
+        },
+        answers: noGroups,
+      });
+      expect(own.root.querySelector('[data-main] [data-more]')).to.not.equal(
+        null
+      );
+      expect(own.root.querySelector('[data-main] [data-rename]')).to.equal(
+        null
+      );
+    });
+
+    it('should leave a page reached meanwhile where it is', async () => {
+      const { body, panel, server } = await renaming();
+      server
+        .post('/api/v1/ldap/users/feat-4-user/rename')
+        .reply(207, { success: false, referencesFailed: [] });
+      type(field(body), 'feat-4-renamed');
+      click(body, 'button[type="submit"]');
+      await until(() => !!body.querySelector('[data-unfinished]'));
+      // Leaving the card closes the panel; the page reached stays.
+      window.location.hash = '#/groups';
+      await until(() => panel.hidden);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(window.location.hash).to.equal('#/groups');
     });
   });
 
@@ -249,6 +331,12 @@ describe('actions/rename', () => {
       await until(() => !!body.querySelector('[data-unfinished]'));
       expect(body.querySelector('[data-unfinished]')?.textContent).to.equal(
         'feat-4-group is now feat-4-list, but some groups, owners or delegations still name feat-4-group. Retry to finish updating them.'
+      );
+      // Retry, which has the focus, is described by what is left.
+      const retry = body.querySelector('[data-retry]');
+      expect(document.activeElement).to.equal(retry);
+      expect(retry?.getAttribute('aria-describedby')).to.equal(
+        body.querySelector('[data-unfinished]')?.id
       );
       // Still on its old card until the panel closes.
       expect(window.location.hash).to.equal('#/groups/feat-4-group');
@@ -317,6 +405,8 @@ describe('actions/rename', () => {
         hash: `organizations/${encodeURIComponent(dn)}`,
         ...options,
         answers: server => {
+          // A test's own answers first: `nock` answers with the first match.
+          options.answers?.(server);
           server
             .get('/api/v1/ldap/organizations/top')
             .reply(200, { dn: top, ou: 'organization' });
@@ -342,6 +432,9 @@ describe('actions/rename', () => {
               200,
               state.moved ? [node(movedOrg, 'Engineering / feat-4-org')] : [],
             ]);
+          server
+            .get(subnodes(transit))
+            .reply(200, [node(arrivals, 'Transit / Arrivals')]);
           server
             .get(subnodes(org))
             .reply(200, [node(team, 'Sales / feat-4-org / Team')]);
@@ -425,7 +518,8 @@ describe('actions/rename', () => {
       expect(
         body.querySelector('label[for="dc-org-move-target"]')?.textContent
       ).to.equal('Under the organization');
-      // Neither itself, what lies under it, where it is, nor Transit.
+      // Neither itself, what lies under it, Sales where it is, nor Transit
+      // and what it holds.
       expect(offered(body)).to.deep.equal([
         'organization',
         'Engineering',
@@ -456,6 +550,11 @@ describe('actions/rename', () => {
           `#/organizations/${encodeURIComponent(movedOrg)}`
       );
       await until(() => selected(root) === movedOrg);
+      await until(
+        () =>
+          document.activeElement ===
+          root.querySelector('[data-org-detail] [data-more]')
+      );
       // Both branches read again.
       const after = calls
         .filter(call => call.startsWith('organizationChildren('))
@@ -488,11 +587,103 @@ describe('actions/rename', () => {
       ).to.equal('Move…');
     });
 
+    it('should keep the panel open while the server moves', async () => {
+      const mounted = await page(org);
+      const answer = gate();
+      mounted.server.post(/\/move$/).reply(async () => {
+        await answer.opened;
+        mounted.state.moved = true;
+        return [200, { success: true, newDn: movedOrg }];
+      });
+      const { body, panel } = await moving(mounted);
+      choose(body, engineering);
+      click(body, 'button[type="submit"]');
+      const cancel = body.querySelector<HTMLButtonElement>('[data-cancel]');
+      expect(cancel?.disabled).to.be.true;
+      press('Escape');
+      cancel?.click();
+      expect(panel.hidden).to.be.false;
+      answer.open();
+      await until(() => panel.hidden);
+      await until(() => selected(mounted.root) === movedOrg);
+    });
+
+    it('should open one panel however many times Move… is pressed', async () => {
+      const mounted = await page(org);
+      const { root, calls } = mounted;
+      const walks = (): number =>
+        calls.filter(call => call.startsWith('organizationWalk(')).length;
+      const before = walks();
+      const { panel } = panelOf(root);
+      click(root, '[data-org-detail] [data-move-organization]');
+      click(root, '[data-org-detail] [data-move-organization]');
+      await until(() => !panel.hidden);
+      expect(walks() - before).to.equal(1);
+    });
+
+    it('should open no panel once the page is left while it reads', async () => {
+      const mounted = await page(org);
+      const { panel } = panelOf(mounted.root);
+      click(mounted.root, '[data-org-detail] [data-move-organization]');
+      window.location.hash = '#/users';
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(panel.hidden).to.be.true;
+    });
+
+    it('should not move with Enter in an empty search of a tree too wide to list', async () => {
+      const wide = Array.from({ length: 60 }, (_, index) =>
+        node(`ou=unit-${index},${top}`, `unit-${index}`)
+      );
+      const mounted = await page(org, {
+        answers: server => {
+          server.get(subnodes(top)).reply(200, [node(sales, 'Sales'), ...wide]);
+          const path = `/api/v1/ldap/organizations/${top}/search?q=uni`;
+          // Found, besides the one to choose: where it is, and itself.
+          server
+            .get(uri => decodeURIComponent(uri) === path)
+            .reply(200, [
+              node(sales, 'Sales'),
+              node(org, 'feat-4-org'),
+              wide[7],
+            ]);
+        },
+      });
+      let asked = false;
+      mounted.server.post(/\/move$/).reply(() => {
+        asked = true;
+        return [200, { success: true, newDn: movedOrg }];
+      });
+      const { body, panel } = await moving(mounted);
+      const input = body.querySelector<HTMLInputElement>('[role="combobox"]');
+      const results = body.querySelector<HTMLElement>('[role="listbox"]');
+      type(input, 'uni');
+      await until(
+        () => !!results?.querySelector('[role="option"]')?.textContent
+      );
+      expect(
+        Array.from(results?.querySelectorAll('[role="option"]') ?? []).map(
+          option => option.textContent
+        )
+      ).to.deep.equal(['unit-7']);
+      press('Enter');
+      expect(
+        body.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled
+      ).to.be.false;
+      // The search empty, Enter sends nothing: Move does.
+      input?.focus();
+      expect(input?.value).to.equal('');
+      expect(press('Enter')).to.be.true;
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(asked).to.be.false;
+      expect(panel.hidden).to.be.false;
+    });
+
     it('should say in the panel a server that cannot move, and stay', async () => {
       const mounted = await page(org);
-      mounted.server
-        .post(/\/move$/)
-        .reply(503, { error: 'core/ldap/departmentSync is not loaded' });
+      mounted.server.post(/\/move$/).reply(503, {
+        error:
+          'Organizations cannot be moved: core/ldap/departmentSync is not loaded',
+      });
       const { body, panel } = await moving(mounted);
       choose(body, engineering);
       click(body, 'button[type="submit"]');
@@ -504,6 +695,35 @@ describe('actions/rename', () => {
       expect(
         body.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled
       ).to.be.false;
+    });
+
+    it('should say another unavailable server as a failure, not as a missing plugin', async () => {
+      const mounted = await page(org);
+      mounted.server
+        .post(/\/move$/)
+        .reply(503, { error: 'The directory does not answer' });
+      const { body } = await moving(mounted);
+      choose(body, engineering);
+      click(body, 'button[type="submit"]');
+      await until(() => error(body) !== '');
+      expect(error(body)).to.include('The directory does not answer');
+      expect(error(body)).to.not.include('departmentSync');
+    });
+
+    it('should leave a page reached meanwhile where it is', async () => {
+      const mounted = await page(org);
+      mounted.server.post(/\/move$/).reply(() => {
+        mounted.state.moved = true;
+        return [207, { success: false, newDn: movedOrg, referencesFailed: [] }];
+      });
+      const { body, panel } = await moving(mounted);
+      choose(body, engineering);
+      click(body, 'button[type="submit"]');
+      await until(() => !!body.querySelector('[data-unfinished]'));
+      window.location.hash = '#/users';
+      await until(() => panel.hidden);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(window.location.hash).to.equal('#/users');
     });
 
     it('should say what a move left behind, and finish it with Retry', async () => {

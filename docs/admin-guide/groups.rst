@@ -134,14 +134,17 @@ When a list is renamed (``sales-team`` becomes ``sales-emea``):
 The card opens at the new name. Its members and owners stay as they are,
 and the groups holding it as a member, and the delegations naming it,
 follow the new name: the server rewrites them before it answers, so the
-accounts that belonged still list it on their cards. Its email address is
+accounts that belonged still list it on their cards. This needs
+``core/ldap/enterpriseRules`` on the server, which the image loads; without
+it, the group is renamed and what named it keeps the former name. Its email address is
 not changed: edit it with :guilabel:`Edit` if it must follow.
 
 A name already taken, or any other refusal, is said under the field and
 nothing changes. When the server renamed the group but could not rewrite
 every entry naming it, the panel says so and :guilabel:`Retry` finishes
-the rewrite. :guilabel:`Rename…` is offered to whoever may edit the group:
-not to a delegated group's administrator, who manages its members only.
+the rewrite. :guilabel:`Rename…` is offered to whoever may both edit and
+delete the group, as the server judges a rename: not to a delegated
+group's administrator, who manages its members only.
 
 Moving groups to another organization
 --------------------------------------

@@ -101,6 +101,8 @@ export class RenameRoutes {
     targetOrgDn: string
   ): Promise<RenameOutcome> {
     if (!this.moveRoute) throw new Error('No organization move is published');
+    // `/organizations/:dn/move` names the organization once; a route
+    // naming it twice is no route ldap-rest publishes.
     const answer = await this.call<Answer | null>(
       this.moveRoute.replace(':dn', encodeURIComponent(dn)),
       { method: 'POST', body: JSON.stringify({ targetOrgDn }) }

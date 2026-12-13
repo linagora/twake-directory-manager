@@ -14,6 +14,7 @@ import {
   type GroupChoice,
 } from '../components/GroupPicker';
 import type { ConsoleContext } from '../console/context';
+import { routeOf, type Route } from '../console/route';
 import { moveTargets, type MoveTargets } from '../console/targets';
 import {
   attributeHint,
@@ -36,17 +37,59 @@ interface Target {
 }
 
 /**
- * Where an organization stands once moved, for a server that does not say:
- * its own RDN under the organization it went to.
+ * Hold the panel open while a request runs: Escape, Cancel and the close
+ * button wait for its answer, which would otherwise come to a panel gone,
+ * and a reload asks first. The panel's own Cancel is disabled meanwhile.
  *
- * @param dn where it stood
- * @param parent the organization it hung from
- * @param into the organization it went under
+ * @param ctx the console
+ * @param body the panel's body
+ * @param running whether the request is under way
  */
-function movedDn(dn: string, parent: string | undefined, into: string): string {
-  if (!parent) return dn;
-  const rdn = dn.slice(0, dn.length - parent.length).replace(/,\s*$/, '');
-  return `${rdn},${into}`;
+function holdWhile(
+  ctx: ConsoleContext,
+  body: HTMLElement,
+  running: boolean
+): void {
+  ctx.panel.setGuard(running ? (): boolean => false : null);
+  ctx.panel.setDirty(running ? (): boolean => true : null);
+  const cancel = body.querySelector<HTMLButtonElement>('[data-cancel]');
+  if (cancel) cancel.disabled = running;
+}
+
+/**
+ * Whether the server refused a rename because the identifier is taken: a
+ * `409` saying so, or describing the value as one already used. Another
+ * `409` (the placeholder member of the groups, say) is said as the server
+ * words it.
+ *
+ * @param err what the request threw
+ */
+function taken(err: unknown): boolean {
+  const { status, message, refusal } = (err ?? {}) as {
+    status?: number;
+    message?: string;
+    refusal?: { code?: string };
+  };
+  return (
+    status === 409 &&
+    (refusal?.code === 'unique' || /already exists/i.test(message ?? ''))
+  );
+}
+
+/**
+ * Whether the server refused a move because it does not load the plugin
+ * that updates what lies under the organization: ldap-rest answers `503`
+ * naming it (`Organizations cannot be moved: core/ldap/departmentSync is not
+ * loaded`). Another `503`, a directory down, is said as any failure.
+ *
+ * @param err what the request threw
+ */
+function withoutDepartmentSync(err: unknown): boolean {
+  const { status, message } = (err ?? {}) as {
+    status?: number;
+    message?: string;
+  };
+  return status === 503 && /departmentSync/.test(message ?? '');
 }
 
 /**
@@ -78,17 +121,25 @@ function sayError(body: HTMLElement, message?: string): void {
 
 /**
  * Rename… and Move…. A class given the context, as the other actions are:
- * it holds nothing between two calls, and the console makes one.
+ * the console makes one, which holds only whether a Move… is still reading
+ * where it may go.
  */
 export class RenameActions {
+  /**
+   * A Move… reading its organizations: a second press waits for nothing,
+   * rather than open a second panel once the first is closed.
+   */
+  private reading = false;
+
   /** @param ctx the console, as an action sees it */
   constructor(private readonly ctx: ConsoleContext) {}
 
   /**
    * Open _Rename <name>_: the new identifier, held to the rule a creation
    * applies, then the server's rename. A refusal, a taken identifier
-   * included, is said under the field and the panel stays. Once renamed,
-   * the card opens at its new address when the panel closes.
+   * included, is said under the field and the panel stays; while the
+   * request runs, the panel waits for it. Once renamed, the card opens at
+   * its new address when the panel closes.
    *
    * @param entity the entry's entity, an account's or a group's
    * @param id the entry's identifier
@@ -125,7 +176,7 @@ export class RenameActions {
                 id,
               })}</p>
               ${rule ? html`<p class="dc-hint" id="dc-rename-rule">${rule}</p>` : ''}
-              <p class="dc-error" id="dc-rename-error" data-error hidden></p>
+              <p class="dc-error" id="dc-rename-error" role="alert" data-error hidden></p>
             </div>
             <p>${this.keeps(entity, name)}</p>
             <div class="dc-form-actions">
@@ -138,20 +189,26 @@ export class RenameActions {
             </div>
           </form>`
         );
+        const form = body.querySelector('form');
         const input = body.querySelector<HTMLInputElement>('#dc-rename-id');
         const submit = body.querySelector<HTMLButtonElement>(
           'button[type="submit"]'
         );
+        // Whether the panel still shows this form: one opened over it
+        // meanwhile is not this rename's to write into.
+        const own = (): boolean => !!form?.isConnected;
         body
           .querySelector('[data-cancel]')
           ?.addEventListener('click', () => ctx.panel.close());
-        body.querySelector('form')?.addEventListener('submit', event => {
+        form?.addEventListener('submit', event => {
           event.preventDefault();
           if (!input || !submit || submit.disabled) return;
           const newId = input.value.trim();
+          // The directory compares identifiers regardless of case, as the
+          // server's own check of the current one does.
           const problem = !newId
             ? t('form.fieldRequired')
-            : newId === id
+            : newId.toLowerCase() === id.toLowerCase()
               ? t('rename.unchanged')
               : this.ruleProblem(entity, newId);
           if (problem) {
@@ -160,6 +217,7 @@ export class RenameActions {
           }
           sayError(body);
           submit.disabled = true;
+          holdWhile(ctx, body, true);
           const send = (): Promise<RenameOutcome> =>
             ctx.api.renames.rename(entity, id, newId);
           background(
@@ -168,26 +226,28 @@ export class RenameActions {
                 const result = await send();
                 renamed = newId;
                 const done = t('rename.done', { old: id, new: newId });
+                const left = t('rename.unfinished', { old: id, new: newId });
+                if (!own()) {
+                  ctx.toast(result.complete ? done : left, !result.complete);
+                  return;
+                }
+                holdWhile(ctx, body, false);
                 if (result.complete) {
                   ctx.toast(done);
-                  ctx.panel.close(true);
-                } else
-                  this.unfinished(
-                    body,
-                    t('rename.unfinished', { old: id, new: newId }),
-                    send,
-                    done,
-                    entity
-                  );
+                  ctx.panel.close();
+                } else this.unfinished(body, left, send, done, entity);
               } catch (err) {
+                const message = taken(err)
+                  ? t('rename.taken', { value: newId })
+                  : explainRefusal(err, entity.schema, translator, name)
+                      .message;
+                if (!own()) {
+                  ctx.toast(message, true);
+                  return;
+                }
+                holdWhile(ctx, body, false);
                 submit.disabled = false;
-                sayError(
-                  body,
-                  (err as { status?: number }).status === 409
-                    ? t('rename.taken', { value: newId })
-                    : explainRefusal(err, entity.schema, translator, name)
-                        .message
-                );
+                sayError(body, message);
               }
             },
             'rename',
@@ -243,7 +303,7 @@ export class RenameActions {
    */
   private reopen(entity: EntityDescriptor, id: string, renamed: string): void {
     const { ctx } = this;
-    const route = ctx.route();
+    const route = this.address();
     if (
       route.view !== 'entity' ||
       route.entity !== entity.key ||
@@ -251,14 +311,38 @@ export class RenameActions {
     )
       return;
     ctx.record(`${entity.key}/${encodeURIComponent(renamed)}`, true);
-    background(() => ctx.refresh(), 'renamed', ctx.report);
+    background(() => this.refreshCard(), 'renamed', ctx.report);
+  }
+
+  /**
+   * The page the address names now. Not the console's route: a page left
+   * with Back or a link closes the panel before the console follows the new
+   * address, and the route still names the card left.
+   */
+  private address(): Route {
+    return typeof window === 'undefined'
+      ? this.ctx.route()
+      : routeOf(window.location.hash);
+  }
+
+  /**
+   * Draw the page again, then give the focus to the card's _More actions_:
+   * the item the panel gave it back to was drawn anew, and the keyboard
+   * would start again from the top of the page.
+   *
+   * @param card the card holding the menu, on a page drawing more than one
+   */
+  private async refreshCard(card = '[data-main]'): Promise<void> {
+    await this.ctx.refresh();
+    this.ctx.main()?.querySelector<HTMLElement>(`${card} [data-more]`)?.focus();
   }
 
   /**
    * The server renamed or moved the entry but left some of what names it
    * behind (`207`): the panel says so, and _Retry_ sends the same request,
-   * which finishes it. A retry that finishes closes the panel; one that
-   * does not, or fails, says so under the sentence.
+   * which finishes it; the sentence describes Retry, which has the focus.
+   * A retry that finishes closes the panel; one that does not, or fails,
+   * says so under the sentence. While it runs, the panel waits for it.
    *
    * @param body the panel's body
    * @param said what was done, and what was left
@@ -279,19 +363,19 @@ export class RenameActions {
       body,
       html`
       <div class="dc-form">
-        <p role="status" data-unfinished>${said}</p>
+        <p id="dc-unfinished" data-unfinished>${said}</p>
         <p class="dc-error" id="dc-unfinished-error" role="alert" data-error hidden></p>
         <div class="dc-form-actions">
           <button type="button" class="dc-button" data-cancel>${t(
             'app.close'
           )}</button>
-          <button type="button" class="dc-button dc-button-primary" data-retry>${t(
-            'app.retry'
-          )}</button>
+          <button type="button" class="dc-button dc-button-primary" data-retry
+            aria-describedby="dc-unfinished">${t('app.retry')}</button>
         </div>
       </div>`
     );
     const retry = body.querySelector<HTMLButtonElement>('[data-retry]');
+    const own = (): boolean => !!retry?.isConnected;
     body
       .querySelector('[data-cancel]')
       ?.addEventListener('click', () => ctx.panel.close());
@@ -300,24 +384,35 @@ export class RenameActions {
       if (retry.disabled) return;
       retry.disabled = true;
       sayError(body);
+      holdWhile(ctx, body, true);
       background(
         async () => {
+          let message: string | undefined;
           try {
             const result = await again();
             if (result.complete) {
               ctx.toast(done);
-              ctx.panel.close(true);
+              if (own()) {
+                holdWhile(ctx, body, false);
+                ctx.panel.close();
+              }
               return;
             }
-            sayError(body, t('rename.stillUnfinished'));
+            message = t('rename.stillUnfinished');
           } catch (err) {
-            sayError(
-              body,
-              explainRefusal(err, entity.schema, ctx.translator()).message
-            );
-          } finally {
-            retry.disabled = false;
+            message = explainRefusal(
+              err,
+              entity.schema,
+              ctx.translator()
+            ).message;
           }
+          if (!own()) {
+            ctx.toast(message, true);
+            return;
+          }
+          holdWhile(ctx, body, false);
+          retry.disabled = false;
+          sayError(body, message);
         },
         'renameRetry',
         ctx.report
@@ -352,14 +447,18 @@ export class RenameActions {
       : undefined;
     const path =
       String(stored ?? '') || dnPath(dn, ctx.api.organizationRoot, separator);
+    if (this.reading || ctx.panel.isOpen()) return;
     const address =
       typeof window === 'undefined' ? undefined : window.location.hash;
     let found: MoveTargets;
+    this.reading = true;
     try {
       found = await moveTargets(ctx);
     } catch (err) {
       ctx.toast((err as Error).message, true);
       return;
+    } finally {
+      this.reading = false;
     }
     // Gone elsewhere, or another panel opened, while the tree was read.
     if (
@@ -369,9 +468,12 @@ export class RenameActions {
       return;
     const parent = parentDn(dn);
     const transit = ctx.rights().transit;
-    // Into itself or below it is a loop, where it is already a move to
-    // nowhere, the transit branch no organization's place: the server
-    // refuses all three.
+    // Not offered: the organization itself and what lies under it, which
+    // the server refuses (`Cannot move organization into itself or its
+    // descendant`); the one it hangs from, which it refuses too (`Cannot
+    // move organization to its current location`); and anything in the
+    // transit branch, where entries wait to be claimed and no organization
+    // belongs (Move to… leaves it out the same way).
     const keep = (target: string): boolean =>
       !withinDn(target, dn) &&
       !(parent && comparableDn(target) === comparableDn(parent)) &&
@@ -459,6 +561,12 @@ export class RenameActions {
           '[data-org-move-picker]'
         );
         if (holder && picker) picker.render(holder);
+        // Enter in the search picks a suggestion; with none to pick, the
+        // browser would send the form, a move made from a search field.
+        holder?.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && !event.defaultPrevented)
+            event.preventDefault();
+        });
         const select = body.querySelector<HTMLSelectElement>(
           '#dc-org-move-target'
         );
@@ -472,7 +580,10 @@ export class RenameActions {
         body
           .querySelector('[data-cancel]')
           ?.addEventListener('click', () => ctx.panel.close());
-        body.querySelector('form')?.addEventListener('submit', event => {
+        const form = body.querySelector('form');
+        // Whether the panel still shows this form (see rename).
+        const own = (): boolean => !!form?.isConnected;
+        form?.addEventListener('submit', event => {
           event.preventDefault();
           const into = target;
           const submit = submitOf();
@@ -480,44 +591,46 @@ export class RenameActions {
           running = true;
           if (submit) submit.disabled = true;
           sayError(body);
+          holdWhile(ctx, body, true);
           const send = (): Promise<RenameOutcome> =>
             ctx.api.renames.moveOrganization(dn, into.dn);
           background(
             async () => {
               try {
                 const result = await send();
-                moved = {
-                  dn: result.dn || movedDn(dn, parent, into.dn),
-                  into: into.dn,
-                };
+                // A server that does not say where it went leaves the card
+                // where it was: the tree, read again, shows it.
+                moved = { dn: result.dn ?? dn, into: into.dn };
                 const done = t('orgMove.done', {
                   name: path,
                   organization: into.label,
                 });
+                const left = t('orgMove.unfinished', {
+                  name: path,
+                  organization: into.label,
+                });
+                if (!own()) {
+                  ctx.toast(result.complete ? done : left, !result.complete);
+                  return;
+                }
+                holdWhile(ctx, body, false);
                 if (result.complete) {
                   ctx.toast(done);
-                  ctx.panel.close(true);
-                } else
-                  this.unfinished(
-                    body,
-                    t('orgMove.unfinished', {
-                      name: path,
-                      organization: into.label,
-                    }),
-                    send,
-                    done,
-                    entity
-                  );
+                  ctx.panel.close();
+                } else this.unfinished(body, left, send, done, entity);
               } catch (err) {
                 running = false;
+                const message = withoutDepartmentSync(err)
+                  ? t('orgMove.unavailable')
+                  : explainRefusal(err, entity.schema, ctx.translator(), path)
+                      .message;
+                if (!own()) {
+                  ctx.toast(message, true);
+                  return;
+                }
+                holdWhile(ctx, body, false);
                 if (submit) submit.disabled = false;
-                sayError(
-                  body,
-                  (err as { status?: number }).status === 503
-                    ? t('orgMove.unavailable')
-                    : explainRefusal(err, entity.schema, ctx.translator(), path)
-                        .message
-                );
+                sayError(body, message);
               }
             },
             'moveOrganization',
@@ -555,7 +668,7 @@ export class RenameActions {
     moved: { dn: string; into: string }
   ): Promise<void> {
     const { ctx } = this;
-    const route = ctx.route();
+    const route = this.address();
     if (
       route.view !== 'organizations' ||
       !route.id ||
@@ -568,6 +681,6 @@ export class RenameActions {
       await tree.refresh(moved.into).catch(() => []);
     }
     ctx.record(`organizations/${encodeURIComponent(moved.dn)}`, true);
-    await ctx.refresh();
+    await this.refreshCard('[data-org-detail]');
   }
 }
