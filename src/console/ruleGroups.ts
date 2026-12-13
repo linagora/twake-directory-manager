@@ -247,7 +247,7 @@ export class RuleSection {
       message?: string;
     };
     let said: string | undefined;
-    if (ruleInvalid(err)) said = String(message);
+    if (ruleInvalid(err, this.ctx.api.rules.attribute)) said = String(message);
     // The server judges the group and the rule apart (ADR 0009), with the
     // same 403: when the caller writes the group, the rule is what it refused.
     else if (status === 403 && this.ctx.rights().writes(this.entity, after))

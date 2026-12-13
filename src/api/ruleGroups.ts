@@ -98,8 +98,9 @@ function failure(err: unknown): { status?: number; message: string } {
 /**
  * Whether a refusal is the server's of a hand edit of a rule group's
  * members: a `409` in ldap-rest's words for it ("The members of … are
- * computed by the server …"). Another `409` of the members (the last member
- * of a group without a placeholder) is not one.
+ * computed by the server …", which also words a rule sent with members, a
+ * write the console never makes). Another `409` of the members (the last
+ * member of a group without a placeholder) is not one.
  *
  * @param err what the request threw
  */
@@ -111,16 +112,22 @@ export function ruleConflict(err: unknown): boolean {
 /**
  * Whether a refusal is the server's of the rule itself: a `400` in
  * ldap-rest's words for an invalid rule, or for one that would leave the
- * group empty.
+ * group empty; or one naming the rule's attribute, as the server's checks of
+ * an attribute do (`Attribute "twakeMembershipRule" is read-only…`,
+ * `twakeMembershipRule holds one rule`).
  *
  * @param err what the request threw
+ * @param attribute the group attribute holding the rule
  */
-export function ruleInvalid(err: unknown): boolean {
+export function ruleInvalid(err: unknown, attribute?: string): boolean {
   const { status, message } = failure(err);
-  return (
-    status === 400 &&
-    /^(Invalid membership rule|No account matches the rule)\b/.test(message)
-  );
+  if (status !== 400) return false;
+  if (/^(Invalid membership rule|No account matches the rule)\b/.test(message))
+    return true;
+  if (!attribute) return false;
+  const name = attribute.toLowerCase();
+  const text = message.toLowerCase();
+  return text.startsWith(`${name} `) || text.includes(`"${name}"`);
 }
 
 /** A stored rule read back, or undefined when it is not one. */

@@ -108,6 +108,24 @@ describe('api/ruleGroups', () => {
       )
     ).to.equal(true);
     expect(ruleInvalid(error(400, 'Password rule not met'))).to.equal(false);
+    const computed = (name: string): Error =>
+      error(
+        400,
+        `Attribute "${name}" is computed by the server and cannot be set`
+      );
+    expect(
+      ruleInvalid(computed('twakeMembershipRule'), 'twakeMembershipRule')
+    ).to.equal(true);
+    expect(
+      ruleInvalid(
+        error(400, 'twakeMembershipRule holds one rule'),
+        'twakeMembershipRule'
+      )
+    ).to.equal(true);
+    expect(ruleInvalid(computed('twakeMembershipRule'))).to.equal(false);
+    expect(ruleInvalid(computed('mail'), 'twakeMembershipRule')).to.equal(
+      false
+    );
     expect(ruleInvalid(error(409, 'Invalid membership rule: x'))).to.equal(
       false
     );

@@ -408,6 +408,23 @@ describe('groups whose members follow a rule (#428)', () => {
       expect(panelOf(root).panel.hidden).to.equal(false);
     });
 
+    it('should show under the rule a refusal of its attribute, as it comes', async () => {
+      // A deployment declaring the attribute computed: the server refuses it.
+      const message = `Attribute "${attribute}" is computed by the server and cannot be set`;
+      const { root, server } = await newGroup();
+      server.post('/api/v1/ldap/groups').reply(400, { error: message });
+      await fromRule(root);
+      choose(
+        rows(root)[0].querySelector<HTMLSelectElement>('[data-rule-value]'),
+        sales
+      );
+      save(root);
+      await until(() => toast(root) === 'Not saved: see the highlighted field');
+      expect(
+        section(root).querySelector('[data-rule-error]')?.textContent
+      ).to.equal(message);
+    });
+
     it('should say a refused rule is beyond what the caller may save', async () => {
       const { root, server } = await newGroup();
       server.post('/api/v1/ldap/groups').reply(403, {
