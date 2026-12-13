@@ -192,8 +192,8 @@ export class RuleEditor {
   }
 
   /**
-   * Say a refusal of the rule under it, the server's or the form's; an
-   * empty one clears it.
+   * Say a refusal of the rule under it, the server's or the form's, in place
+   * of the one said before; an empty one clears it.
    *
    * @param message what to say
    * @param condition the condition at fault, counted from 1, when the
@@ -202,16 +202,17 @@ export class RuleEditor {
   refuse(message: string, condition?: number): void {
     const error = this.root?.querySelector<HTMLElement>('[data-rule-error]');
     if (!error) return;
+    this.unmark();
     error.textContent = message;
     error.hidden = !message;
-    if (message) {
-      const control = condition
-        ? this.valueControls()[condition - 1]
-        : undefined;
-      markInvalid(control);
-      control?.focus();
-      return;
-    }
+    if (!message) return;
+    const control = condition ? this.valueControls()[condition - 1] : undefined;
+    markInvalid(control);
+    control?.focus();
+  }
+
+  /** Take the marks of the refusal said before off the conditions. */
+  private unmark(): void {
     for (const control of Array.from(
       this.root?.querySelectorAll('[aria-invalid]') ?? []
     )) {
@@ -645,9 +646,11 @@ export class RuleEditor {
     }).render(holder);
   }
 
-  /** The rule changed: what a preview said of it no longer holds. */
+  /** The rule changed: what a preview or a refusal said of it no longer holds. */
   private stale(): void {
     this.generation++;
+    // A refusal was of the rule as it was sent.
+    this.refuse('');
     const preview = this.root?.querySelector<HTMLElement>(
       '[data-rule-preview]'
     );

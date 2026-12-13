@@ -86,18 +86,9 @@ export function serializeRule(rule: MembershipRule): string {
   });
 }
 
-/** What a failed request carries: its status, words and refusal. */
-function failure(err: unknown): {
-  status?: number;
-  message: string;
-  refusal?: Refusal;
-} {
-  const { status, message, refusal } = (err ?? {}) as {
-    status?: number;
-    message?: string;
-    refusal?: Refusal;
-  };
-  return { status, message: String(message ?? ''), refusal };
+/** The refusal a failed request carries, when the server gave it a code. */
+function refusalOf(err: unknown): Refusal | undefined {
+  return (err as { refusal?: Refusal } | undefined)?.refusal;
 }
 
 /**
@@ -109,7 +100,7 @@ function failure(err: unknown): {
  * @param err what the request threw
  */
 export function ruleConflict(err: unknown): boolean {
-  return failure(err).refusal?.code === 'ruleGroupMembers';
+  return refusalOf(err)?.code === 'ruleGroupMembers';
 }
 
 /**
@@ -128,7 +119,7 @@ export function ruleFault(
   err: unknown,
   attribute?: string
 ): { condition?: number } | undefined {
-  const { refusal } = failure(err);
+  const refusal = refusalOf(err);
   if (refusal?.code === 'invalidRule')
     return refusal.condition ? { condition: refusal.condition } : {};
   if (refusal?.code === 'ruleMatchesNone') return {};

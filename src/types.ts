@@ -335,7 +335,8 @@ export interface Refusal {
    * authorised domains), `forbidden` (outside the caller's branches), or a
    * rule group's (ldap-rest 2.13.0): `ruleGroupMembers` (its members edited
    * by hand), `invalidRule`, `ruleMatchesNone` (a rule selecting no
-   * account); `referenced` (a delete of an entry still pointed at),
+   * account); `readOnly` / `generated` (an attribute the client may not
+   * set); `referenced` (a delete of an entry still pointed at),
    * `missingTarget` (a restore whose link names an entry deleted since); a
    * code the console does not know is said as the server worded it
    */

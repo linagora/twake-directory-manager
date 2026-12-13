@@ -1,6 +1,6 @@
 import { ConfirmDialog, LoginPage } from '../pages';
 import { ADMIN } from '../support/accounts';
-import { callApi, inTrash, trashOf } from '../support/api';
+import { callApi, inTrash, purgeTrashed, trashOf } from '../support/api';
 import { HUMAN_RESOURCES, uniquePart } from '../support/directory';
 import { expect, test } from '../support/fixtures';
 
@@ -105,5 +105,7 @@ test.describe('TRASH deleted items (#423)', () => {
     await expect(form.error('Email')).toHaveText(
       `“${user.mail}” belongs to a deleted entry kept in Deleted items: delete that entry for good there to use “${user.mail}” again.`
     );
+    // Its own account: purged, so that the trash does not fill up across runs.
+    await purgeTrashed(page, user.dn);
   });
 });

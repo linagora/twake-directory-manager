@@ -175,6 +175,7 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 
 - [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped without a trash, #423)
 - [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
+- [x] TRASH-03 (P2) An address a deleted account holds is said to be kept in Deleted items, to whoever may restore or purge it — `trash.spec.ts` (linagora/ldap-rest#942)
 
 ## Who administers what
 

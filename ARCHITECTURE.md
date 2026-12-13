@@ -280,7 +280,7 @@ report)`; `DirectoryConsole.report` shows _Something went wrong: …_, logs
 - **One error model at the API boundary.** `ConsoleApiClient.request`
   throws, for any failed status, an `Error` carrying `status` and,
   when the server gave one, a structured `Refusal` (`code`, `attribute`,
-  `value`, `domains`, a rule's `condition`); a body that is not JSON never hides the status.
+  `value`, `domains`, a rule's `condition`, a trashed holder's `trashId`); a body that is not JSON never hides the status.
   `readFailure` and `explainRefusal` turn it into words for the reader; a `401` goes to `signInAgain`, guarded against a reload
   loop. What the open form held is kept in `sessionStorage` first — recent,
   for the same account, without a password — and offered back once signed in

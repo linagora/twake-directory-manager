@@ -9,12 +9,12 @@
 import type { TrashedEntry } from '../api/trash';
 import type { ConsoleContext } from '../console/context';
 import {
-  attributeLabel,
   comparableDn,
   formatDate,
   parentDn,
   readFailure,
   rdnValue,
+  schemaLabel,
   withinDn,
 } from '../format';
 import { background } from '../shared/background';
@@ -376,15 +376,14 @@ export class TrashView {
     if (status !== 409) return readFailure(err, this.ctx.translator()).message;
     if (refusal?.code === 'missingTarget' && refusal.value) {
       const attribute = refusal.attribute ?? '';
-      const found = Object.entries(
-        this.entityOf(entry)?.schema.attributes ?? {}
-      ).find(([key]) => key.toLowerCase() === attribute.toLowerCase());
+      const schema = this.entityOf(entry)?.schema;
       return t('trash.missingTarget', {
         name,
         value: rdnValue(refusal.value),
-        field: found
-          ? attributeLabel(found[0], found[1], this.ctx.translator().language)
-          : attribute,
+        field:
+          (schema &&
+            schemaLabel(attribute, schema, this.ctx.translator().language)) ||
+          attribute,
       });
     }
     return refusal?.value

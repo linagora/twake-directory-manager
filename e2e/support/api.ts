@@ -98,6 +98,23 @@ export async function inTrash(page: Page, dn: string): Promise<boolean> {
   return entries.some(entry => entry.originalDn === dn);
 }
 
+/** Delete for good the trashed entries of this DN, as Deleted items' _Delete for good_ does. */
+export async function purgeTrashed(page: Page, dn: string): Promise<void> {
+  const answer = await callApi(page, 'GET', '/api/v1/trash');
+  const { entries = [] } = answer.body as {
+    entries?: { id: string; originalDn: string }[];
+  };
+  for (const entry of entries.filter(item => item.originalDn === dn)) {
+    const purged = await callApi(
+      page,
+      'DELETE',
+      `/api/v1/trash/${encodeURIComponent(entry.id)}`
+    );
+    if (purged.status >= 300)
+      throw new Error(`Purge of ${dn} answered ${purged.status}`);
+  }
+}
+
 /** Whether the server serves the History (`features.audit.history`, #419). */
 export async function servesHistory(page: Page): Promise<boolean> {
   const answer = await callApi(page, 'GET', '/api/v1/config');

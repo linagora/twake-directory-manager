@@ -456,6 +456,13 @@ describe('groups whose members follow a rule (#428)', () => {
       ).to.equal(message);
       expect(marked()).to.deep.equal([false, true]);
       expect(document.activeElement).to.equal(value(1));
+      // The condition corrected, the refusal was of the rule as it was sent.
+      choose(value(1), sales);
+      expect(marked()).to.deep.equal([false, false]);
+      expect(value(1)?.hasAttribute('aria-describedby')).to.equal(false);
+      expect(
+        section(root).querySelector<HTMLElement>('[data-rule-error]')?.hidden
+      ).to.equal(true);
     });
 
     it('should say under the rule one that selects no account', async () => {

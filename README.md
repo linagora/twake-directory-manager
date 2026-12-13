@@ -767,7 +767,8 @@ An older ldap-rest is neither tested nor supported: the console uses what
 2.11.0 to 2.13.0 serve without a fallback (the state given at creation, the
 lists read by `ids=`, the addressees of a hand-over, the password lists, the
 role a branch inherits, the groups list bounded by `limit`, the codes of a
-rule group's refusals), and misbehaves on a server without it.
+rule group's, a delete's and a restore's refusals and the trashed holder of
+a value), and misbehaves on a server without it.
 
 ### Kubernetes
 

@@ -685,7 +685,7 @@ export const GENERIC_FAILURE =
  * @param language interface language
  * @returns its label, or undefined for a name the schema does not know
  */
-function schemaLabel(
+export function schemaLabel(
   name: string,
   schema: EntitySchema,
   language: string
