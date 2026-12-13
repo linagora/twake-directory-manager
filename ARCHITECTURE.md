@@ -75,6 +75,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     │   ├── choiceFields.ts     the form's selects of known values: yes or no, a reminder's delay
     │   ├── policyField.ts      an account's Password policy, on its form and for a selection
     │   ├── passwordWatch.ts    the Overview's Locked accounts and Passwords expiring soon
+    │   ├── ServicesSection.ts  an account's Services, folded on its card (#420)
     │   └── PasswordPolicies.ts the policies table and form
     ├── api/ConsoleApiClient.ts fetch, discovery, every endpoint but the password
     │                           policy's, the error model, compatibility with older
@@ -93,6 +94,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     │                           on, and what falls due, for the Overview's Upcoming
     ├── api/renames.ts          the rename of an account or a group, the move of an
     │                           organization, and whether each finished (#410)
+    ├── api/accountServices.ts  the state of an account's Twake services, set up again (#420)
     ├── api/config.ts           the answer of /v1/config, as the client reads it
     ├── api/delegations.ts      who holds a role on the organizations (authz/delegations)
         ├── importer.ts, csv.ts     reading a CSV file and resolving its values
@@ -119,6 +121,7 @@ src/index.ts                public exports: DirectoryConsole, four components
     ├── console/names.ts        what the console calls things: a collection, an entry, a person, pointers
     ├── console/transit.ts      the transit branch: what waits there, its count on the banner, Claim…
     ├── console/administration.ts  a card's Who administers this, read once opened (#422)
+    ├── console/services.ts     whether a card offers Services, and to whom Set up again (#420)
     ├── console/holders.ts      the accounts holding a role, named and their states read
     ├── ui/table.ts             dataTable: the one way to draw a table (#226)
     ├── ui/search.ts            searchBox: a named search box, with the select of its scope

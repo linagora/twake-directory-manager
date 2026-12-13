@@ -11,6 +11,7 @@ import { administration } from '../console/administration';
 import type { ConsoleContext } from '../console/context';
 import { historySection } from '../console/history';
 import { readMemberRows } from '../console/memberRows';
+import { servicesSection } from '../console/services';
 import { dnPath, rdnValue, readFailure } from '../format';
 import { splitEntities } from '../rights';
 import { background } from '../shared/background';
@@ -210,6 +211,8 @@ export class EntryView {
         entity.kind === 'group' || !reference
           ? historySection(ctx, dn)
           : undefined,
+      // An account's Twake services, where the server tells them (#420)
+      services: servicesSection(ctx, entity, entry, reference, canWrite),
       readMembers: (items): Promise<void> => readMemberRows(ctx, items),
       onEdit: (): void => {
         background(() => ctx.openForm(entity, entry), 'openForm', ctx.report);

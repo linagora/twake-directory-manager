@@ -364,6 +364,23 @@ the organizations above it are said to be there without being named. The
 image loads both plugins; nothing to turn on. A server whose authorization
 names no role holders gets neither.
 
+### Account services
+
+On an account's card, a folded _Services_ section, read when opened, says the
+state of each Twake service the server provisions for it — _Mail_,
+_Calendar_, _Workplace_: _Ready_, _Being set up_, _Not set up_ or _Error_ with
+the server's reason, and the address of the account's Workplace instance once
+ready. Whoever may edit the account gets _Set up again_ on a service that is
+not ready; the row then shows the state the server answers. Nothing is
+polled: reopen the card to see a service being set up
+([admin guide](docs/admin-guide/users.rst)).
+
+It comes with ldap-rest's `core/twake/james`, `core/twake/calendar` or
+`core/twake/instances` (through `DM_EXTRA_PLUGINS`), which advertise
+`accountServices`; a server with none of them shows no section. See
+ldap-rest's
+[account services](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/integrations/account-services.md).
+
 ### Addressed hand-overs
 
 Off by default. _Hand over_ can name the organization an entry is for and

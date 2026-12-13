@@ -37,6 +37,7 @@ import { hasRole, roleAttribute } from '../api/ConsoleApiClient';
 import type { AttachedTables } from './AttachedTables';
 import type { HistorySection } from './HistoryFeed';
 import { MembersTable } from './MembersTable';
+import type { ServicesSection } from './ServicesSection';
 import { reminderLabel } from './choiceFields';
 import type { Translator } from '../i18n';
 import type { EntityDescriptor, Entry, SchemaAttribute } from '../types';
@@ -213,6 +214,8 @@ export interface DetailOptions {
   attached?: AttachedTables;
   /** The entry's History, folded, where the server serves one (#419) */
   history?: HistorySection;
+  /** An account's Twake services, folded, where the server tells them (#420) */
+  services?: ServicesSection;
   /**
    * Fill _Who administers this_, folded beside _Technical details_ and read
    * the first time it is opened (#422), settled true once read; none leaves
@@ -334,6 +337,7 @@ export class EntityDetail {
         </section>
 
         ${this.options.attached?.markup() ?? this.relationsMarkup()}
+        ${this.options.services?.markup() ?? ''}
         ${this.options.history?.markup() ?? ''}
       </article>`
     );
@@ -957,6 +961,7 @@ export class EntityDetail {
   private bind(container: HTMLElement): void {
     const closeMenu = this.bindMenu(container);
     this.options.attached?.bind(container);
+    this.options.services?.bind(container);
     this.options.history?.bind(container);
     this.bindAdministration(container);
     container

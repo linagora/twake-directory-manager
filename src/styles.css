@@ -624,19 +624,29 @@
   background: var(--dc-state-ground);
 }
 
-.dc-state-disabled {
+.dc-state-disabled,
+.dc-service-missing {
   --dc-state-ink: #3a3a3f;
   --dc-state-ground: #e8e8ed;
 }
 
-.dc-state-noAccess {
+.dc-state-noAccess,
+.dc-service-pending {
   --dc-state-ink: #6b4500;
   --dc-state-ground: #fdefd2;
 }
 
-.dc-state-toDelete {
+.dc-state-toDelete,
+.dc-service-error {
   --dc-state-ink: var(--dc-danger-ink);
   --dc-state-ground: var(--dc-danger-soft);
+}
+
+/* The state of an account's service (#420): ready in the accent, the
+   others as the account states above, the word always said. */
+.dc-service-ready {
+  --dc-state-ink: var(--dc-accent-dark);
+  --dc-state-ground: var(--dc-accent-soft);
 }
 
 /* -------------------------------------------------------------------- main */
@@ -2984,12 +2994,14 @@ textarea.dc-policy-text {
     color: #0b1a2e;
   }
 
-  .dc-state-disabled {
+  .dc-state-disabled,
+  .dc-service-missing {
     --dc-state-ink: #e5e5ea;
     --dc-state-ground: #3a3a3f;
   }
 
-  .dc-state-noAccess {
+  .dc-state-noAccess,
+  .dc-service-pending {
     --dc-state-ink: #ffd27a;
     --dc-state-ground: rgb(255 179 0 / 16%);
   }
@@ -3266,5 +3278,57 @@ textarea.dc-policy-text {
 .dc-history-changes {
   margin: 6px 0 0;
   padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* An account's services (#420): one row each, wrapped on a narrow screen. */
+.dc-card.dc-services-card > .dc-detail-fold {
+  margin: 0;
+}
+
+.dc-services-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.dc-services-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--dc-line);
+}
+
+.dc-services-item:last-child {
+  border-bottom: none;
+}
+
+/* Where the focus goes once a service is ready, its button gone */
+.dc-services-item:focus {
+  outline: none;
+}
+
+.dc-services-item:focus-visible {
+  box-shadow: var(--dc-focus);
+}
+
+.dc-services-name {
+  min-width: 8em;
+  font-weight: 600;
+}
+
+.dc-services-url {
+  overflow-wrap: anywhere;
+}
+
+.dc-services-item [data-service-setup] {
+  margin-inline-start: auto;
+}
+
+.dc-services-message {
+  flex-basis: 100%;
+  margin: 0;
   overflow-wrap: anywhere;
 }

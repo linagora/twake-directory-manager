@@ -157,6 +157,25 @@ find :guilabel:`Password policy` there (see :ref:`apply-policy`).
    organization one does not manage, go through the transit organization (see
    :doc:`transit`).
 
+An account’s services
+---------------------
+
+Where the server provisions Twake services, the account’s card holds a
+folded :guilabel:`Services` section, read when opened: one row for each
+service the account is meant to have, :guilabel:`Mail`,
+:guilabel:`Calendar` and :guilabel:`Workplace`, each :guilabel:`Ready`,
+:guilabel:`Being set up`, :guilabel:`Not set up` or :guilabel:`Error` with the
+server’s reason, and the address of the account’s Workplace instance once it
+is ready. Whoever may edit the account finds :guilabel:`Set up again` on a
+service that is not ready: the server does that service’s part of the
+account’s creation again, and the row shows the state it answers. Nothing
+is followed meanwhile: open the card again to see a service that was being
+set up.
+
+The section comes with ldap-rest’s ``core/twake/james`` (mail),
+``core/twake/calendar`` and ``core/twake/instances`` (Workplace), each
+bringing its service; a server with none of them shows no section.
+
 .. _moving-accounts:
 
 Moving several accounts to another organization

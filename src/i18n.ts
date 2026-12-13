@@ -858,6 +858,27 @@ const en: Catalogue = {
   'administrators.groups': 'Delegated groups',
   'administrators.groupsIntro':
     'In these groups, the administrators of the organizations named add and remove their own members. Belonging to such a group grants nothing.',
+  // An account's Twake services, on its card (#420)
+  'services.title': 'Services',
+  'services.name.mail': 'Mail',
+  'services.name.calendar': 'Calendar',
+  'services.name.workplace': 'Workplace',
+  'services.state.ready': 'Ready',
+  'services.state.pending': 'Being set up',
+  'services.state.missing': 'Not set up',
+  'services.state.error': 'Error',
+  'services.none': 'The server sets up no service for this account.',
+  'services.refused': 'You may not see this account’s services.',
+  'services.notFound':
+    'The server finds no such account: it may have been renamed or deleted meanwhile.',
+  'services.unread': 'The services could not be read ({reason})',
+  'services.setup': 'Set up again',
+  'services.setupNamed': 'Set up again: {service}',
+  'services.setupDone': '{service} was set up again: {state}.',
+  'services.setupFailed': '{service} could not be set up ({reason})',
+  'services.setupRefused': 'You may not set up this account’s services.',
+  'services.setupNotFound':
+    '{service} could not be set up: the server finds no such account, or no longer offers this service.',
   'who.title': 'Who administers this',
   'who.chain': 'Organizations holding it, nearest first',
   'who.none':
@@ -1777,6 +1798,28 @@ const fr: Catalogue = {
   'administrators.groups': 'Groupes délégués',
   'administrators.groupsIntro':
     'Dans ces groupes, les administrateurs des organisations nommées ajoutent et retirent leurs propres membres. Appartenir à un tel groupe ne donne aucun droit.',
+  'services.title': 'Services',
+  'services.name.mail': 'Messagerie',
+  'services.name.calendar': 'Agenda',
+  'services.name.workplace': 'Workplace',
+  'services.state.ready': 'Prêt',
+  'services.state.pending': 'En cours de mise en place',
+  'services.state.missing': 'Non mis en place',
+  'services.state.error': 'Erreur',
+  'services.none': 'Le serveur ne met en place aucun service pour ce compte.',
+  'services.refused': 'Vous n’avez pas accès aux services de ce compte.',
+  'services.notFound':
+    'Le serveur ne trouve pas ce compte : il a peut-être été renommé ou supprimé entre-temps.',
+  'services.unread': 'Les services n’ont pas pu être lus ({reason})',
+  'services.setup': 'Remettre en place',
+  'services.setupNamed': 'Remettre en place : {service}',
+  'services.setupDone': 'Service {service} remis en place : {state}.',
+  'services.setupFailed':
+    'Le service {service} n’a pas pu être mis en place ({reason})',
+  'services.setupRefused':
+    'Vous ne pouvez pas mettre en place les services de ce compte.',
+  'services.setupNotFound':
+    'Le service {service} n’a pas pu être mis en place : le serveur ne trouve pas ce compte, ou ne propose plus ce service.',
   'who.title': 'Qui administre ceci',
   'who.chain':
     'Organisations qui le contiennent, de la plus proche à la plus haute',
@@ -2582,6 +2625,27 @@ const mn: Catalogue = {
   'administrators.groups': 'Томилогдсон бүлгүүд',
   'administrators.groupsIntro':
     'Эдгээр бүлэгт нэрлэгдсэн байгууллагуудын администраторууд өөрсдийн гишүүдийг нэмж, хасдаг. Ийм бүлэгт харьяалагдах нь ямар ч эрх олгохгүй.',
+  'services.title': 'Үйлчилгээ',
+  'services.name.mail': 'Шуудан',
+  'services.name.calendar': 'Хуанли',
+  'services.name.workplace': 'Workplace',
+  'services.state.ready': 'Бэлэн',
+  'services.state.pending': 'Тохируулж байна',
+  'services.state.missing': 'Тохируулаагүй',
+  'services.state.error': 'Алдаа',
+  'services.none': 'Сервер энэ бүртгэлд ямар ч үйлчилгээ тохируулдаггүй.',
+  'services.refused': 'Танд энэ бүртгэлийн үйлчилгээг харах эрх байхгүй.',
+  'services.notFound':
+    'Сервер энэ бүртгэлийг олсонгүй: энэ хооронд нэрийг нь өөрчилсөн эсвэл устгасан байж магадгүй.',
+  'services.unread': 'Үйлчилгээг уншиж чадсангүй ({reason})',
+  'services.setup': 'Дахин тохируулах',
+  'services.setupNamed': 'Дахин тохируулах: {service}',
+  'services.setupDone': '{service}-г дахин тохирууллаа: {state}.',
+  'services.setupFailed': '{service}-г тохируулж чадсангүй ({reason})',
+  'services.setupRefused':
+    'Танд энэ бүртгэлийн үйлчилгээг тохируулах эрх байхгүй.',
+  'services.setupNotFound':
+    '{service}-г тохируулж чадсангүй: сервер энэ бүртгэлийг олсонгүй, эсвэл энэ үйлчилгээг санал болгохоо больсон.',
   'who.title': 'Үүнийг хэн удирддаг',
   'who.chain': 'Үүнийг агуулсан байгууллагууд, хамгийн ойроос нь',
   'who.none':
