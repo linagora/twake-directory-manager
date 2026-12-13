@@ -185,22 +185,24 @@ creation form's rule; the card then opens at its new address. With
 `core/ldap/enterpriseRules`, which the image loads, the server points the
 groups, owners and delegations naming it at the new DN before it answers, so
 memberships follow; without it, the entry is renamed and what named it keeps
-the former DN. _Move…_, in the _More_ menu of an
-organization's card, puts it under another organization the caller
-administers (not itself, not below itself, not where it is, not the transit
-branch); its sub-organizations, accounts and groups follow, with their
-_Department path_, and the tree selects it where it now stands. Both are
-offered where the server publishes the route (`rename` of the users and
-groups, `ldapOrganizations.endpoints.move`) and the caller may do it: Edit's
-and Delete's rights on the entry for a rename, which ldap-rest judges as a
+the former DN. _Move…_, in the _More_ menu of an organization's card, puts
+it under another organization the caller administers (not itself, not below
+itself, not where it is, not the transit branch); its sub-organizations,
+accounts and groups follow, with their _Department path_, and the tree
+selects it where it now stands. Both are offered where the server publishes
+the route (`rename` of the users and groups,
+`ldapOrganizations.endpoints.move`) and the caller may do it: Edit's and
+Delete's rights on the entry for a rename, which ldap-rest judges as a
 delete where the entry stays, never on one's own account; Delete's for a
-move, never on the top organization nor the transit branch. A refusal, a taken identifier included, is said in the
-panel, which stays open; when the server did the rename or move but left
-some references behind (`207`), the panel says so and _Retry_ sends the same
-request, which finishes them. A move needs `core/ldap/departmentSync`
-(_Plugins_): ldap-rest answers every move with `503` without it (its
-[organizations documentation](https://github.com/linagora/ldap-rest/blob/v2.12.0/docs/usage/plugins/ldap/organizations.md#move-organization)),
-which the panel says. Organizations are not renamed: ldap-rest publishes no route.
+move, never on the top organization nor the transit branch. A refusal, a
+taken identifier included, is said in the panel, which stays open; when the
+server did the rename or move but left some references behind (`207`), the
+panel says so and _Retry_ sends the same request, which finishes them. A
+move needs `core/ldap/departmentSync` (_Plugins_): ldap-rest answers every
+move with `503` without it (its [organizations
+documentation](https://github.com/linagora/ldap-rest/blob/v2.12.0/docs/usage/plugins/ldap/organizations.md#move-organization)),
+which the panel says. Organizations are not renamed: ldap-rest publishes no
+route.
 
 ### Searching the directory
 
