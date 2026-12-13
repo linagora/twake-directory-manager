@@ -255,6 +255,13 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Why: the import's code stays simple to keep working; an update mode would need matching, diffs, three modes and membership reconciliation, which SCIM already serves to the tools made for it.
 - Scope: the import (`src/importer.ts`, `src/components/EntityImport.ts`); closes #411 as not planned.
 
+## 2026-12-13, [UX] Say what asks for the change at next sign-in (#429)
+
+- Decision: under _Require a change at next sign-in_, in _Reset password_ and _Reset passwords…_, a hint tied to the box (`aria-describedby`) says _Asked at sign-in only if the account's password policy requires a change after a reset, and the identity provider applies it._ The README and the admin guide (_Who asks for the change at next sign-in_) explain it: the console sets `pwdReset`, which OpenLDAP acts on only under a policy with `pwdMustChange` (_Change required after a reset_), signalling the change in its password policy control; LemonLDAP::NG reads it once its LDAP password policy control is enabled, Dex does not. The QA stack's default policy sets no `pwdMustChange`, so nothing asked for the change there. Nothing changes in what the console sends.
+- Decided by: Xavier Guimard, 2026-12-13 (document the limit and add the hint); the wording by the agent, to be confirmed in review.
+- Why: an administrator ticking the box believed the user would be asked for a new password, and they were not; the console cannot enforce it, the policy and the identity provider must.
+- Scope: desktop and mobile, the two password dialogs (`src/actions/passwords.ts`, `src/actions/bulkPasswords.ts`), README, `docs/admin-guide/users.rst`.
+
 ## 2026-12-13, [Product] Who administers what is read from ldap-rest's delegations, for whoever holds a branch (#413, #422)
 
 - Decision: the console says who administers what in two places, both from ldap-rest's `GET /v1/authz/delegations` (`authzScope`, 2.12.0, linagora/ldap-rest#920), read as the caller: an _Administrators_ page for the whole tree (#413), and _Who administers this_ on the card of an account, a group or an organization (#422). Both are offered to everyone holding a branch — global and local administrators, the helpdesk, readers — each seeing what the server lets them read; the organizations above the reader's reach are said to be there (`enclosing`), not named. Administrators, helpdesk and readers are all listed, each with the effective role, the strongest along the chain. The page has a CSV export, as the lists. A group delegating the management of its members grants its members nothing: working out who administers what never reads a group's members.

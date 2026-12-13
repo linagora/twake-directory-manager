@@ -119,11 +119,15 @@ export class BulkPasswordActions {
           <form class="dc-form">
             ${leftOut ? html`<p class="dc-hint">${leftOut}</p>` : ''}
             <p>${t('bulk.passwordsGenerated')}</p>
-            <div class="dc-field dc-field-inline">
-              <input id="dc-bulk-force-change" type="checkbox" checked />
+            <div class="dc-field dc-state-choice">
+              <input id="dc-bulk-force-change" type="checkbox" checked
+                aria-describedby="dc-bulk-force-change-hint" />
               <label for="dc-bulk-force-change">${t(
                 'password.forceChange'
               )}</label>
+              <p id="dc-bulk-force-change-hint" class="dc-hint">${t(
+                'password.forceChangeHint'
+              )}</p>
             </div>
             ${bulkProgressMarkup(total)}
             <div class="dc-form-actions">

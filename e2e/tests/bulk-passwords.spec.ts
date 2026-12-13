@@ -9,7 +9,8 @@ import { expect, test } from '../support/fixtures';
  * once in one panel, to download as `passwords.csv`. The accounts are the test's own, created in
  * Human Resources, in the tenant's organization, or waiting in transit; the seeded ones are not
  * touched. Whether an account must change its password is read in the directory (`pwdReset`):
- * Dex does not ask for the change at sign-in (#429).
+ * nothing asks for the change at sign-in on the QA stack, whose default policy sets no
+ * `pwdMustChange` and whose Dex reads no password policy control (#429).
  */
 test.describe('LIST Reset passwords… on a selection', () => {
   test('LIST-21 admin resets three accounts: each signs in with the password shown, and the file holds them', async ({

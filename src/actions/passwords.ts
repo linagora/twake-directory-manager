@@ -74,9 +74,11 @@ export class PasswordActions {
             ${rules ? html`<p id="dc-new-password-rules" class="dc-hint" data-password-rules>${rules}</p>` : ''}
             <p id="dc-new-password-hint" class="dc-hint">${t('password.generateHint')}</p>
           </div>
-          <div class="dc-field dc-field-inline">
-            <input id="dc-force-change" type="checkbox" checked />
+          <div class="dc-field dc-state-choice">
+            <input id="dc-force-change" type="checkbox" checked
+              aria-describedby="dc-force-change-hint" />
             <label for="dc-force-change">${t('password.forceChange')}</label>
+            <p id="dc-force-change-hint" class="dc-hint">${t('password.forceChangeHint')}</p>
           </div>
           <div class="dc-form-actions">
             <button type="button" class="dc-button" data-cancel>${t(
