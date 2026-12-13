@@ -528,6 +528,18 @@ administrator writes it otherwise. Which comes first depends on the country:
 `{surname} {givenName}` puts the family name first, as in Mongolia, China or
 Japan.
 
+### A change at next sign-in
+
+_Require a change at next sign-in_, under _Reset password_ and _Reset
+passwords…_, sets `pwdReset` on the account. Two things must then hold for
+the user to be asked for a new password: the account's password policy
+requires it (_Change required after a reset_, `pwdMustChange`, under
+_Password policies_), and the identity provider reads the password policy
+control OpenLDAP answers the sign-in with. LemonLDAP::NG does once its LDAP
+password policy control is enabled; Dex does not and signs the user in as
+usual. The QA stack meets neither: its default policy sets no
+`pwdMustChange` (#429). The option says so under it.
+
 ### Passwords of a selection
 
 _Reset passwords…_, in the action bar of the users list, gives each account
