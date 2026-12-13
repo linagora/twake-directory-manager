@@ -7,150 +7,81 @@ Built on ldap-rest 2.13.0.
 
 ### Features
 
-- _Membership_ of a group: chosen by hand or _From a rule_ the server keeps (organization, position, title, state, mail domain), checked before saving (a refused condition highlighted) and said on the card; needs ldap-rest's `core/ldap/ruleGroups` and its schema amendment (#428)
-
-- _Rename…_ on an account's or a group's card and _Move…_ on an organization's,
-  memberships and Department paths following; the image loads `core/ldap/departmentSync` (#410)
-
-- _Services_ on an account's card: the state of its mail, calendar and Workplace, and _Set up again_ for whoever edits it; needs ldap-rest's Twake integrations (#420)
-
-- _History_: the changes made to the directory, with old and new values, filtered and exported as CSV, and on each card; needs ldap-rest's audit plugin with PostgreSQL (#419)
-
-- _Administrators_ lists who holds a role on which organization, with a CSV export; _Who administers this_ on a card says it for one entry (#413, #422)
-
-- _Search the directory_ in the header (`/`): accounts, groups and organizations in one box (#414)
-
+- _Groups from a rule_: members kept by the server from conditions on
+  organization, position, title, state or mail domain; needs ldap-rest's
+  `core/ldap/ruleGroups` and its schema amendment (`twakeMembershipRule`)
+  ([README](README.md#groups-from-a-rule), #428)
+- _Rename…_ an account or a group, _Move…_ an organization, memberships and
+  _Department path_ following; the image now loads
+  `core/ldap/departmentSync`, which a move needs
+  ([README](README.md#renaming-and-moving), #410)
+- _Move to…_ on the users and groups lists moves a selection into an
+  organization you administer ([admin guide](docs/admin-guide/lists.rst),
+  #417)
+- _Services_ on an account's card: the state of its mail, calendar and
+  Workplace, with _Set up again_; needs ldap-rest's Twake integrations
+  ([README](README.md#account-services), #420)
+- _History_ of the directory's changes, old and new values, filtered,
+  exported as CSV and on each card; needs ldap-rest's audit plugin with
+  PostgreSQL (Helm: `audit.enabled`) ([README](README.md#history), #419)
+- _Administrators_ lists who holds a role on which organization, with a CSV
+  export, and _Who administers this_ says it on a card
+  ([README](README.md#who-administers-what), #413, #422)
+- _Search the directory_ in the header (`/`): accounts, groups and
+  organizations in one box ([README](README.md#searching-the-directory),
+  #414)
 - Lists sort by column and filter by state, group or list type and
-  organization, in the browser over the rows read (#409)
-
-- _Export all (N)_: every list offers, next to its count, the whole result
-  (all pages, after the search) as `<list>-<yyyy-mm-dd>.csv`, as _Columns
-  shown_ or _All fields_. Headings are the labels of the interface's
-  language, values are written as the list names them (a state, an
-  organization's path, no DN), multi-values joined with `|`: in English and
-  French an _All fields_ file is matched by _Import_ without manual mapping
-  (not in Mongolian: the import's matching does not read Cyrillic labels).
-  The import also takes off the apostrophe that guards a value a spreadsheet
-  would run as a formula, which it used to write into the directory. _Export selection_
-  writes the same headings and values; the menu says when the server left
-  entries out. The export reads nothing more than the list holds (#415)
-
-- _Reset passwords…_: the users list resets the passwords of a selection,
-  one generated password an account through the route of _Reset password_,
-  a change at next sign-in required unless unticked, the panel counting
-  them. The passwords are shown once, in one panel (_Identifier_, _Full
-  name_, _Email_, _Password_), with _Download as CSV_ (`passwords.csv`: the
-  attribute names as headings, the password written as generated) and
-  _Copy_; closing them neither downloaded nor copied asks _Close? The
-  passwords will not be shown again._ The accounts refused are listed by
-  identifier with why. Offered to administrators and to the helpdesk, whose
-  one action on a selection it is; the accounts the caller may not give a
-  password to are left out and counted. The import's line on the accounts
-  created without a password now points to it, under _Just imported_. No
-  mail is sent ([admin guide](docs/admin-guide/users.rst), #412)
-
-- _Group members as a table_: the card of a group lists each member with
-  its full name (a nested group says _Group_), identifier, address and
-  state, the × kept on each row, and pages like the lists over 25.
-  _Export members_ downloads `<group>-members.csv` (_Identifier_, _Full
-  name_, _Email_, _Kind_) of the members the reader sees: a delegated
-  group's reader gets theirs. The card reads the names of the page shown
-  only (accounts by `ids=`, 200 a call); the export reads the rest when
-  clicked
-  ([README](README.md#group-members), #416)
-
-- _Move to…_: the users and groups lists move a selection into one of the
-  organizations you administer, the transit branch left out, as _Claim…_
-  offers them, through the same server route, one entry after the other
-  with the panel counting them; the toast says how many moved, the list
-  shows their new _Department path_, and those refused are listed by
-  identifier with why. Entries you do not administer, and those waiting in
-  transit, which are claimed, are left out; a helpdesk or a reader is not
-  offered it ([admin guide](docs/admin-guide/lists.rst), #417)
-
-- _State at creation_: the New user form has a _Status_ field, Active by
-  default, with the one-line help of _Change state…_ under the state chosen,
-  where the schema's status attribute declares states. The creation names
-  that state, in one request
-  ([linagora/ldap-rest#916](https://github.com/linagora/ldap-rest/issues/916)).
-  The import's Status column comes with #411 (#418)
-
-- _Password policies applied, locked accounts and expiring passwords_: the
-  administrators who manage the password policies apply one to an account
-  (_Password policy_ on its form, _Default policy (<name>)_ first) or to a selection
-  (_Apply a password policy…_, the accounts refused listed by identifier);
-  the card names the policy applied to them, and says to every reader when
-  the password expires. The Overview lists the _Locked accounts_ and the
-  _Passwords expiring soon_ of the caller's branches to their
-  administrators and their helpdesk, not to their readers, with each
-  account's mail and organization, 50 at most (_N+_ when more), each name
-  leading to the card and each row offering _Unlock_ or _Reset password_ to
-  whoever may use them; ldap-rest 2.11.0's listings and `assignedPolicy`
-  ([linagora/ldap-rest#910 to #913](https://github.com/linagora/ldap-rest/pull/914))
-  ([README](README.md#password-policies), #426)
-
-- _Scheduled disables and deletions_: where the server's task runs
-  (ldap-rest's `twake/lifecycleSchedule`, turned on), the
-  Overview's _Upcoming_ lists the accounts of your branches to be disabled
-  or deleted within 30 days, each name leading to the card; an account's
-  card says _Will be disabled on…_ and _Will be deleted on…_; the form
-  takes a disable date from today onwards, as the deletion date, and
-  offers a choice of reminder (_Deployment default_, _No reminder_, 7, 14
-  or 30 days) for an attribute the schema gives the `accountReminderDays`
-  role, which the card says in the same words. _Postpone…_ and _Cancel_
-  are offered on a row to whoever may change the account, judged by the
-  organization the list carries
-  ([linagora/ldap-rest#909](https://github.com/linagora/ldap-rest/issues/909)).
-  Reminders are events
-  ldap-rest publishes, not mails. Nothing of it shows while the task is
-  off ([README](README.md#scheduled-disables-and-deletions), #427)
-
-- _Addressed hand-overs_: _Hand over_ can name the organization the entry
-  is for (_To_) and leave a note for the receiving administrator. The card
-  and the transit listings say _For_ and show the note, the Overview lists
-  first what is for you, the banner's _Transit_ counter counts only what you
-  may claim, and _Claim…_ preselects the addressee. It needs a deployment
-  that turns it on
-  ([README](README.md#addressed-hand-overs)); a local administrator finds in
-  _To_ only the organizations they read, unless the deployment names where
-  to search
-  ([linagora/ldap-rest#906](https://github.com/linagora/ldap-rest/issues/906))
-  (#421)
-
-- _Helpdesk and readers_: an organization can name a helpdesk and readers.
-  The helpdesk sets an account's password, lifts a lock set after failed
-  sign-ins and switches it between Active and Disabled, and nothing else;
-  a reader reads and exports. The banner groups the organizations by role
-  (_You administer_, _You are the helpdesk of_, _Read only_), and the
-  organization's form shows the _Helpdesk_ and _Readers_ fields where the
-  schema declares them; a helpdesk named reader of a sub-organization stays
-  its helpdesk there. It needs a deployment that turns the roles on ([README](README.md#helpdesk-and-readers), #424)
-
-- _Deleted items_: where the server keeps a trash, a deleted account or
-  group is restored, with its groups and roles, or deleted for good from a
-  page of its own, and the delete question says how long it can be
-  restored. It is off in the image by default ([README](README.md#deleted-items), #423)
+  organization ([README](README.md#sorting-and-filtering-a-list), #409)
+- _Export all (N)_ downloads a whole list as CSV, columns shown or all
+  fields; in English and French, _Import_ reads an _All fields_ file back
+  without mapping ([README](README.md#exporting-a-list), #415)
+- _Reset passwords…_ of a selection, for administrators and the helpdesk:
+  generated passwords shown once, to download as CSV or copy; no mail is
+  sent ([README](README.md#passwords-of-a-selection), #412)
+- A group's card lists its members as a table (name, identifier, address,
+  state), paged, with _Export members_ ([README](README.md#group-members),
+  #416)
+- _Status_ on the New user form: the account is created in the state chosen,
+  Active by default (#418)
+- Password policies applied to an account or a selection, named on the card
+  with the password's expiry; the Overview lists _Locked accounts_ and
+  _Passwords expiring soon_ ([README](README.md#password-policies), #426)
+- _Scheduled disables and deletions_, with reminders, on the account's card
+  and the Overview's _Upcoming_; needs ldap-rest's
+  `core/twake/lifecycleSchedule` turned on, and `twakeDisableDate` in the
+  schema for a disable date
+  ([README](README.md#scheduled-disables-and-deletions), #427)
+- _Addressed hand-overs_: _Hand over_ names the organization an entry is
+  for, with a note; off unless the deployment turns it on
+  ([README](README.md#addressed-hand-overs), #421)
+- _Helpdesk and readers_ of an organization: the helpdesk sets passwords,
+  unlocks and enables or disables accounts, readers read and export; off
+  unless the deployment turns the roles on
+  ([README](README.md#helpdesk-and-readers), #424)
+- _Deleted items_: where ldap-rest keeps a trash, a deleted account or group
+  is restored with its groups and roles, or deleted for good; off by default
+  ([README](README.md#deleted-items), #423)
 
 ### Bug Fixes
 
-- _Require a change at next sign-in_ says it needs a policy requiring the
-  change and an identity provider applying it, which Dex does not (#429)
-
-- An account sharing its `uid` with one waiting in the trash signs in, and
-  its _Services_ are its own, with ldap-rest 2.13.0
-  ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))
-
-- Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the branch holding
-  the accounts: from ldap-rest 2.9.0 an account's lock, password expiry and
-  password policy are served only directly under it, and it defaults to
-  `DM_LDAP_BASE`; without it the card shows no lock nor expiry, offers no
+- Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the accounts' branch:
+  from ldap-rest 2.9.0, without it, cards show no lock nor expiry, offer no
   _Unlock_, and every policy applied is refused
   ([README](README.md#password-policies))
+- _Require a change at next sign-in_ says it needs a policy requiring the
+  change and an identity provider applying it, which Dex does not
+  ([README](README.md#a-change-at-next-sign-in), #429)
+- _Import_ takes off the apostrophe guarding a formula-like value instead of
+  writing it into the directory (#415)
+- An account sharing its `uid` with one in the trash signs in and sees its
+  own _Services_
+  ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))
 
 ### Security
 
-- The image moves to ldap-rest 2.12.0, which closes GHSA-5vx3-q2j8-98r8 (a reader
-  could move an organization or its accounts into a branch they administer).
+- The image builds on ldap-rest 2.13.0, past 2.12.0, which closes
+  GHSA-5vx3-q2j8-98r8 (a reader could move an organization or its accounts
+  into a branch they administer).
 
 ## v0.20.1 (2026-12-06)
 
