@@ -1,0 +1,188 @@
+import type { Locator, Page } from '@playwright/test';
+
+import { type ConsolePage, LoginPage, readDownload } from '../pages';
+import { ResetPasswordDialog } from '../pages/dialogs';
+import { ADMIN, ERIC } from '../support/accounts';
+import { servesHistory } from '../support/api';
+import { expect, test } from '../support/fixtures';
+
+const BEFORE = '+33 6 00 00 00 00';
+const AFTER = '+33 6 00 00 00 01';
+
+/** The card's History section, opened, read again until it lists what is expected */
+async function cardHistory(
+  app: ConsolePage,
+  expected: string
+): Promise<Locator> {
+  const fold = app.main.locator('[data-history]');
+  // The server stores a record shortly after the write it audits: the card is read again until
+  // the section lists it.
+  await expect(async () => {
+    await app.reload();
+    await fold.locator('summary').click();
+    await expect(fold.locator('[data-history-record]').first()).toContainText(
+      expected,
+      { timeout: 2_000 }
+    );
+  }).toPass({ timeout: 30_000 });
+  return fold;
+}
+
+/** Changes Mobile on the card shown, as its form does */
+async function editMobile(app: ConsolePage, value: string): Promise<void> {
+  await app.entry().action('Edit').click();
+  const form = app.form();
+  await form.fill('Mobile', value);
+  await form.submit();
+  await app.expectToast('Saved');
+}
+
+/** The History page's records, as their lines read */
+function records(page: Page): Locator {
+  return page.locator('[data-main] [data-history-record]');
+}
+
+/**
+ * History (#419): the records of ldap-rest's audit plugin, stored in the stack's PostgreSQL.
+ * A local administrator's changes are made as the administrator of a branch of the test's own
+ * (`tenant`), standing for sophie.martin: the seed stays as it is.
+ */
+test.describe('HISTORY changes recorded by the server (#419)', () => {
+  test.beforeEach(async ({ page }) => {
+    // The stack serves the History, as a deployment may: one that does not has no History.
+    await new LoginPage(page).loginAs(ADMIN);
+    test.skip(!(await servesHistory(page)), 'no History on this server');
+  });
+
+  test('HISTORY-01 an edit by a local administrator is on the card, old and new values, and on the History page', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const user = await directory.createUser({
+      org: tenant.org,
+      extra: { mobile: BEFORE },
+    });
+    const app = await new LoginPage(page).loginAs(
+      tenant.admin,
+      `users/${user.uid}`
+    );
+    await editMobile(app, AFTER);
+
+    const fold = await cardHistory(app, 'Changed');
+    const record = fold.locator('[data-history-record]').first();
+    await expect(record.locator('.dc-history-changes li')).toContainText([
+      `Mobile: ${BEFORE} → ${AFTER}`,
+    ]);
+    await expect(record.locator('.dc-history-meta')).toContainText(
+      `${tenant.admin.uid} · ${tenant.org.path}`
+    );
+
+    await app.navItem('History').click();
+    await expect(app.mainHeading).toHaveText('History');
+    await page
+      .getByRole('textbox', { name: 'Changed by', exact: true })
+      .fill(tenant.admin.uid);
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    const listed = records(page).filter({ hasText: user.uid });
+    await expect(listed.first()).toContainText(`Mobile: ${BEFORE} → ${AFTER}`);
+    await expect(
+      listed.first().getByRole('link', { name: user.uid })
+    ).toHaveAttribute('href', `#/users/${encodeURIComponent(user.uid)}`);
+  });
+
+  test("HISTORY-02 eric.dubois's History lists Engineering's changes only", async ({
+    page,
+    directory,
+    tenant,
+    loginInNewContext,
+  }) => {
+    // A change outside Engineering, made by the administrator of the whole directory
+    const user = await directory.createUser({
+      org: tenant.org,
+      extra: { mobile: BEFORE },
+    });
+    const admin = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
+    await editMobile(admin, AFTER);
+    await cardHistory(admin, 'Changed');
+
+    const eric = await loginInNewContext(ERIC, 'history');
+    await expect(eric.mainHeading).toHaveText('History');
+    const listed = eric.main.locator('[data-history-record]');
+    // Read: the records, or what stands for none, not the loading message
+    await expect(
+      eric.main.locator('[data-list] p.dc-empty', { hasText: /^Loading/ })
+    ).toHaveCount(0);
+    await expect(listed.filter({ hasText: user.uid })).toHaveCount(0);
+    // Each one in Engineering, or moved into or out of it
+    for (const meta of await listed
+      .locator('.dc-history-meta')
+      .allTextContents())
+      expect(meta).toMatch(/(· |→ )Engineering/);
+  });
+
+  test('HISTORY-03 a password reset is recorded with no value', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const user = await directory.createUser({ org: tenant.org });
+    const app = await new LoginPage(page).loginAs(
+      tenant.admin,
+      `users/${user.uid}`
+    );
+    const password = 'H1story-Passw0rd!';
+    const dialog = new ResetPasswordDialog(page);
+    await app.entry().action('Reset password').click();
+    await dialog.expectOpen();
+    await dialog.passwordInput.fill(password);
+    await dialog.forceChange.uncheck();
+    await dialog.confirmButton.click();
+    await app.expectToast('Password changed');
+
+    const fold = await cardHistory(app, 'Changed');
+    const record = fold.locator('[data-history-record]').first();
+    await expect(record.locator('.dc-history-changes li')).toContainText([
+      'Password: changed (the value is not recorded)',
+    ]);
+    await expect(fold).not.toContainText(password);
+  });
+
+  test('HISTORY-04 the History page exports what its filters keep as a CSV file', async ({
+    page,
+    directory,
+    tenant,
+  }) => {
+    const user = await directory.createUser({
+      org: tenant.org,
+      extra: { mobile: BEFORE },
+    });
+    const app = await new LoginPage(page).loginAs(
+      tenant.admin,
+      `users/${user.uid}`
+    );
+    await editMobile(app, AFTER);
+    await cardHistory(app, 'Changed');
+
+    await app.open('history');
+    await page
+      .getByRole('textbox', { name: 'Changed by', exact: true })
+      .fill(tenant.admin.uid);
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    await expect(records(page).first()).toContainText(user.uid);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Export CSV', exact: true }).click(),
+    ]);
+    expect(file.suggestedFilename()).toMatch(
+      /^history-\d{4}-\d{2}-\d{2}\.csv$/
+    );
+    const text = await readDownload(file);
+    expect(text).toContain(
+      'Time (UTC),Changed by,Change,Entry type,Entry,DN,Organization,Details'
+    );
+    expect(text).toContain(`${tenant.admin.uid},Changed,Account,${user.uid},`);
+    expect(text).toContain(`Mobile: ${BEFORE} → ${AFTER}`);
+    await app.expectToast(/changes? exported$/);
+  });
+});

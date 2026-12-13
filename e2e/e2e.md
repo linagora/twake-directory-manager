@@ -165,6 +165,13 @@ Not in the plan (#414). The entries found are the test's own, in its tenant's or
 - [x] TRASH-01 (P1) A deleted account is restored with its groups, from Deleted items — `trash.spec.ts` (the delete question says it can be restored; skipped without a trash, #423)
 - [x] TRASH-02 (P2) A deleted account is deleted for good — `trash.spec.ts`
 
+## History
+
+- [x] HISTORY-01 (P1) An edit by a local administrator on an account of their branch is on the card's History, opened, with the old and new values, by them and in their organization, and on the History page filtered by _Changed by_, linked to the card — `history.spec.ts` (the tenant stands for sophie.martin; the stack stores the History in its PostgreSQL, skipped without it, #419)
+- [x] HISTORY-02 (P1) eric.dubois's History lists Engineering's changes only: an account of another branch, changed by admin, is not listed — `history.spec.ts`
+- [x] HISTORY-03 (P2) A password reset is recorded as _Password: changed (the value is not recorded)_, the password nowhere — `history.spec.ts`
+- [x] HISTORY-04 (P2) _Export CSV_ saves the records the filters keep, `history-<date>.csv`, the change line in its Details — `history.spec.ts`
+
 ## Scheduled disables and deletions
 
 - [x] LIFE-01 (P1) A Disable date set to tomorrow on an account's form (refused in the past, as the deletion date) is said on its card, "Will be disabled on …", and listed under the Overview's Upcoming, To be disabled, its name leading to the card — `lifecycle.spec.ts` (the stack loads ldap-rest's `lifecycleSchedule` with its task on, hourly, its first run an hour after start-up; the console shows nothing of a task off, #427)
