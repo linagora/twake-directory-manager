@@ -341,11 +341,6 @@ export class RenameActions {
    * @param card the card holding the menu, on a page drawing more than one
    */
   private async refreshCard(card = '[data-main]'): Promise<void> {
-    // A DOM that tells the replaced address as a `hashchange` (happy-dom
-    // does, from a task of its own) redraws the page itself, and a drawing
-    // started later wins over this one, which would then draw nothing: let
-    // it go first, so that the drawing awaited here is the last.
-    await new Promise(resolve => setTimeout(resolve));
     await this.ctx.refresh();
     // Not behind a panel open meanwhile, which holds the keyboard.
     if (this.ctx.panel.isOpen()) return;

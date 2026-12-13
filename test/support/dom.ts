@@ -70,6 +70,43 @@ mediaQueryList.addEventListener = function (
   );
 } as typeof mediaQueryList.addEventListener;
 
+// happy-dom tells a `pushState` or `replaceState` that changes the hash as a
+// `hashchange`, from a task of its own; a browser never does. The console
+// names a page drawn already with them (its `record()`), and that event made
+// it draw the page a second time, which could win over the drawing a test
+// awaited. The address each of them leaves is noted here, and its event is
+// stopped before any listener sees it: this listener is the window's first
+// in the capture phase, which runs before the others. A hash changed by
+// navigation (`location.hash = …`, a link, Back) is not noted, and its event
+// reaches the console as in a browser. What is noted is forgotten after each
+// test (`mochaHooks`), so that a happy-dom which stopped firing these events
+// would not leave notes to swallow a real one later.
+const silentHashChanges: string[] = [];
+const historyPrototype = Object.getPrototypeOf(window.history) as History;
+for (const method of ['pushState', 'replaceState'] as const) {
+  const original = historyPrototype[method];
+  historyPrototype[method] = function (
+    this: History,
+    ...args: Parameters<History['pushState']>
+  ): void {
+    const before = window.location.href;
+    const hash = window.location.hash;
+    original.apply(this, args);
+    if (window.location.hash !== hash)
+      silentHashChanges.push(`${before} ${window.location.href}`);
+  };
+}
+window.addEventListener(
+  'hashchange',
+  event => {
+    const index = silentHashChanges.indexOf(`${event.oldURL} ${event.newURL}`);
+    if (index < 0) return;
+    silentHashChanges.splice(index, 1);
+    event.stopImmediatePropagation();
+  },
+  true
+);
+
 // No test reaches the network: a request nothing mocked is refused at once,
 // in nock's words, rather than sent to whatever listens on the port — or
 // to nothing, and failing late as a connection refused.
@@ -104,6 +141,8 @@ export const mochaHooks = {
     document.head.replaceChildren();
     document.title = '';
     document.documentElement.lang = '';
+    // An event still due is sent with the reset's own, to no console.
+    silentHashChanges.length = 0;
     window.location.hash = '';
   },
 };

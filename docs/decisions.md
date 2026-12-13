@@ -387,3 +387,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-13 (#428: "The QA stack gets the schema amendment and the plugin so that the e2e covers it"); the agent (this PR) for the image's default, to be confirmed by Xavier Guimard in review.
 - Why: the e2e suite covers the feature on the stack CI starts; a deployment without the amended schema would refuse every rule.
 - Scope: `scripts/qa-environment`, the e2e suite; README and admin guide say what a deployment adds.
+
+## 2026-12-13, [Tech] The unit tests' DOM sends no `hashchange` for `pushState` and `replaceState` (#449)
+
+- Decision: happy-dom tells a `pushState` or `replaceState` that changes the hash as a `hashchange`, from a timer of its own, which a browser never does. `test/support/dom.ts` wraps both methods on happy-dom's `History` prototype to note the change they make (old and new address), and a capture listener on the window, registered before any other, stops the matching event before any listener sees it; a hash changed by navigation (`location.hash = …`, a link, Back) still sends its event. The notes are forgotten after each test, so that a happy-dom that stopped sending these events would not leave notes to swallow a real one. `refreshCard()` (`src/actions/rename.ts`, #444) no longer waits a task before drawing the card again after a rename or a move: the wait was only there to let that event's redraw go first. The tests that allowed the page to be drawn twice after the console named it with `pushState`/`replaceState` (a deletion, a creation and the tree's selection of an organization) again expect the card read once.
+- Decided by: Xavier Guimard, 2026-12-13 (#449); the agent (this PR) for the way the harness does it, to be confirmed by Xavier Guimard in review.
+- Why: test-only behaviour belongs to the test harness, not to the console's code; the spurious redraw also let those tests pass whatever redraw won.
+- Scope: `test/support/dom.ts`, `src/actions/rename.ts`, `test/actions/deletion.test.ts`, `test/actions/forms.test.ts`, `test/views/organizations.test.ts`; no change for users.
