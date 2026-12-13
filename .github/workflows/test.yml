@@ -260,15 +260,28 @@ jobs:
             exit 1
           fi
           # ingress-nginx waits for a long move (linagora/ldap-rest#953),
-          # and an annotation of the user's own wins over the chart's.
+          # and an annotation of the user's own wins over the chart's, the
+          # other one kept; 0 sets none; every annotation is a string.
           ingress=$(helm template test helm/twake-directory-manager "$@" \
             -s templates/ingress.yaml)
           grep -q 'proxy-read-timeout: "300"' <<< "$ingress"
           grep -q 'proxy-send-timeout: "300"' <<< "$ingress"
           ingress=$(helm template test helm/twake-directory-manager "$@" \
-            -s templates/ingress.yaml --set-string \
+            -s templates/ingress.yaml --set \
             'ingress.annotations.nginx\.ingress\.kubernetes\.io/proxy-read-timeout=900')
           grep -q 'proxy-read-timeout: "900"' <<< "$ingress"
+          grep -q 'proxy-send-timeout: "300"' <<< "$ingress"
+          ingress=$(helm template test helm/twake-directory-manager "$@" \
+            -s templates/ingress.yaml --set ingress.proxyTimeout=0)
+          if grep -q 'proxy-' <<< "$ingress"; then
+            echo "ingress.proxyTimeout=0 rendered a proxy timeout" >&2
+            exit 1
+          fi
+          if helm template test helm/twake-directory-manager "$@" \
+            --set ingress.proxyTimeout=abc > /dev/null 2>&1; then
+            echo "ingress.proxyTimeout=abc rendered" >&2
+            exit 1
+          fi
           # A credential the ConfigMap already sets is refused, not shadowed.
           if helm template test helm/twake-directory-manager "$@" \
             --set extraEnv.FOO=a --set secrets.extraEnv.FOO=b > /dev/null 2>&1; then

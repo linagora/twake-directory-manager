@@ -62,7 +62,7 @@ Built on ldap-rest 2.13.0.
   is restored with its groups and roles, or deleted for good; off by default
   ([README](README.md#deleted-items), #423)
 - Helm chart: `ingress.proxyTimeout`, 300 s, has ingress-nginx wait for a
-  large organization move ([README](README.md#kubernetes))
+  large organization move ([README](README.md#kubernetes), #461)
 
 ### Bug Fixes
 
