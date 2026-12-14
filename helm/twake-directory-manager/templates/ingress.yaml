@@ -3,9 +3,27 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "tdm.fullname" . }}
-  {{- with .Values.ingress.annotations }}
+  {{- /* ingress-nginx's wait for an answer, which other controllers ignore;
+       an annotation of ingress.annotations wins over it. */}}
+  {{- $annotations := deepCopy (.Values.ingress.annotations | default dict) }}
+  {{- $timeout := .Values.ingress.proxyTimeout | default 0 }}
+  {{- if or (and (kindIs "string" $timeout) (not (regexMatch "^[0-9]+$" $timeout))) (lt (int $timeout) 0) }}
+  {{- fail "ingress.proxyTimeout is a number of seconds, 0 for the controller's default" }}
+  {{- end }}
+  {{- if gt (int $timeout) 0 }}
+  {{- $annotations = merge $annotations (dict
+        "nginx.ingress.kubernetes.io/proxy-read-timeout" (toString (int $timeout))
+        "nginx.ingress.kubernetes.io/proxy-send-timeout" (toString (int $timeout))) }}
+  {{- end }}
+  {{- /* Strings, whatever was given: Kubernetes refuses a number or a
+       boolean as an annotation's value; a null one is none. */}}
+  {{- with $annotations }}
   annotations:
-    {{- toYaml . | nindent 4 }}
+    {{- range $key, $value := . }}
+    {{- if not (kindIs "invalid" $value) }}
+    {{ $key }}: {{ toString $value | quote }}
+    {{- end }}
+    {{- end }}
   {{- end }}
 spec:
   {{- with .Values.ingress.ingressClassName }}

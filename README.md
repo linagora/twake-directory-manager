@@ -235,9 +235,22 @@ server did the rename or move but left some references behind (`207`), the
 panel says so and _Retry_ sends the same request, which finishes them. A
 move needs `core/ldap/departmentSync` (_Plugins_): ldap-rest answers every
 move with `503` without it (its [organizations
-documentation](https://github.com/linagora/ldap-rest/blob/v2.12.0/docs/usage/plugins/ldap/organizations.md#move-organization)),
+documentation](https://github.com/linagora/ldap-rest/blob/v2.13.1/docs/usage/plugins/ldap/organizations.md#move-organization)),
 which the panel says. Organizations are not renamed: ldap-rest publishes no
 route.
+
+A large move takes time, as the server answers once every entry under the
+organization follows: about 4 ms an account, 24 ms for one covered by
+[groups from a rule](#groups-from-a-rule), so some 36 s for 1,500 of those
+([linagora/ldap-rest#953](https://github.com/linagora/ldap-rest/issues/953)).
+A move answered `504` or `502` (a proxy that stopped waiting, or a server
+not reached: the console cannot tell) may still be running: the panel says
+so and offers no second _Move_, the tree is read again, and so is the card
+on _Close_; reload the page a minute later to see where it stands, and move
+it again only if it did not. ingress-nginx waits 60 s by default: the Helm
+chart raises it to 300 s (`ingress.proxyTimeout`, see
+[Kubernetes](#kubernetes)); raise it, or another proxy's timeout, for larger
+moves.
 
 ### Searching the directory
 
@@ -815,6 +828,15 @@ instance (see [above](#the-api-alone-on-another-port) and
 [values.yaml](helm/twake-directory-manager/values.yaml)). Each instance's
 `extraEnv` and `secretEnv` take the place of the common settings; the chart
 refuses at render what the image or ldap-rest would refuse at start.
+
+`ingress.proxyTimeout`, 300 s by default, is how long ingress-nginx waits
+for an answer (its `proxy-read-timeout` and `proxy-send-timeout`, which
+other controllers ignore, and which `ingress.annotations` overrides): a
+large organization move outlasts its own default of 60 s (see [Renaming and
+moving](#renaming-and-moving)); `0` keeps the controller's default. The
+chart renders every annotation as a string. F5 NGINX Ingress reads
+`nginx.org/proxy-read-timeout` instead, and Traefik v3 its
+serversTransport's `forwardingTimeouts.responseHeaderTimeout`.
 
 A directory's own schemas are mounted with `extraVolumes` and
 `extraVolumeMounts`, and named in `extraEnv`. `fullnameOverride` names the

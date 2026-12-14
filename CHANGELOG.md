@@ -61,6 +61,8 @@ Requires ldap-rest 2.14.0 (was 2.1.0): upgrade the server first
 - _Deleted items_: where ldap-rest keeps a trash, a deleted account or group
   is restored with its groups and roles, or deleted for good; off by default
   ([README](README.md#deleted-items), #423)
+- Helm chart: `ingress.proxyTimeout`, 300 s, has ingress-nginx wait for a
+  large organization move ([README](README.md#kubernetes), #461)
 
 ### Bug Fixes
 

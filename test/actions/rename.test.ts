@@ -784,6 +784,106 @@ describe('actions/rename', () => {
       expect(error(body)).to.not.include('departmentSync');
     });
 
+    /** The sentence of a move left unanswered, on feat-4-org. */
+    const noAnswer =
+      'The server did not answer in time: the move of Sales / feat-4-org may still be running. Reload the page in a minute to see where it stands, and move it again only if it did not.';
+
+    for (const status of [504, 502])
+      it(`should say a move left unanswered (${status}) as perhaps running, hold Move back, and read the tree and the card again`, async () => {
+        // The server moved it, but its answer never came back.
+        let gone = false;
+        const mounted = await page(org, {
+          answers: server => {
+            server
+              .get(exactly(org))
+              .reply(() =>
+                gone
+                  ? [404, { error: 'Not found' }]
+                  : [200, node(org, 'Sales / feat-4-org')]
+              );
+          },
+        });
+        const { root, server, calls, state } = mounted;
+        let tries = 0;
+        server.post(/\/move$/).reply(() => {
+          tries++;
+          gone = state.moved = true;
+          return [status, '<html><body>Gateway Time-out</body></html>'];
+        });
+        const { body, panel } = await moving(mounted);
+        choose(body, engineering);
+        const listed = calls.filter(call =>
+          call.startsWith('organizationChildren(')
+        ).length;
+        click(body, 'button[type="submit"]');
+        await until(() => !!body.querySelector('[data-no-answer]'));
+        expect(body.querySelector('[data-no-answer]')?.textContent).to.equal(
+          noAnswer
+        );
+        // Close alone, described by the sentence, with the focus, and no
+        // longer held: no Move to send it again.
+        expect(body.querySelector('button[type="submit"]')).to.be.null;
+        const close = body.querySelector<HTMLButtonElement>('[data-cancel]');
+        expect(close?.disabled).to.equal(false);
+        expect(close?.getAttribute('aria-describedby')).to.equal(
+          'dc-no-answer'
+        );
+        expect(document.activeElement).to.equal(close);
+        await until(() => {
+          const after = calls
+            .filter(call => call.startsWith('organizationChildren('))
+            .slice(listed);
+          return (
+            after.includes(`organizationChildren(${sales})`) &&
+            after.includes(`organizationChildren(${engineering})`)
+          );
+        });
+        expect(
+          root.querySelector('[data-org-detail] [data-move-organization]')
+        ).to.not.equal(null);
+        click(body, '[data-cancel]');
+        await until(() => panel.hidden);
+        // The card, read again, says the organization gone: no Move… on it.
+        await until(
+          () =>
+            root.querySelector('[data-org-detail]')?.textContent ===
+            'This entry no longer exists'
+        );
+        expect(
+          root.querySelector('[data-org-detail] [data-move-organization]')
+        ).to.equal(null);
+        expect(tries).to.equal(1);
+        expect(toast(root)).to.equal('');
+      });
+
+    it('should say a move left unanswered as a toast once another panel replaced its own', async () => {
+      const mounted = await page(org);
+      const { root, app, server } = mounted;
+      const answer = gate();
+      server.post(/\/move$/).reply(async () => {
+        await answer.opened;
+        return [504, '<html><body>Gateway Time-out</body></html>'];
+      });
+      const { body, title, panel } = await moving(mounted);
+      choose(body, engineering);
+      click(body, 'button[type="submit"]');
+      // A panel opened over it, as the console may.
+      (
+        app as unknown as {
+          panel: { open(title: string, build: () => void): void };
+        }
+      ).panel.open('Another panel', () => undefined);
+      answer.open();
+      await until(() => toast(root) !== '');
+      expect(toast(root)).to.equal(noAnswer);
+      // The panel reached meanwhile stays, and so does the page.
+      expect(title.textContent).to.equal('Another panel');
+      expect(panel.hidden).to.be.false;
+      expect(window.location.hash).to.equal(
+        `#/organizations/${encodeURIComponent(org)}`
+      );
+    });
+
     it('should leave a page reached meanwhile where it is', async () => {
       const mounted = await page(org);
       mounted.server.post(/\/move$/).reply(() => {

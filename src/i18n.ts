@@ -736,6 +736,8 @@ const en: Catalogue = {
     '{name} is moved under {organization}, but some entries under it still show the former path. Retry to finish updating them.',
   'orgMove.unavailable':
     'The server cannot move organizations: it does not load core/ldap/departmentSync, which updates the entries under them.',
+  'orgMove.noAnswer':
+    'The server did not answer in time: the move of {name} may still be running. Reload the page in a minute to see where it stands, and move it again only if it did not.',
   'transit.target': 'Into the organization',
   'transit.noTarget': 'You write in no organization that could take it',
   'transit.claimed': '{name} moved to {organization}',
@@ -1723,6 +1725,8 @@ const fr: Catalogue = {
     '{name} est déplacée sous {organization}, mais des entrées qu’elle contient affichent encore l’ancien chemin. Réessayez pour finir leur mise à jour.',
   'orgMove.unavailable':
     'Le serveur ne peut pas déplacer d’organisation : il ne charge pas core/ldap/departmentSync, qui met à jour les entrées qu’elles contiennent.',
+  'orgMove.noAnswer':
+    'Le serveur n’a pas répondu à temps : le déplacement de {name} est peut-être encore en cours. Rechargez la page dans une minute pour voir où il en est, et ne la déplacez de nouveau que s’il n’a pas eu lieu.',
   'transit.target': 'À l’organisation',
   'transit.noTarget':
     'Vous n’écrivez dans aucune organisation qui puisse l’accueillir',
@@ -2607,6 +2611,8 @@ const mn: Catalogue = {
     '{name}-г {organization}-ийн доор шилжүүллээ, гэхдээ доторх зарим бичлэг хуучин замыг харуулсаар байна. Шинэчлэлтийг дуусгахын тулд дахин оролдоно уу.',
   'orgMove.unavailable':
     'Сервер байгууллага шилжүүлж чадахгүй: доторх бичлэгүүдийг шинэчилдэг core/ldap/departmentSync-г ачаалаагүй байна.',
+  'orgMove.noAnswer':
+    'Сервер цагтаа хариу өгсөнгүй: {name}-г шилжүүлэх ажил үргэлжилсээр байж магадгүй. Хаана хүрснийг харахын тулд нэг минутын дараа хуудсыг дахин ачаална уу, шилжээгүй бол л дахин шилжүүлээрэй.',
   'transit.target': 'Байгууллага руу',
   'transit.noTarget': 'Үүнийг хүлээн авах байгууллагад танд бичих эрх алга',
   'transit.claimed': '{name}-г {organization} руу шилжүүллээ',

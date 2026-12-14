@@ -93,6 +93,20 @@ function withoutDepartmentSync(err: unknown): boolean {
 }
 
 /**
+ * Whether a move went unanswered: a `504`, or a `502`. A large move outlasts
+ * a proxy's default wait (ingress-nginx gives up after 60 s,
+ * linagora/ldap-rest#953), and the server goes on moving; but who gave up is
+ * not known, and a `502` is as often a server never reached. The move may be
+ * running, done, or never started: only a reload tells.
+ *
+ * @param err what the request threw
+ */
+function unanswered(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status;
+  return status === 502 || status === 504;
+}
+
+/**
  * Say a refusal under the field of the panel, the field marked invalid and
  * described by it, the focus on it; or take it away.
  *
@@ -436,8 +450,9 @@ export class RenameActions {
    * {@link moveTargets}), less the organization itself, those under it, the
    * one it hangs from and the transit branch. The server moves what lies
    * under it and updates the Department of every entry attached there
-   * before it answers. A refusal is said in the panel, which stays; once
-   * moved, the tree is read again where it left and where it went, and the
+   * before it answers. A refusal is said in the panel, which stays; a move
+   * left unanswered (`504`, `502`) is said as perhaps running, Move held
+   * back, and the card read again on Close; once moved, the tree is read again where it left and where it went, and the
    * moved organization selected, when the panel closes.
    *
    * @param entity the organizations' entity
@@ -501,6 +516,8 @@ export class RenameActions {
     let target: Target | undefined;
     let running = false;
     let moved: { dn: string; into: string } | undefined;
+    // Left unanswered: the card behind may show an organization gone.
+    let unsure = false;
     const submitOf = (): HTMLButtonElement | null | undefined =>
       ctx.panel
         .parts()
@@ -649,6 +666,23 @@ export class RenameActions {
                   ctx.panel.close();
                 } else this.unfinished(body, left, send, done, entity);
               } catch (err) {
+                if (unanswered(err)) {
+                  // Move stays held: the server may still be at it.
+                  const said = t('orgMove.noAnswer', { name: path });
+                  background(
+                    () => this.reread(parent, into.dn),
+                    'organizationMoved',
+                    ctx.report
+                  );
+                  if (!own()) {
+                    ctx.toast(said, true);
+                    return;
+                  }
+                  unsure = true;
+                  holdWhile(ctx, body, false);
+                  this.noAnswer(body, said);
+                  return;
+                }
                 running = false;
                 const message = withoutDepartmentSync(err)
                   ? t('orgMove.unavailable')
@@ -679,7 +713,57 @@ export class RenameActions {
           'organizationMoved',
           ctx.report
         );
+      // Read again, the card no longer offers Move… on an organization
+      // gone: a second move would run the first one's again.
+      else if (unsure && this.onCard(dn))
+        background(
+          () => this.refreshCard('[data-org-detail]'),
+          'organizationMoved',
+          ctx.report
+        );
     });
+  }
+
+  /**
+   * A move left unanswered, which may still be running: the panel says so,
+   * with Close alone, which the sentence describes and which has the focus;
+   * no Move, which would send it again.
+   *
+   * @param body the panel's body
+   * @param said what happened, and what to do
+   */
+  private noAnswer(body: HTMLElement, said: string): void {
+    const { ctx } = this;
+    render(
+      body,
+      html`
+      <div class="dc-form">
+        <p id="dc-no-answer" data-no-answer>${said}</p>
+        <div class="dc-form-actions">
+          <button type="button" class="dc-button" data-cancel
+            aria-describedby="dc-no-answer">${ctx.t('app.close')}</button>
+        </div>
+      </div>`
+    );
+    const close = body.querySelector<HTMLButtonElement>('[data-cancel]');
+    close?.addEventListener('click', () => ctx.panel.close());
+    close?.focus();
+  }
+
+  /**
+   * Read the tree again where an organization left and where it went.
+   *
+   * @param parent the organization it left
+   * @param into the one it went under
+   */
+  private async reread(
+    parent: string | undefined,
+    into: string
+  ): Promise<void> {
+    const tree = this.ctx.tree();
+    if (!tree) return;
+    if (parent) await tree.refresh(parent).catch(() => []);
+    await tree.refresh(into).catch(() => []);
   }
 
   /**
@@ -697,20 +781,24 @@ export class RenameActions {
     parent: string | undefined,
     moved: { dn: string; into: string }
   ): Promise<void> {
-    const { ctx } = this;
-    const route = this.address();
-    if (
-      route.view !== 'organizations' ||
-      !route.id ||
-      comparableDn(route.id) !== comparableDn(dn)
-    )
-      return;
-    const tree = ctx.tree();
-    if (tree) {
-      if (parent) await tree.refresh(parent).catch(() => []);
-      await tree.refresh(moved.into).catch(() => []);
-    }
-    ctx.record(`organizations/${encodeURIComponent(moved.dn)}`, true);
+    if (!this.onCard(dn)) return;
+    await this.reread(parent, moved.into);
+    this.ctx.record(`organizations/${encodeURIComponent(moved.dn)}`, true);
     await this.refreshCard('[data-org-detail]');
+  }
+
+  /**
+   * Whether the organizations page is still the one on screen, on this
+   * organization's card.
+   *
+   * @param dn the organization
+   */
+  private onCard(dn: string): boolean {
+    const route = this.address();
+    return (
+      route.view === 'organizations' &&
+      !!route.id &&
+      comparableDn(route.id) === comparableDn(dn)
+    );
   }
 }

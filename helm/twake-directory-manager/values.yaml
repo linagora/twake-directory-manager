@@ -24,6 +24,16 @@ ingress:
   # The certificate is read from <release>-tls.
   tls: false
   annotations: {}
+  # Seconds the proxy waits for the server's answer, as ingress-nginx's
+  # proxy-read-timeout and proxy-send-timeout annotations (other controllers
+  # ignore them; one set in annotations wins). Its default, 60 s, cuts a
+  # large organization move short: about 24 ms an account covered by groups
+  # from a rule, 36 s for 1,500 of them, and the server goes on moving
+  # behind a 504. 0 leaves the controller's default. F5 NGINX Ingress reads
+  # nginx.org/proxy-read-timeout instead: set it in annotations. Traefik
+  # (v3) sets no such limit unless its serversTransport does
+  # (serversTransport.forwardingTimeouts.responseHeaderTimeout).
+  proxyTimeout: 300
   # Traefik only: a Middleware sending the bare host to the console. The
   # image redirects / to /static/console/ itself, so this is only
   # needed for a consolePath of its own. Reference it from the router's
