@@ -478,3 +478,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-14 (#465, the type); the agent (this PR) for the details, to be confirmed by Xavier Guimard in review.
 - Why: _Cn_, _Sn_, _Uid_ stood where the same account, a line above, said _Common name_, _Last name_, _Identifier_.
 - Scope: desktop and mobile, the History page, the cards' section and the CSV export (`src/components/HistoryList.ts`). No CHANGELOG entry: the History is itself unreleased (#419).
+
+## 2026-12-14, [UX] The History says a rename as a rename (#464)
+
+- Decision: amends _What the History offers and how it says a change_ (#419). The server records any change of DN (modrdn) as `moved`, a new parent or a new name alike, and keeps no former DN. A `moved` record with no `orgTo` whose deltas change the attribute naming the entry (the first RDN's, whatever its case) is said _Renamed_ (_Renommage_); one with `orgTo` stays _Moved_, `A → B`, its identifier's line saying a new name if there is one; one with neither, as the server says it, _Moved_. The page, the cards' section and the CSV's _Change_ column say the same word. The _Change_ filter keeps the server's values: its `moved` option reads _Moved or renamed_ and keeps both.
+- Decided by: Xavier Guimard, 2026-12-14 (#464); the agent (this PR) for telling a rename by the naming attribute's delta, the record carrying no former DN, to be confirmed by Xavier Guimard in review.
+- Why: renaming an account read _Moved_, the reader looking in vain for where it went.
+- Scope: desktop and mobile, the History page and its filter, the cards' section and the CSV export (`src/components/HistoryList.ts`, `src/views/history.ts`, `src/i18n.ts`); the admin guide. No CHANGELOG entry: the History is itself unreleased (#419).

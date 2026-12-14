@@ -120,8 +120,11 @@ export class HistoryView {
               <option value="">${any}</option>
               ${OPERATIONS.map(
                 value =>
+                  // The server's `moved` is a rename too (#464)
                   html`<option value="${value}">${t(
-                    `history.operation.${value}`
+                    value === 'moved'
+                      ? 'history.filter.moved'
+                      : `history.operation.${value}`
                   )}</option>`
               )}
             </select>

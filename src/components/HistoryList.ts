@@ -156,6 +156,26 @@ function withoutPlaceholder(
   return added?.length || removed?.length ? left : undefined;
 }
 
+/**
+ * Whether a move only renamed its entry (#464): the server says `moved` for
+ * any change of DN, a new parent or a new name. It records no former DN, but
+ * the change of the attribute naming the entry, and `orgTo` when the
+ * organization changed: a new name with the organization kept is a rename.
+ * One that changed both stays a move, its identifier's line saying the rename.
+ */
+function renamed(record: AuditRecord): boolean {
+  if (record.operation !== 'moved' || record.orgTo) return false;
+  const naming = record.dn
+    .slice(0, record.dn.indexOf('='))
+    .trim()
+    .toLowerCase();
+  return Object.entries(record.deltas ?? {}).some(
+    ([name, delta]) =>
+      name.toLowerCase() === naming &&
+      !!(delta.added?.length || delta.removed?.length)
+  );
+}
+
 /** One attribute's change, in words. */
 function changeLine(
   naming: HistoryNaming,
@@ -266,7 +286,9 @@ export function describeRecord(
     .map(dn => naming.pathOf(dn))
     .join(' → ');
   return {
-    operation: known(`history.operation.${record.operation}`, record.operation),
+    operation: renamed(record)
+      ? t('history.operation.renamed')
+      : known(`history.operation.${record.operation}`, record.operation),
     kind: known(`history.type.${record.type}`, record.type),
     name: rdnValue(record.dn),
     who: record.actor || t('history.automatic'),

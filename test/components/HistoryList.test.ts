@@ -265,13 +265,42 @@ describe('HistoryList', () => {
     const odd = describeRecord(
       {
         ...changed,
-        operation: 'renamed' as AuditRecord['operation'],
+        operation: 'merged' as AuditRecord['operation'],
         type: 'thing',
       },
       naming()
     );
-    expect(odd.operation).to.equal('renamed');
+    expect(odd.operation).to.equal('merged');
     expect(odd.kind).to.equal('thing');
+  });
+
+  it('should say a move that only renamed its entry as a rename (#464)', () => {
+    const bob = `uid=bob,${users}`;
+    const move = (record: Partial<AuditRecord>, language = 'en'): string =>
+      describeRecord(
+        {
+          ...changed,
+          dn: bob,
+          operation: 'moved',
+          org: sales,
+          deltas: { uid: { removed: ['alice'], added: ['bob'] } },
+          ...record,
+        },
+        naming(language)
+      ).operation;
+    expect(move({})).to.equal('Renamed');
+    expect(move({}, 'fr')).to.equal('Renommage');
+    // The attribute naming the entry, whatever its case
+    expect(
+      move({ deltas: { UID: { removed: ['alice'], added: ['bob'] } } })
+    ).to.equal('Renamed');
+    // A new organization: a move, renamed or not
+    expect(move({ orgTo: engineering })).to.equal('Moved');
+    // No new name recorded: a move, as the server says
+    expect(move({ deltas: {} })).to.equal('Moved');
+    expect(
+      move({ deltas: { mobile: { removed: ['+33 1'], added: ['+33 2'] } } })
+    ).to.equal('Moved');
   });
 
   it('should link to an entry still there, and name an entry deleted', () => {

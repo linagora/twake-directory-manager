@@ -304,6 +304,12 @@ describe('views/history', () => {
       [200, { entries: [] }],
       [200, { entries: [changed] }],
     ]);
+    // The server's move is a rename too (#464)
+    const operations = field(root, 'operation') as unknown as HTMLSelectElement;
+    expect(
+      Array.from(operations.options).find(option => option.value === 'moved')
+        ?.textContent
+    ).to.equal('Moved or renamed');
     field(root, 'actor').value = ' sophie.martin ';
     field(root, 'operation').value = 'changed';
     field(root, 'type').value = 'account';
