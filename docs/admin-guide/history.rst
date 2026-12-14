@@ -11,10 +11,13 @@ The list
 --------
 
 Each change names what was done (:guilabel:`Created`, :guilabel:`Changed`,
-:guilabel:`Moved`, :guilabel:`Deleted`, :guilabel:`Restored`,
-:guilabel:`Deleted for good`), the entry, with a link to its card while it
-exists, whether it is an account, a group or an organization, when, by whom,
-and its organization (both ends of a move). A change the server made on its
+:guilabel:`Moved`, :guilabel:`Renamed`, :guilabel:`Deleted`,
+:guilabel:`Restored`, :guilabel:`Deleted for good`), the entry, with a link
+to its card while it exists, whether it is an account, a group or an
+organization, when, by whom, and its organization (both ends of a move). A
+new name in the same organization is :guilabel:`Renamed`; an entry that
+changed organization is :guilabel:`Moved`, renamed or not, its identifier's
+line saying a new name. A change the server made on its
 own, such as a scheduled deactivation, is by :guilabel:`Automatic`.
 
 Under it, one line per attribute gives the old value and the new one, such as
@@ -35,9 +38,10 @@ Filtering
 
 The filters keep the changes made between two days (:guilabel:`From`,
 :guilabel:`To`, both included), by one person (:guilabel:`Changed by`, their
-identifier, such as ``sophie.martin``), of one kind (:guilabel:`Change`), on
-one kind of entry (:guilabel:`Entry type`), or in one organization and the
-organizations under it. :guilabel:`Filter` applies them,
+identifier, such as ``sophie.martin``), of one kind (:guilabel:`Change`,
+where :guilabel:`Moved or renamed` keeps both), on one kind of entry
+(:guilabel:`Entry type`), or in one organization and the organizations under
+it. :guilabel:`Filter` applies them,
 :guilabel:`Clear filters` takes them off. When the organizations could not all
 be read, a note under the filters says so: the choice is then incomplete.
 
