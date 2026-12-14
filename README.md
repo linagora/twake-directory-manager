@@ -752,9 +752,9 @@ by another application of the Workplace, need their origin in its `img-src`.
 
 ### ldap-rest version
 
-The console requires ldap-rest 2.13.0: the floor (`ldapRest.min` in
+The console requires ldap-rest 2.14.0: the floor (`ldapRest.min` in
 `package.json`) and the version the `Dockerfile` builds on and CI tests
-against (`ldapRest.tested`) are both 2.13.0. A fallback for an older server
+against (`ldapRest.tested`) are both 2.14.0. A fallback for an older server
 is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and `npm run lint`
 refuses it once the floor passes it, until it is removed. The base image is a
 build argument:
@@ -765,11 +765,12 @@ docker build --build-arg LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:<version> \
 ```
 
 An older ldap-rest is neither tested nor supported: the console uses what
-2.11.0 to 2.13.0 serve without a fallback (the state given at creation, the
+2.11.0 to 2.14.0 serve without a fallback (the state given at creation, the
 lists read by `ids=`, the addressees of a hand-over, the password lists, the
 role a branch inherits, the groups list bounded by `limit`, the codes of a
 rule group's, a delete's and a restore's refusals and the trashed holder of
-a value), and misbehaves on a server without it.
+a value, an organization move that keeps rule groups and hand-overs
+right), and misbehaves on a server without it.
 
 ### Kubernetes
 
