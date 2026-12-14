@@ -72,8 +72,9 @@ those attributes keeps it cheap in a large tree.
 
 `/app/plugins/consoleRoot.mjs` sends the bare host to the console; a list
 that leaves it out leaves `/` unanswered. `/app/plugins/consoleSettings.mjs`
-passes `DM_CONSOLE_HIDDEN_ATTRIBUTES` on to the console; without it, nothing
-is hidden.
+passes `DM_CONSOLE_HIDDEN_ATTRIBUTES` on to the console, and the groups'
+placeholder member (`DM_GROUP_DUMMY_USER`), which the History leaves out;
+without it, nothing is hidden and the History lists the placeholder.
 
 **The container refuses to start with `DM_AUTH_PLUGINS` empty.** ldap-rest
 refuses to start with an authorization plugin but no authentication plugin,

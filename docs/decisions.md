@@ -464,3 +464,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent, 2026-12-13, to be confirmed by Xavier Guimard in review.
 - Why: what the test checks is the panel's content, not its motion; a click that lands where the element was is noise.
 - Scope: e2e only (`e2e/tests/users.spec.ts`).
+
+## 2026-12-14, [UX] The History leaves out the groups' placeholder member (#463)
+
+- Decision: amends _The History leaves out what the console hides_ (#453). ldap-rest puts a placeholder member (`DM_GROUP_DUMMY_USER`, `cn=fakeuser` by default) in a group left with none and leaves it out of every group its routes serve, but its audit records it: a group's creation, and the removal of its last member, listed it. A record's `member` values now leave it out, compared as DNs, on the page, on the cards and in the CSV; a `member` line left with no value is dropped, as a hidden attribute's is, and a count the server gave with a sample loses it when the sample holds it. Its DN is read from ldap-rest's `features.ldapGroups.dummyUser` once ldap-rest publishes it (linagora/ldap-rest#961), until then from the image's own plugin, `features.console.groupDummyUser`, which reads ldap-rest's parsed `group_dummy_user` with its default; a server publishing neither shows it, as before. Only `member`: the placeholder is put there alone. The plugin's value is to go once the floor reaches the ldap-rest that publishes it; no `compat()` tag until that version is known.
+- Decided by: Xavier Guimard, 2026-12-14 (#463; the image's plugin until ldap-rest publishes it); the agent (this PR) for the details, to be confirmed by Xavier Guimard in review.
+- Why: the History listed `fakeUser` among a group's members, which the group's card, and every other page, never shows.
+- Scope: desktop and mobile, the History page, the cards' section and the CSV export (`src/components/HistoryList.ts`, `src/console/history.ts`, `src/api/ConsoleApiClient.ts`), the image's plugin (`docker/consoleSettings.mjs`); README, admin guide. No CHANGELOG entry: the History is itself unreleased (#419).

@@ -33,6 +33,26 @@ describe('docker/consoleSettings', () => {
     return warned;
   };
 
+  it('should publish ldap-rest’s placeholder member, its default when unset (#463)', async () => {
+    const path = '../../docker/consoleSettings.mjs';
+    const { default: Plugin } = (await import(path)) as {
+      default: {
+        prototype: {
+          getConfigApiData(this: { config?: object }): {
+            groupDummyUser: string;
+          };
+        };
+      };
+    };
+    // As ldap-rest parsed DM_GROUP_DUMMY_USER, and without it
+    const served = (config: object): string =>
+      Plugin.prototype.getConfigApiData.call({ config }).groupDummyUser;
+    expect(
+      served({ group_dummy_user: 'uid=fakeUser,ou=users,dc=example,dc=com' })
+    ).to.equal('uid=fakeUser,ou=users,dc=example,dc=com');
+    expect(served({})).to.equal('cn=fakeuser');
+  });
+
   it('should read DM_CONSOLE_APP_LIST as a JSON array, or none', async () => {
     // Unchecked here: the console checks each application (console/apps).
     const workplace = [

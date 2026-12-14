@@ -15,7 +15,8 @@ import { ruleWords } from './ruleGroups';
 
 /**
  * How the records are named, in the interface's language now: without the
- * attributes the console hides, a group's rule as its card says it (#453).
+ * attributes the console hides, a group's rule as its card says it (#453),
+ * without the server's placeholder member (#463).
  *
  * @param ctx the console
  */
@@ -28,6 +29,7 @@ export function historyNaming(ctx: ConsoleContext): HistoryNaming {
     organizationRoot: ctx.api.organizationRoot,
     relationHref: (dn: string): string | undefined => ctx.relationHref(dn),
     hides: (name: string): boolean => ctx.api.settings.hides(name),
+    placeholder: ctx.api.groupPlaceholder,
     ruleAttribute: ctx.api.rules.attribute,
     ruleWords: (raw: string): string => ruleWords(ctx, parseRule(raw)),
   };

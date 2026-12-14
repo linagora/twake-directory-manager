@@ -7,7 +7,8 @@
  * A record says what the server stored and nothing more: a password, or a
  * binary value, is said to have changed, its value never recorded. What the
  * console hides elsewhere it leaves out here too, save a group's membership
- * rule, said as the group's card says it (#453).
+ * rule, said as the group's card says it (#453), and so the server's
+ * placeholder member of a group (#463).
  *
  * @module twake-directory-manager/components/HistoryList
  */
@@ -16,6 +17,7 @@ import type { AuditDelta, AuditRecord } from '../api/audit';
 import { unformula, writeCsv } from '../csv';
 import {
   attributeLabel,
+  comparableDn,
   formatInstant,
   isDnShaped,
   rdnValue,
@@ -37,6 +39,11 @@ export interface HistoryNaming {
   relationHref?(dn: string): string | undefined;
   /** Whether the console hides an attribute: its changes are left out */
   hides?(name: string): boolean;
+  /**
+   * The member the server puts in a group left with none, which it leaves
+   * out of every group it serves but records (#463): left out here too
+   */
+  placeholder?: string;
   /** The attribute holding a group's membership rule (#428) */
   ruleAttribute?: string;
   /** A membership rule as the group's card says it */
@@ -99,6 +106,42 @@ function entityOf(
       !!entity.base &&
       withinDn(record.dn, entity.base)
   );
+}
+
+/**
+ * A group's members without the server's placeholder (#463), none when the
+ * placeholder was all the change held: a group's creation, or its last
+ * member's removal, which puts the placeholder back. A count the server gave
+ * with a sample loses the placeholder when the sample holds it.
+ */
+function withoutPlaceholder(
+  name: string,
+  delta: AuditDelta,
+  placeholder: string | undefined
+): AuditDelta | undefined {
+  if (!placeholder || delta.changed || name.toLowerCase() !== 'member')
+    return delta;
+  const target = comparableDn(placeholder);
+  const kept = (values: string[] | undefined): string[] | undefined =>
+    values?.filter(value => comparableDn(value) !== target);
+  const less = (
+    count: number | undefined,
+    before: string[] | undefined,
+    after: string[] | undefined
+  ): number | undefined =>
+    count === undefined
+      ? undefined
+      : count - ((before?.length ?? 0) - (after?.length ?? 0));
+  const added = kept(delta.added);
+  const removed = kept(delta.removed);
+  const left: AuditDelta = {
+    ...delta,
+    added,
+    removed,
+    addedCount: less(delta.addedCount, delta.added, added),
+    removedCount: less(delta.removedCount, delta.removed, removed),
+  };
+  return added?.length || removed?.length ? left : undefined;
 }
 
 /** One attribute's change, in words. */
@@ -196,6 +239,11 @@ export function describeRecord(
   const changes = Object.entries(record.deltas ?? {})
     .filter(([name]) => !(whole && name.toLowerCase() === 'objectclass'))
     .filter(([name]) => !naming.hides?.(name))
+    .map(
+      ([name, delta]) =>
+        [name, withoutPlaceholder(name, delta, naming.placeholder)] as const
+    )
+    .filter((change): change is [string, AuditDelta] => !!change[1])
     .map(([name, delta]) =>
       ruleWords && name.toLowerCase() === ruleAttribute
         ? ruleLine(naming, ruleWords, delta)

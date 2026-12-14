@@ -29,9 +29,16 @@
  *   The console cannot say it itself: an organization's administrators may
  *   not read the policy, and the quality module's rules are not in it.
  *
- * Read from the environment rather than from ldap-rest's configuration,
- * which only parses the options ldap-rest itself declares. Declared all the
- * same (`optionDefinitions`): ldap-rest reports at startup a `DM_*` variable
+ * - `groupDummyUser`, ldap-rest's own `--group-dummy-user`
+ *   (DM_GROUP_DUMMY_USER): the member its groups plugin puts in a group left
+ *   with none, which its groups routes leave out but its audit records. The
+ *   console leaves it out of the History (#463). Its groups plugin does not
+ *   publish it yet (linagora/ldap-rest#961); read from ldap-rest's
+ *   configuration, which parses this option, with its default.
+ *
+ * The console's own are read from the environment rather than from
+ * ldap-rest's configuration, which only parses the options ldap-rest itself
+ * declares. Declared all the same (`optionDefinitions`): ldap-rest reports at startup a `DM_*` variable
  * no option reads.
  *
  * Loaded by the image through DM_CONSOLE_PLUGINS, by its path.
@@ -120,6 +127,7 @@ export default class ConsoleSettings extends DmPlugin {
       fullNameFormat: process.env.DM_CONSOLE_FULL_NAME_FORMAT || '',
       appList: appList(process.env.DM_CONSOLE_APP_LIST),
       passwordRules: passwordRules(process.env.DM_CONSOLE_PASSWORD_RULES),
+      groupDummyUser: this.config?.group_dummy_user || 'cn=fakeuser',
     };
   }
 }

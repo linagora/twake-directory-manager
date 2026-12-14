@@ -20,7 +20,9 @@ own, such as a scheduled deactivation, is by :guilabel:`Automatic`.
 Under it, one line per attribute gives the old value and the new one, such as
 ``Mobile: +33 1 23 45 67 01 → +33 1 23 45 67 02``; a dash stands for no value.
 A list of values, such as a group's members, says what was added and what was
-removed. A password is never recorded: the line only says it changed. The
+removed; the placeholder member the server puts in a group left with none
+is left out, as the group's card leaves it out. A password is never
+recorded: the line only says it changed. The
 attributes the deployment hides from the console are left out, as everywhere
 else; a group's rule is said as its card says it, the old rule and the new
 one, under :guilabel:`Membership`. The History keeps the first 1024

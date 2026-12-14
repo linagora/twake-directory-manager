@@ -39,6 +39,8 @@ export interface ConfigResponse {
       mainAttribute?: string;
       schema?: EntitySchema;
       endpoints?: { rename?: string };
+      /** The placeholder member, from linagora/ldap-rest#961 */
+      dummyUser?: string;
     };
     ldapOrganizations?: {
       enabled?: boolean;

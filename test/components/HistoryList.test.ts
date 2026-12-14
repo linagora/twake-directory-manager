@@ -348,6 +348,65 @@ describe('HistoryList', () => {
     ]);
   });
 
+  it('should leave the server’s placeholder member out of a group’s members (#463)', () => {
+    const placeholder = 'uid=fakeUser,ou=users,dc=example,dc=com';
+    const bob = `uid=bob,${users}`;
+    const group = (deltas: AuditRecord['deltas']): string[] =>
+      describeRecord(
+        {
+          time: '2026-12-12T10:00:00.000Z',
+          dn: `cn=staff,${groups}`,
+          type: 'group',
+          operation: 'changed',
+          deltas,
+        },
+        { ...naming(), placeholder }
+      ).changes;
+    // A creation: the members the group was given, as the server spells them
+    expect(
+      group({
+        member: { added: ['uid=FakeUser, ou=users,dc=example,dc=com', alice] },
+      })
+    ).to.deep.equal(['Members: — → alice']);
+    // The last member removed, the placeholder put back: only the removal
+    expect(
+      group({ member: { removed: [alice], added: [placeholder] } })
+    ).to.deep.equal(['Members: alice → —']);
+    // The placeholder alone: no line, the other attributes kept
+    expect(
+      group({
+        member: { removed: [placeholder] },
+        description: { added: ['Staff'] },
+      })
+    ).to.deep.equal(['Description: — → Staff']);
+    // A sample and its count: the placeholder taken off both
+    expect(
+      group({
+        member: {
+          added: [placeholder, alice, bob],
+          addedCount: 6,
+          truncated: true,
+        },
+      })
+    ).to.deep.equal(['Members: added alice, bob (5 in all)']);
+    // Another attribute naming it, or no placeholder known: kept
+    expect(group({ owner: { added: [placeholder] } })).to.deep.equal([
+      'Owner: — → fakeUser',
+    ]);
+    expect(
+      describeRecord(
+        {
+          time: '2026-12-12T10:00:00.000Z',
+          dn: `cn=staff,${groups}`,
+          type: 'group',
+          operation: 'changed',
+          deltas: { member: { added: [placeholder] } },
+        },
+        naming()
+      ).changes
+    ).to.deep.equal(['Members: — → fakeUser']);
+  });
+
   it('should mark a value the server cut', () => {
     const long = 'x'.repeat(1024);
     const words = describeRecord(

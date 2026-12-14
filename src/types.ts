@@ -394,6 +394,8 @@ export interface ConsoleFeatures {
   appList?: unknown;
   /** DM_CONSOLE_PASSWORD_RULES: what the directory asks of a password */
   passwordRules?: LocalizedText;
+  /** ldap-rest's DM_GROUP_DUMMY_USER, which it does not publish itself */
+  groupDummyUser?: string;
 }
 
 /** An application the header links to. */

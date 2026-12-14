@@ -315,6 +315,8 @@ export class ConsoleApiClient {
   private external?: ExternalMembers;
   /** Whether the server keeps team mailboxes to their domain; see below */
   private teamMailboxDomain = false;
+  /** The groups' placeholder member; see groupPlaceholder */
+  private placeholder?: string;
   /** What the deployment decided about the console */
   readonly settings = new ConsoleSettings();
   /** The password policies' routes, and the accounts' locks */
@@ -395,6 +397,17 @@ export class ConsoleApiClient {
    */
   get teamMailboxesKeepDomain(): boolean {
     return this.teamMailboxDomain;
+  }
+
+  /**
+   * The member ldap-rest puts in a group left with none
+   * (`DM_GROUP_DUMMY_USER`), which its groups routes leave out and its audit
+   * records (#463). Published by the groups plugin once it does
+   * (linagora/ldap-rest#961), else by the image's own plugin; none from a
+   * bare ldap-rest that publishes neither.
+   */
+  get groupPlaceholder(): string | undefined {
+    return this.placeholder;
   }
 
   /**
@@ -500,6 +513,10 @@ export class ConsoleApiClient {
     this.rules.discover(config.features.ruleGroups);
     const james = config.features.james;
     this.teamMailboxDomain = james !== undefined && !james.teamMailboxAnyDomain;
+    this.placeholder =
+      config.features.ldapGroups?.dummyUser ||
+      config.features.console?.groupDummyUser ||
+      undefined;
     this.settings.read(config.features.console, this.origin);
     const entities: EntityDescriptor[] = [];
 

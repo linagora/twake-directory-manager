@@ -145,6 +145,25 @@ describe('ConsoleApiClient', () => {
     expect(await learn({})).to.equal(false);
   });
 
+  it('should learn the groups’ placeholder member, from ldap-rest first (#463)', async () => {
+    const client = new ConsoleApiClient(baseUrl);
+    const learn = async (features: object): Promise<string | undefined> => {
+      nock(baseUrl)
+        .get('/api/v1/config')
+        .reply(200, { apiPrefix: '/api', features });
+      await client.discover();
+      return client.groupPlaceholder;
+    };
+    const ours = { console: { groupDummyUser: 'cn=fakeuser' } };
+    expect(await learn(ours)).to.equal('cn=fakeuser');
+    // Once ldap-rest publishes it (linagora/ldap-rest#961)
+    expect(
+      await learn({ ...ours, ldapGroups: { dummyUser: 'uid=placeholder' } })
+    ).to.equal('uid=placeholder');
+    // A bare ldap-rest that publishes neither
+    expect(await learn({})).to.equal(undefined);
+  });
+
   it('should learn how the deployment writes a full name', async () => {
     const learn = async (console?: object): Promise<string | undefined> => {
       const client = new ConsoleApiClient(baseUrl);
