@@ -93,19 +93,31 @@ function shown(
   });
 }
 
-/** The entity whose schema names a record's attributes. */
+/**
+ * The entity whose schema names a record's attributes: the one whose base
+ * holds the entry, else the one its type names (#465). An applicative
+ * account, or an entry deleted for good, keyed on its address in the trash,
+ * lies under no entity's base, yet is an account or a group all the same: an
+ * account is named as the accounts are, an entity holding a password.
+ */
 function entityOf(
   record: AuditRecord,
   entities: EntityDescriptor[]
 ): EntityDescriptor | undefined {
   if (record.type === 'organization')
     return entities.find(entity => entity.kind === 'organization');
-  return entities.find(
+  const holding = entities.find(
     entity =>
       entity.kind !== 'organization' &&
       !!entity.base &&
       withinDn(record.dn, entity.base)
   );
+  if (holding) return holding;
+  if (record.type === 'group')
+    return entities.find(entity => entity.kind === 'group');
+  if (record.type === 'account')
+    return entities.find(entity => entity.kind === 'flat' && !!entity.password);
+  return undefined;
 }
 
 /**

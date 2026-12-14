@@ -50,11 +50,19 @@ const entity = (
 });
 
 const entities = [
-  entity('users', 'flat', users, {
-    mobile: 'Mobile',
-    userPassword: 'Password',
-    twakeDepartmentLink: 'Department',
+  // Reference data, listed first: no password, so no account is named by it
+  entity('positions', 'flat', 'ou=positions,dc=example,dc=com', {
+    cn: 'Position name',
   }),
+  {
+    ...entity('users', 'flat', users, {
+      cn: 'Common name',
+      mobile: 'Mobile',
+      userPassword: 'Password',
+      twakeDepartmentLink: 'Department',
+    }),
+    password: 'userPassword',
+  },
   entity('groups', 'group', groups, { member: 'Members' }),
   entity('organizations', 'organization', top, { description: 'About' }),
 ];
@@ -199,6 +207,46 @@ describe('HistoryList', () => {
     expect(words.operation).to.equal('Created');
     expect(words.who).to.equal('Automatic');
     expect(words.changes).to.deep.equal(['Mobile: — → +33 3']);
+  });
+
+  it('should name the attributes of an entry under no base by its type (#465)', () => {
+    const created = (dn: string, type: string): AuditRecord => ({
+      time: '2026-12-12T10:00:00.000Z',
+      dn,
+      type,
+      operation: 'created',
+      deltas: { cn: { added: ['Tester'] }, member: { added: [alice] } },
+    });
+    // An applicative account, and a group deleted for good from the trash
+    const app = describeRecord(
+      created(
+        'uid=alice@example.com,ou=appaccounts,dc=example,dc=com',
+        'account'
+      ),
+      naming()
+    );
+    expect(app.changes).to.deep.equal([
+      'Common name: — → Tester',
+      'Member: — → alice',
+    ]);
+    const trashed = describeRecord(
+      {
+        ...created(`cn=staff,ou=slot,ou=trash,dc=example,dc=com`, 'group'),
+        operation: 'purged',
+      },
+      naming()
+    );
+    expect(trashed.changes).to.deep.equal([
+      'Cn: — → Tester',
+      'Members: — → alice',
+    ]);
+    // A type the console does not know keeps the attributes' own names
+    expect(
+      describeRecord(
+        created('cn=x,ou=elsewhere,dc=example,dc=com', 'thing'),
+        naming()
+      ).changes
+    ).to.deep.equal(['Cn: — → Tester', 'Member: — → alice']);
   });
 
   it('should say where a move took an entry, and what the console does not know as the server says it', () => {
