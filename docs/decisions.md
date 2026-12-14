@@ -457,3 +457,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent (this PR), 2026-12-13, to be confirmed by Xavier Guimard in review.
 - Why: ingress-nginx's default, 60 s, cut a move of some 2,500 accounts covered by rule groups with a `504` while the server finished it; five minutes covers about 12,000 of them without holding a dead connection much longer.
 - Scope: the Helm chart (`templates/ingress.yaml`, `values.yaml`), its CI render (`.github/workflows/test.yml`); README (_Kubernetes_, _Renaming and moving_), CHANGELOG.
+
+## 2026-12-13, [Tech] An e2e test that fakes the clock runs without animations
+
+- Decision: USER-09, the only e2e test that installs Playwright's clock (`page.clock.install()`), also emulates `prefers-reduced-motion: reduce`, which the stylesheet already answers by turning every animation off. Under the faked clock, a CI run clicked the reset panel's checkbox while the panel was still sliding in (`dc-slide-in`, 32 px): the trace shows the checkbox measured 32 px right of where it ends, and the click landed between it and its label, so the test failed as flaky (`failOnFlakyTests`). The other tests keep the animations.
+- Decided by: the agent, 2026-12-13, to be confirmed by Xavier Guimard in review.
+- Why: what the test checks is the panel's content, not its motion; a click that lands where the element was is noise.
+- Scope: e2e only (`e2e/tests/users.spec.ts`).

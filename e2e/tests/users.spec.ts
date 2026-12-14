@@ -810,6 +810,10 @@ test.describe('USER user accounts', () => {
   }) => {
     const user = await directory.createUser();
     await page.clock.install();
+    // The panel slides in. Under the faked clock, a CI run took it for still
+    // while it moved: the click aimed at its checkbox landed beside it, in the
+    // gap before the label. Without the animation, nothing moves under a click.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const app = await new LoginPage(page).loginAs(ADMIN, `users/${user.uid}`);
     const card = app.entry();
     const dialog = new ResetPasswordDialog(page);
