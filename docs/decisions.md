@@ -464,3 +464,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: the agent, 2026-12-13, to be confirmed by Xavier Guimard in review.
 - Why: what the test checks is the panel's content, not its motion; a click that lands where the element was is noise.
 - Scope: e2e only (`e2e/tests/users.spec.ts`).
+
+## 2026-12-14, [UX] The History names an entry's attributes by its type when no base holds it (#465)
+
+- Decision: amends _What the History offers and how it says a change_ (#419). A record's attributes are named by the schema of the entity whose base holds its DN, as before; when none does, by the entity its type names: a `group` by the groups', an `account` by the first flat entity holding a password (the accounts, as the card's _Services_ tells them, not reference data), an `organization` by the organizations' as before. An applicative account (`DM_APPLICATIVE_ACCOUNT_BASE`) and an entry deleted for good, which the server keys on its address in the trash, are so named as the console names an account's or a group's attributes. An attribute that schema does not know, or a record of another type, keeps its own name. The trashed entry is not matched by its original DN: a `purged` record does not carry it, and its type is enough.
+- Decided by: Xavier Guimard, 2026-12-14 (#465, the type); the agent (this PR) for the details, to be confirmed by Xavier Guimard in review.
+- Why: _Cn_, _Sn_, _Uid_ stood where the same account, a line above, said _Common name_, _Last name_, _Identifier_.
+- Scope: desktop and mobile, the History page, the cards' section and the CSV export (`src/components/HistoryList.ts`). No CHANGELOG entry: the History is itself unreleased (#419).
