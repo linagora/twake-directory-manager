@@ -1,96 +1,67 @@
 # Changelog
 
-## Unreleased
+## v0.21.0 (2026-12-14)
 
 Requires ldap-rest 2.14.0 (was 2.1.0): upgrade the server first
 ([upgrade notes](https://github.com/linagora/ldap-rest/blob/v2.14.0/docs/usage/upgrading.md)).
+Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the accounts' branch,
+without which password policies and locks are refused
+([README](README.md#password-policies)).
 
 ### Features
 
-- _Groups from a rule_: members kept by the server from conditions on
-  organization, position, title, state or mail domain; needs ldap-rest's
-  `core/ldap/ruleGroups` and its schema amendment (`twakeMembershipRule`)
-  ([README](README.md#groups-from-a-rule), #428)
-- _Rename…_ an account or a group, _Move…_ an organization, memberships and
-  _Department path_ following; the image now loads
-  `core/ldap/departmentSync`, which a move needs
-  ([README](README.md#renaming-and-moving), #410)
-- _Move to…_ on the users and groups lists moves a selection into an
-  organization you administer ([admin guide](docs/admin-guide/lists.rst),
-  #417)
-- _Services_ on an account's card: the state of its mail, calendar and
-  Workplace, with _Set up again_; needs ldap-rest's Twake integrations
-  ([README](README.md#account-services), #420)
-- _History_ of the directory's changes, old and new values, filtered,
-  exported as CSV and on each card; needs ldap-rest's audit plugin with
-  PostgreSQL (Helm: `audit.enabled`) ([README](README.md#history), #419)
-- _Administrators_ lists who holds a role on which organization, with a CSV
-  export, and _Who administers this_ says it on a card
-  ([README](README.md#who-administers-what), #413, #422)
-- _Search the directory_ in the header (`/`): accounts, groups and
-  organizations in one box ([README](README.md#searching-the-directory),
-  #414)
-- Lists sort by column and filter by state, group or list type and
-  organization ([README](README.md#sorting-and-filtering-a-list), #409)
-- _Export all (N)_ downloads a whole list as CSV, columns shown or all
-  fields; in English and French, _Import_ reads an _All fields_ file back
-  without mapping ([README](README.md#exporting-a-list), #415)
-- _Reset passwords…_ of a selection, for administrators and the helpdesk:
-  generated passwords shown once, to download as CSV or copy; no mail is
-  sent ([README](README.md#passwords-of-a-selection), #412)
-- A group's card lists its members as a table (name, identifier, address,
-  state), paged, with _Export members_ ([README](README.md#group-members),
-  #416)
-- _Status_ on the New user form: the account is created in the state chosen,
-  Active by default (#418)
-- Password policies applied to an account or a selection, named on the card
-  with the password's expiry; the Overview lists _Locked accounts_ and
-  _Passwords expiring soon_ ([README](README.md#password-policies), #426)
-- _Scheduled disables and deletions_, with reminders, on the account's card
-  and the Overview's _Upcoming_; needs ldap-rest's
-  `core/twake/lifecycleSchedule` turned on, and `twakeDisableDate` in the
-  schema for a disable date
-  ([README](README.md#scheduled-disables-and-deletions), #427)
-- _Addressed hand-overs_: _Hand over_ names the organization an entry is
-  for, with a note; off unless the deployment turns it on
-  ([README](README.md#addressed-hand-overs), #421)
-- _Helpdesk and readers_ of an organization: the helpdesk sets passwords,
-  unlocks and enables or disables accounts, readers read and export; off
-  unless the deployment turns the roles on
-  ([README](README.md#helpdesk-and-readers), #424)
-- _Deleted items_: where ldap-rest keeps a trash, a deleted account or group
-  is restored with its groups and roles, or deleted for good; off by default
+- _Groups from a rule_: members kept by the server from conditions; needs
+  `core/ldap/ruleGroups` ([README](README.md#groups-from-a-rule), #428)
+- _Rename…_ an account or a group, _Move…_ an organization
+  ([README](README.md#renaming-and-moving), #410), _Move to…_ a selection
+  (#417)
+- _History_ of the directory's changes, on its page and each card; needs
+  the audit plugin with PostgreSQL ([README](README.md#history), #419)
+- _Deleted items_: restore or delete for good, where ldap-rest keeps a trash
   ([README](README.md#deleted-items), #423)
-- Helm chart: `ingress.proxyTimeout`, 300 s, has ingress-nginx wait for a
-  large organization move ([README](README.md#kubernetes), #461)
+- _Helpdesk and readers_ of an organization
+  ([README](README.md#helpdesk-and-readers), #424), _addressed hand-overs_
+  ([README](README.md#addressed-hand-overs), #421)
+- _Administrators_ page, and _Who administers this_ on a card
+  ([README](README.md#who-administers-what), #413, #422)
+- _Search the directory_ from the header (`/`)
+  ([README](README.md#searching-the-directory), #414)
+- Lists sort by column and filter by state, group, type and organization
+  ([README](README.md#sorting-and-filtering-a-list), #409)
+- _Export all_ as CSV, read back by _Import_
+  ([README](README.md#exporting-a-list), #415); a group's members as a
+  table, with _Export members_ ([README](README.md#group-members), #416)
+- _Reset passwords…_ of a selection
+  ([README](README.md#passwords-of-a-selection), #412); password policies
+  applied, locked and expiring accounts on the Overview
+  ([README](README.md#password-policies), #426)
+- _Scheduled disables and deletions_, with reminders
+  ([README](README.md#scheduled-disables-and-deletions), #427)
+- _Services_ on an account's card: mail, calendar, Workplace
+  ([README](README.md#account-services), #420)
+- _Status_ chosen on the New user form (#418)
+- Helm: `ingress.proxyTimeout` (300 s) for long organization moves
+  ([README](README.md#kubernetes), #461)
 
 ### Bug Fixes
 
-- Set `DM_LDAP_USERS_BASE` (Helm: `ldap.usersBase`) to the accounts' branch:
-  from ldap-rest 2.9.0, without it, cards show no lock nor expiry, offer no
-  _Unlock_, and every policy applied is refused
-  ([README](README.md#password-policies))
-- _Require a change at next sign-in_ says it needs a policy requiring the
-  change and an identity provider applying it, which Dex does not
+- _Require a change at next sign-in_ says what it needs
   ([README](README.md#a-change-at-next-sign-in), #429)
-- _Import_ takes off the apostrophe guarding a formula-like value instead of
-  writing it into the directory (#415)
-- A deleted account's applicative accounts no longer outlive it in the
-  trash, nor block its restore, with ldap-rest 2.13.1
-  ([upgrade note](https://github.com/linagora/ldap-rest/blob/v2.13.1/docs/usage/upgrading.md#app-accounts-of-accounts-already-in-the-trash))
-- A deleted entry no longer stays in its groups
-  under its trash address, to come back into all of them on restore, and a
-  hand-over follows its organization when it moves
-  ([GHSA-qw3g-j8mc-67f2](https://github.com/linagora/ldap-rest/security/advisories/GHSA-qw3g-j8mc-67f2))
-- An account sharing its `uid` with one in the trash signs in and sees its
-  own _Services_
+- _Import_ takes off the apostrophe guarding a formula-like value (#415)
+- A deleted account takes its applicative accounts into the trash, and a
+  restore no longer puts an entry back into every group (ldap-rest 2.13.1,
+  2.14.0)
+- An account sharing its `uid` with one in the trash sees its own _Services_
   ([linagora/ldap-rest#933](https://github.com/linagora/ldap-rest/issues/933))
 
 ### Security
 
-- The image builds on ldap-rest 2.13.0, past 2.12.0, which closes
-  GHSA-5vx3-q2j8-98r8 (a reader could move an organization or its accounts
-  into a branch they administer).
+- ldap-rest 2.14.0 closes
+  [GHSA-5vx3-q2j8-98r8](https://github.com/linagora/ldap-rest/security/advisories/GHSA-5vx3-q2j8-98r8)
+  (a reader could move entries into a branch they administer) and
+  [GHSA-qw3g-j8mc-67f2](https://github.com/linagora/ldap-rest/security/advisories/GHSA-qw3g-j8mc-67f2)
+  (an organization move left its hand-overs to the former parent's
+  administrators).
 
 ## v0.20.1 (2026-12-06)
 
