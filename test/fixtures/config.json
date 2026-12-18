@@ -33,7 +33,8 @@
       ],
       "fullNameFormat": "",
       "appList": [],
-      "passwordRules": ""
+      "passwordRules": "",
+      "groupDummyUser": "cn=fakeuser"
     },
     "static": {
       "enabled": true,
@@ -1343,226 +1344,6 @@
         "upcoming": "/api/v1/lifecycle/upcoming"
       }
     },
-    "ldapOrganizations": {
-      "enabled": true,
-      "topOrganization": "ou=organization,dc=example,dc=com",
-      "organizationClass": [
-        "top",
-        "organizationalUnit",
-        "twakeDepartment"
-      ],
-      "linkAttribute": "twakeDepartmentLink",
-      "pathAttribute": "twakeDepartmentPath",
-      "pathSeparator": " / ",
-      "maxSubnodes": 50,
-      "schema": {
-        "entity": {
-          "label": {
-            "en": "Organizations",
-            "fr": "Organisations",
-            "mn": "Байгууллагууд"
-          },
-          "singularLabel": {
-            "en": "organization",
-            "fr": "organisation",
-            "mn": "байгууллага"
-          }
-        },
-        "strict": true,
-        "attributes": {
-          "objectClass": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "test": "^[a-zA-Z][a-zA-Z0-9-]*$"
-            },
-            "default": [
-              "top",
-              "organizationalUnit",
-              "twakeDepartment"
-            ],
-            "required": true,
-            "fixed": true
-          },
-          "ou": {
-            "type": "string",
-            "searchable": true,
-            "test": "^[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 ()&/,.'’_-]{0,254}$",
-            "hint": {
-              "en": "Letters, digits, spaces and ( ) & / , . ' - _, starting with a letter or a digit",
-              "fr": "Lettres, chiffres, espaces et ( ) & / , . ' - _, en commençant par une lettre ou un chiffre",
-              "mn": "Үсэг, тоо, зай болон ( ) & / , . ' - _, үсэг эсвэл тоогоор эхэлнэ"
-            },
-            "required": true,
-            "unique": true,
-            "role": "identifier",
-            "label": {
-              "en": "Name",
-              "fr": "Nom",
-              "mn": "Нэр"
-            }
-          },
-          "description": {
-            "type": "string",
-            "searchable": true,
-            "required": false,
-            "label": {
-              "en": "Description",
-              "fr": "Description",
-              "mn": "Тайлбар"
-            }
-          },
-          "telephoneNumber": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "required": false,
-            "label": {
-              "en": "Phone",
-              "fr": "Téléphone",
-              "mn": "Утас"
-            }
-          },
-          "facsimileTelephoneNumber": {
-            "type": "string",
-            "required": false,
-            "label": {
-              "en": "Fax",
-              "fr": "Fax",
-              "mn": "Факс"
-            }
-          },
-          "l": {
-            "type": "string",
-            "required": false,
-            "label": {
-              "en": "Locality",
-              "fr": "Commune",
-              "mn": "Суурин газар"
-            }
-          },
-          "postalAddress": {
-            "type": "string",
-            "required": false,
-            "label": {
-              "en": "Address",
-              "fr": "Adresse",
-              "mn": "Хаяг"
-            }
-          },
-          "twakeDepartmentPath": {
-            "type": "string",
-            "test": "^[^\\r\\n]{1,4096}$",
-            "required": true,
-            "generated": true,
-            "role": "organizationPath",
-            "label": {
-              "en": "Path",
-              "fr": "Chemin",
-              "mn": "Зам"
-            }
-          },
-          "twakeManagerLink": {
-            "type": "array",
-            "items": {
-              "type": "pointer",
-              "branch": [
-                "ou=users,dc=example,dc=com"
-              ]
-            },
-            "required": false,
-            "referentialIntegrity": "remove",
-            "role": "managers",
-            "label": {
-              "en": "Managers",
-              "fr": "Responsables",
-              "mn": "Хариуцагчид"
-            }
-          },
-          "twakeDomainLink": {
-            "type": "array",
-            "items": {
-              "type": "pointer",
-              "branch": [
-                "ou=domains,ou=nomenclature,dc=example,dc=com"
-              ]
-            },
-            "referentialIntegrity": "restrict",
-            "required": false,
-            "role": "domainLink",
-            "label": {
-              "en": "Mail domains",
-              "fr": "Domaines de messagerie",
-              "mn": "Имэйлийн домэйнууд"
-            }
-          },
-          "twakeLocalAdminLink": {
-            "type": "array",
-            "items": {
-              "type": "pointer",
-              "branch": [
-                "ou=users,dc=example,dc=com"
-              ]
-            },
-            "required": false,
-            "referentialIntegrity": "remove",
-            "role": "localAdmins",
-            "label": {
-              "en": "Local administrators",
-              "fr": "Administrateurs locaux",
-              "mn": "Дотоод администраторууд"
-            }
-          },
-          "twakeHelpdeskLink": {
-            "type": "array",
-            "items": {
-              "type": "pointer",
-              "branch": [
-                "ou=users,dc=example,dc=com"
-              ]
-            },
-            "required": false,
-            "referentialIntegrity": "remove",
-            "role": "helpdesk",
-            "label": {
-              "en": "Helpdesk",
-              "fr": "Assistance",
-              "mn": "Тусламжийн алба"
-            }
-          },
-          "twakeReaderLink": {
-            "type": "array",
-            "items": {
-              "type": "pointer",
-              "branch": [
-                "ou=users,dc=example,dc=com"
-              ]
-            },
-            "required": false,
-            "referentialIntegrity": "remove",
-            "role": "readers",
-            "label": {
-              "en": "Readers",
-              "fr": "Lecteurs",
-              "mn": "Уншигчид"
-            }
-          }
-        }
-      },
-      "schemaUrl": "/static/schemas/qa/organizations.json",
-      "endpoints": {
-        "getTop": "/api/v1/ldap/organizations/top",
-        "get": "/api/v1/ldap/organizations/:dn",
-        "getSubnodes": "/api/v1/ldap/organizations/:dn/subnodes",
-        "searchSubnodes": "/api/v1/ldap/organizations/:dn/subnodes/search",
-        "search": "/api/v1/ldap/organizations/:dn/search",
-        "create": "/api/v1/ldap/organizations",
-        "update": "/api/v1/ldap/organizations/:dn",
-        "move": "/api/v1/ldap/organizations/:dn/move",
-        "delete": "/api/v1/ldap/organizations/:dn"
-      }
-    },
     "ldapGroups": {
       "enabled": true,
       "base": "ou=groups,dc=example,dc=com",
@@ -1795,6 +1576,7 @@
         }
       },
       "schemaUrl": "/static/schemas/twake/groups.json",
+      "dummyUser": "cn=fakeuser",
       "endpoints": {
         "list": "/api/v1/ldap/groups",
         "get": "/api/v1/ldap/groups/:id",
@@ -1845,6 +1627,226 @@
         "preview": "/api/v1/ldap/groups/rule-preview"
       }
     },
+    "ldapOrganizations": {
+      "enabled": true,
+      "topOrganization": "ou=organization,dc=example,dc=com",
+      "organizationClass": [
+        "top",
+        "organizationalUnit",
+        "twakeDepartment"
+      ],
+      "linkAttribute": "twakeDepartmentLink",
+      "pathAttribute": "twakeDepartmentPath",
+      "pathSeparator": " / ",
+      "maxSubnodes": 50,
+      "schema": {
+        "entity": {
+          "label": {
+            "en": "Organizations",
+            "fr": "Organisations",
+            "mn": "Байгууллагууд"
+          },
+          "singularLabel": {
+            "en": "organization",
+            "fr": "organisation",
+            "mn": "байгууллага"
+          }
+        },
+        "strict": true,
+        "attributes": {
+          "objectClass": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "test": "^[a-zA-Z][a-zA-Z0-9-]*$"
+            },
+            "default": [
+              "top",
+              "organizationalUnit",
+              "twakeDepartment"
+            ],
+            "required": true,
+            "fixed": true
+          },
+          "ou": {
+            "type": "string",
+            "searchable": true,
+            "test": "^[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 ()&/,.'’_-]{0,254}$",
+            "hint": {
+              "en": "Letters, digits, spaces and ( ) & / , . ' - _, starting with a letter or a digit",
+              "fr": "Lettres, chiffres, espaces et ( ) & / , . ' - _, en commençant par une lettre ou un chiffre",
+              "mn": "Үсэг, тоо, зай болон ( ) & / , . ' - _, үсэг эсвэл тоогоор эхэлнэ"
+            },
+            "required": true,
+            "unique": true,
+            "role": "identifier",
+            "label": {
+              "en": "Name",
+              "fr": "Nom",
+              "mn": "Нэр"
+            }
+          },
+          "description": {
+            "type": "string",
+            "searchable": true,
+            "required": false,
+            "label": {
+              "en": "Description",
+              "fr": "Description",
+              "mn": "Тайлбар"
+            }
+          },
+          "telephoneNumber": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "required": false,
+            "label": {
+              "en": "Phone",
+              "fr": "Téléphone",
+              "mn": "Утас"
+            }
+          },
+          "facsimileTelephoneNumber": {
+            "type": "string",
+            "required": false,
+            "label": {
+              "en": "Fax",
+              "fr": "Fax",
+              "mn": "Факс"
+            }
+          },
+          "l": {
+            "type": "string",
+            "required": false,
+            "label": {
+              "en": "Locality",
+              "fr": "Commune",
+              "mn": "Суурин газар"
+            }
+          },
+          "postalAddress": {
+            "type": "string",
+            "required": false,
+            "label": {
+              "en": "Address",
+              "fr": "Adresse",
+              "mn": "Хаяг"
+            }
+          },
+          "twakeDepartmentPath": {
+            "type": "string",
+            "test": "^[^\\r\\n]{1,4096}$",
+            "required": true,
+            "generated": true,
+            "role": "organizationPath",
+            "label": {
+              "en": "Path",
+              "fr": "Chemin",
+              "mn": "Зам"
+            }
+          },
+          "twakeManagerLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=users,dc=example,dc=com"
+              ]
+            },
+            "required": false,
+            "referentialIntegrity": "remove",
+            "role": "managers",
+            "label": {
+              "en": "Managers",
+              "fr": "Responsables",
+              "mn": "Хариуцагчид"
+            }
+          },
+          "twakeDomainLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=domains,ou=nomenclature,dc=example,dc=com"
+              ]
+            },
+            "referentialIntegrity": "restrict",
+            "required": false,
+            "role": "domainLink",
+            "label": {
+              "en": "Mail domains",
+              "fr": "Domaines de messagerie",
+              "mn": "Имэйлийн домэйнууд"
+            }
+          },
+          "twakeLocalAdminLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=users,dc=example,dc=com"
+              ]
+            },
+            "required": false,
+            "referentialIntegrity": "remove",
+            "role": "localAdmins",
+            "label": {
+              "en": "Local administrators",
+              "fr": "Administrateurs locaux",
+              "mn": "Дотоод администраторууд"
+            }
+          },
+          "twakeHelpdeskLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=users,dc=example,dc=com"
+              ]
+            },
+            "required": false,
+            "referentialIntegrity": "remove",
+            "role": "helpdesk",
+            "label": {
+              "en": "Helpdesk",
+              "fr": "Assistance",
+              "mn": "Тусламжийн алба"
+            }
+          },
+          "twakeReaderLink": {
+            "type": "array",
+            "items": {
+              "type": "pointer",
+              "branch": [
+                "ou=users,dc=example,dc=com"
+              ]
+            },
+            "required": false,
+            "referentialIntegrity": "remove",
+            "role": "readers",
+            "label": {
+              "en": "Readers",
+              "fr": "Lecteurs",
+              "mn": "Уншигчид"
+            }
+          }
+        }
+      },
+      "schemaUrl": "/static/schemas/qa/organizations.json",
+      "endpoints": {
+        "getTop": "/api/v1/ldap/organizations/top",
+        "get": "/api/v1/ldap/organizations/:dn",
+        "getSubnodes": "/api/v1/ldap/organizations/:dn/subnodes",
+        "searchSubnodes": "/api/v1/ldap/organizations/:dn/subnodes/search",
+        "search": "/api/v1/ldap/organizations/:dn/search",
+        "create": "/api/v1/ldap/organizations",
+        "update": "/api/v1/ldap/organizations/:dn",
+        "move": "/api/v1/ldap/organizations/:dn/move",
+        "delete": "/api/v1/ldap/organizations/:dn"
+      }
+    },
     "audit": {
       "enabled": true,
       "history": true,
@@ -1854,5 +1856,5 @@
       }
     }
   },
-  "version": "2.14.0"
+  "version": "2.15.1"
 }
