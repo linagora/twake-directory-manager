@@ -51,6 +51,9 @@ test.describe('LIST Reset passwords… on a selection', () => {
         false
       );
       expect(await directory.values(user.dn, 'pwdReset')).toEqual(['TRUE']);
+      // Hashed by the directory (olcPPolicyHashCleartext): ldap-rest writes it as given
+      const [stored] = await directory.values(user.dn, 'userPassword');
+      expect(/^\{[A-Z0-9-]+\}/.test(stored ?? ''), user.uid).toBe(true);
     }
 
     const [download] = await Promise.all([

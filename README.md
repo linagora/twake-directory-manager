@@ -19,7 +19,7 @@ The image is ldap-rest with the console and the plugins it needs:
 
 ```sh
 docker run -p 8081:8081 \
-  -e DM_LDAP_URL=ldap://ldap.example.org \
+  -e DM_LDAP_URL=ldaps://ldap.example.org \
   -e DM_LDAP_DN='cn=admin,dc=example,dc=org' \
   -e DM_LDAP_PWD=secret \
   -e DM_LDAP_BASE='dc=example,dc=org' \
@@ -35,6 +35,18 @@ docker run -p 8081:8081 \
 
 `DM_LDAP_BASE` is required: ldap-rest refuses to start without it, and every
 search — the one finding who signed in included — runs under it.
+
+Reach the directory over `ldaps://`: with `ldap://`, the bind account's
+password and every password the console sets cross the network in clear, and
+ldap-rest has no StartTLS. Keep `ldap://` for a directory on the same host or
+an encrypted network. The directory's certificate is checked: when a private
+CA signed it, mount that CA's certificate and name it in
+`NODE_EXTRA_CA_CERTS`:
+
+```sh
+  -v /etc/ssl/directory-ca.pem:/etc/ssl/directory-ca.pem:ro \
+  -e NODE_EXTRA_CA_CERTS=/etc/ssl/directory-ca.pem \
+```
 
 The console is then at `https://directory.example.org/static/console/` (the
 bare `https://directory.example.org/` redirects there), behind
@@ -83,6 +95,11 @@ resets passwords and deletes organizations. Set
 `DM_ALLOW_ANONYMOUS=true` for a test instance that nobody else can reach.
 
 ### Password policies
+
+The directory must hash the passwords: ldap-rest writes them as they are
+given, and OpenLDAP stores them so unless its ppolicy overlay has
+`olcPPolicyHashCleartext: TRUE`. Set it before the console sets any password;
+one stored in clear before stays so until it is next changed.
 
 The console edits the OpenLDAP password policies kept under
 `DM_PPOLICY_BASE` (the top of the directory by default). With several
@@ -565,8 +582,12 @@ common settings, and its own `DM_INSTANCE_<NAME>_<VARIABLE>` in their place:
   -e DM_INSTANCE_API_AUTH_PLUGINS=core/auth/hmac,core/auth/authzLinid1 \
   -e DM_INSTANCE_API_AUTH_HMAC='sync:<a secret of 32 characters or more>:sync' \
   -e DM_INSTANCE_API_CONSOLE=false \
-  -p 8082:8082 \
+  -p 127.0.0.1:8082:8082 \
 ```
+
+The port speaks plain HTTP, and the answers carry the directory's data, the
+generated passwords included: publish it on the loopback, as here, behind an
+HTTPS reverse proxy for the services of other hosts.
 
 - The image composes each server's plugins as the console's, from
   `DM_INSTANCE_<NAME>_AUTH_PLUGINS`, `_CONSOLE_PLUGINS` and `_EXTRA_PLUGINS`
@@ -794,7 +815,7 @@ image (`--version` names the release to install):
 ```sh
 helm install directory-manager \
   oci://ghcr.io/linagora/charts/twake-directory-manager --version 0.12.0 \
-  --set ldap.url=ldap://ldap.example.org \
+  --set ldap.url=ldaps://ldap.example.org \
   --set ldap.bindDn='cn=admin,dc=example,dc=org' \
   --set ldap.base='dc=example,dc=org' \
   --set oidc.server=https://auth.example.org \
@@ -828,7 +849,9 @@ the container and of the Service, and no Ingress: the API alone, for
 instance (see [above](#the-api-alone-on-another-port) and
 [values.yaml](helm/twake-directory-manager/values.yaml)). Each instance's
 `extraEnv` and `secretEnv` take the place of the common settings; the chart
-refuses at render what the image or ldap-rest would refuse at start.
+refuses at render what the image or ldap-rest would refuse at start. Their
+ports speak plain HTTP: a caller outside the cluster's own network goes
+through an Ingress or a proxy with TLS.
 
 `ingress.proxyTimeout`, 300 s by default, is how long ingress-nginx waits
 for an answer (its `proxy-read-timeout` and `proxy-send-timeout`, which
@@ -843,6 +866,22 @@ A directory's own schemas are mounted with `extraVolumes` and
 `extraVolumeMounts`, and named in `extraEnv`. `fullnameOverride` names the
 objects instead of the release, for a chart that embeds this one. See
 [values.yaml](helm/twake-directory-manager/values.yaml).
+
+The certificate of a private CA that signed the directory's is mounted the
+same way, from a ConfigMap (`directory-ca` here, its key `ca.pem`):
+
+```yaml
+extraVolumes:
+  - name: directory-ca
+    configMap:
+      name: directory-ca
+extraVolumeMounts:
+  - name: directory-ca
+    mountPath: /etc/ssl/directory-ca
+    readOnly: true
+extraEnv:
+  NODE_EXTRA_CA_CERTS: /etc/ssl/directory-ca/ca.pem
+```
 
 Have the provider issue refresh tokens to the client: without them a session
 ends with its access token, and the console's next action goes back through

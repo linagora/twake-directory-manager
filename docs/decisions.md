@@ -485,3 +485,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Xavier Guimard, 2026-12-14 (#464); the agent (this PR) for telling a rename by the naming attribute's delta, the record carrying no former DN, to be confirmed by Xavier Guimard in review.
 - Why: renaming an account read _Moved_, the reader looking in vain for where it went.
 - Scope: desktop and mobile, the History page and its filter, the cards' section and the CSV export (`src/components/HistoryList.ts`, `src/views/history.ts`, `src/i18n.ts`); the admin guide. No CHANGELOG entry: the History is itself unreleased (#419).
+
+## 2026-12-27, [Infra] The directory hashes the passwords, and is reached over `ldaps://`
+
+- Decision: hashing passwords is the directory's work: the documentation asks for `olcPPolicyHashCleartext: TRUE` on OpenLDAP's ppolicy overlay, the QA stack sets it, and the e2e suite checks that a password reset from the console is stored hashed. The documented deployments reach the directory over `ldaps://`, a private CA being given through `NODE_EXTRA_CA_CERTS`; the chart gets no value of its own for it, `extraVolumes`, `extraVolumeMounts` and `extraEnv` being enough. The API instance's example is published on the loopback, behind an HTTPS proxy.
+- Decided by: Xavier Guimard, 2026-12-27 (the documentation, the QA stack and the test); the agent (this PR) for the details, to be confirmed by Xavier Guimard in review.
+- Why: ldap-rest writes a password as given, and nothing told a deployment that its directory must hash it, nor that `ldap://` carries the bind account's password in clear.
+- Scope: README, admin guide, the chart's comments, `scripts/qa-environment/start.sh`, `e2e/tests/bulk-passwords.spec.ts`. StartTLS is ldap-rest's to add.
