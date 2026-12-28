@@ -5,6 +5,10 @@ A password policy sets how long a password lasts, how strong it must be and
 when an account is locked out after failed sign-ins. The directory applies
 them: the console only edits them.
 
+The directory is also what hashes the passwords. With OpenLDAP, whoever runs
+it sets ``olcPPolicyHashCleartext: TRUE`` on the password policy overlay;
+without it, the passwords set from the console are stored in clear.
+
 The :guilabel:`Password policies` page, in the :guilabel:`Reference data`
 section of the sidebar, shows them to the
 administrators the server lets manage them: in the usual deployment, those of

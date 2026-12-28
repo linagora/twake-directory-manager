@@ -44,6 +44,9 @@ ingress:
 
 # Directory the console administers.
 ldap:
+  # ldaps://…: over ldap://, the bind password and every password set cross
+  # the network in clear. For a private CA, mount its certificate with
+  # extraVolumes and name it in extraEnv.NODE_EXTRA_CA_CERTS.
   url: ""
   bindDn: ""
   base: ""
@@ -140,7 +143,8 @@ extraEnv: {}
 # one's plugins as the console's: DM_AUTH_PLUGINS, DM_CONSOLE_PLUGINS and
 # DM_EXTRA_PLUGINS, or DM_PLUGINS_OVERRIDE, and refuses one without an
 # authentication plugin. DM_CONSOLE: "false" leaves the console's page out.
-# No Ingress reaches them: the Service does.
+# No Ingress reaches them: the Service does, in plain HTTP; put TLS in front
+# of one called from outside the cluster's own network.
 instances: []
 #   # The API alone, for scripts, each request signed with HMAC (ldap-rest's
 #   # core/auth/hmac); authzLinid1 grants the service the branches the

@@ -212,6 +212,7 @@ objectClass: olcOverlayConfig
 objectClass: olcPPolicyConfig
 olcOverlay: {1}ppolicy
 olcPPolicyDefault: cn=default,ou=policies,dc=example,dc=com
+olcPPolicyHashCleartext: TRUE
 LDIF
   else
     # pwdReset, which the console sets to force a new password at next login, is an operational
@@ -229,6 +230,7 @@ objectClass: olcOverlayConfig
 objectClass: olcPPolicyConfig
 olcOverlay: ppolicy
 olcPPolicyDefault: cn=default,ou=policies,dc=example,dc=com
+olcPPolicyHashCleartext: TRUE
 LDIF
     # memberOf, which an account's card lists its mailing lists from, is kept by the memberof
     # overlay. The image loads it (and refint) for groupOfUniqueNames, the Twake groups are
