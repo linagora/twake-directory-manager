@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.21.1 (2026-12-28)
+
+Built on ldap-rest 2.15.5; 2.14.0 stays the oldest supported.
+
+### Security
+
+- ldap-rest 2.15.5 closes, among others,
+  [GHSA-34rw-gg95-p279](https://github.com/linagora/ldap-rest/security/advisories/GHSA-34rw-gg95-p279)
+  (a malformed request stopped the server, without signing in),
+  [GHSA-h36m-9rmf-vg89](https://github.com/linagora/ldap-rest/security/advisories/GHSA-h36m-9rmf-vg89)
+  (behind `core/auth/llng`, the wrong location rule could apply) and
+  [GHSA-7ff2-9vph-9c2r](https://github.com/linagora/ldap-rest/security/advisories/GHSA-7ff2-9vph-9c2r)
+  (an administrator could take an account of another organization out of its
+  administrator's hands)
+- The documentation asks for `ldaps://` and for a directory that hashes the
+  passwords: without `olcPPolicyHashCleartext: TRUE`, OpenLDAP stores in clear
+  those set from the console ([README](README.md#running-it), #474)
+
+### Changes
+
+- Naming an administrator, a helpdesk or a reader needs write on the account
+  named; the form still offers the others, refused on save
+  ([upgrade note](https://github.com/linagora/ldap-rest/blob/v2.15.5/docs/usage/upgrading.md#from-2153))
+- Setting a deletion date needs the right to delete the account
+- Behind `core/auth/llng`, a URL with an unencoded `\` or `#` is refused
+  ([upgrade note](https://github.com/linagora/ldap-rest/blob/v2.15.5/docs/usage/upgrading.md#coreauthllng-refuses-ambiguous-urls))
+
 ## v0.21.0 (2026-12-14)
 
 Requires ldap-rest 2.14.0 (was 2.1.0): upgrade the server first
