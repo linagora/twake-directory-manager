@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.21.2 (2027-01-01)
+
+Built on ldap-rest 2.15.6; 2.14.0 stays the oldest supported.
+
+### Security
+
+- ldap-rest 2.15.6 closes, among others,
+  [GHSA-937j-hxp7-6mfq](https://github.com/linagora/ldap-rest/security/advisories/GHSA-937j-hxp7-6mfq)
+  and
+  [GHSA-6x5g-mg9q-gv4v](https://github.com/linagora/ldap-rest/security/advisories/GHSA-6x5g-mg9q-gv4v)
+  (behind `core/auth/llng`, the wrong location rule could apply),
+  [GHSA-4cjg-8xqj-mmcq](https://github.com/linagora/ldap-rest/security/advisories/GHSA-4cjg-8xqj-mmcq)
+  (an entry whose organization link is answered under another name was not
+  filtered) and
+  [GHSA-ch89-7cjf-3h2x](https://github.com/linagora/ldap-rest/security/advisories/GHSA-ch89-7cjf-3h2x)
+  (a delegated group could show members of other organizations)
+
+### Changes
+
+- Behind `core/auth/llng`, a request whose query or encoded slash changes the
+  location rule applied is refused: check the location keys, and
+  `vhostMaintenance`, `vhostHttps` and `vhostPort`, before upgrading
+  ([upgrade notes](https://github.com/linagora/ldap-rest/blob/v2.15.6/docs/usage/upgrading.md#from-2155))
+
 ## v0.21.1 (2026-12-28)
 
 Built on ldap-rest 2.15.5; 2.14.0 stays the oldest supported.
