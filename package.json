@@ -1,6 +1,6 @@
 {
   "name": "twake-directory-manager",
-  "version": "0.21.2",
+  "version": "0.22.0",
   "description": "Administration console for an enterprise directory served by ldap-rest",
   "keywords": [
     "ldap",

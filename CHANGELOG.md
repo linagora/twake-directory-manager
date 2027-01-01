@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.22.0 (2027-01-01)
+
+Built on ldap-rest 2.16.0; 2.14.0 stays the oldest supported.
+
+### Security
+
+- From ldap-rest 2.16.0, where a deployment keeps a trash: an account deleted
+  while it administered organizations is listed, restored or deleted for good
+  only by who may write these organizations
+
+### Added
+
+- Sign-in through a SAML 2.0 provider, with `core/auth/saml`; _Sign out_ ends
+  the session there too ([README, Authentication](README.md#authentication))
+
+### Changes
+
+- The image is based on Debian instead of Alpine, without `npm`, `npx` nor
+  `wget`: a command of your own running `npx ldap-rest` becomes `ldap-rest`
+  ([upgrade notes](https://github.com/linagora/ldap-rest/blob/v2.16.0/docs/usage/upgrading.md#from-2156))
+
 ## v0.21.2 (2027-01-01)
 
 Built on ldap-rest 2.15.6; 2.14.0 stays the oldest supported.
