@@ -6,9 +6,13 @@ Built on ldap-rest 2.16.0; 2.14.0 stays the oldest supported.
 
 ### Security
 
-- From ldap-rest 2.16.0, where a deployment keeps a trash: an account deleted
-  while it administered organizations is listed, restored or deleted for good
-  only by who may write these organizations
+- ldap-rest 2.16.0 closes, among others,
+  [GHSA-w6p9-9hcx-r7jg](https://github.com/linagora/ldap-rest/security/advisories/GHSA-w6p9-9hcx-r7jg)
+  (where a deployment keeps a trash, restoring a deleted account could give it
+  back roles on organizations the restorer does not administer) and
+  [GHSA-m87r-jhvr-6w22](https://github.com/linagora/ldap-rest/security/advisories/GHSA-m87r-jhvr-6w22)
+  (under `core/auth/authzPerBranch`, a branch administrator could take over an
+  account with more rights)
 
 ### Added
 
