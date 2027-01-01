@@ -370,7 +370,7 @@ export class ConsoleApiClient {
   /**
    * Where to send the browser to end its session, when the server says.
    *
-   * Only OpenID Connect publishes one: it logs out at the provider too, and
+   * Only OpenID Connect and SAML publish one: it logs out at the provider too, and
    * without that the provider would log the caller straight back in. Behind
    * any other authentication the session is the host's, and so is ending it.
    * The route belongs to the server, not to its API, hence no prefix.
@@ -493,7 +493,9 @@ export class ConsoleApiClient {
     );
     this.apiPrefix = config.apiPrefix || this.apiPrefix;
     this.ldapBase = config.ldapBase || '';
-    this.logoutPath = config.features.openidconnect?.endpoints?.logout;
+    const { openidconnect, saml } = config.features;
+    this.logoutPath =
+      openidconnect?.endpoints?.logout ?? saml?.endpoints?.logout;
     const external = config.features.externalUsersInGroups;
     this.external =
       external?.enabled && external.branch

@@ -51,6 +51,8 @@ export interface ConfigResponse {
       schema?: EntitySchema;
     };
     openidconnect?: { endpoints?: { logout?: string } };
+    /** ldap-rest's `core/auth/saml`, from 2.16.0 */
+    saml?: { endpoints?: { logout?: string } };
     /** What the image's own plugin says about the console itself */
     console?: ConsoleFeatures;
     externalUsersInGroups?: {

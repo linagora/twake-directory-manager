@@ -569,6 +569,30 @@ LemonLDAP::NG and its configuration is reachable from the container:
 
 with this server's name in the file's `[node-handler] nodeVhosts`.
 
+A SAML 2.0 identity provider works too, from ldap-rest 2.16.0; prefer OpenID
+Connect when the provider speaks both:
+
+```sh
+  -e DM_AUTH_PLUGINS=core/auth/saml,core/auth/authzLinid1 \
+  -e DM_BASE_URL=https://directory.example.org \
+  -e DM_SAML_IDP_METADATA_FILE=/etc/saml/idp.xml \
+  -e DM_SAML_PRIVATE_KEY_FILE=/etc/saml/saml.key \
+  -e DM_SAML_CERTIFICATE_FILE=/etc/saml/saml.crt \
+  -e DM_SAML_USER_ATTRIBUTE=uid \
+  -e DM_EXTRA_PLUGINS=core/storage \
+  -e DM_STORAGE_BACKEND=file \
+  -e DM_STORAGE_FILE_DIRECTORY=/var/lib/ldap-rest \
+  -v /etc/saml:/etc/saml:ro \
+  -v directory-sessions:/var/lib/ldap-rest \
+```
+
+The provider sends the account's `uid` in the attribute
+`DM_SAML_USER_ATTRIBUTE` names. The container's `node` user (1000) must be able
+to read the key and write the storage directory, which keeps the sessions; with
+several replicas, use a storage they share. Signing out ends the session at the
+provider too. See ldap-rest's
+[SAML Authentication](https://github.com/linagora/ldap-rest/blob/master/docs/usage/plugins/auth/saml.md).
+
 ### The API alone, on another port
 
 One container can also serve the API alone, to scripts and other services,
@@ -788,7 +812,7 @@ by another application of the Workplace, need their origin in its `img-src`.
 ### ldap-rest version
 
 The console requires ldap-rest 2.14.0: the floor (`ldapRest.min` in
-`package.json`), which CI tests, and 2.15.6, the version the `Dockerfile`
+`package.json`), which CI tests, and 2.16.0, the version the `Dockerfile`
 builds on and CI also tests against (`ldapRest.tested`). A fallback for an older server
 is tagged `compat(ldap-rest<X.Y.Z)` where it stands, and `npm run lint`
 refuses it once the floor passes it, until it is removed. The base image is a

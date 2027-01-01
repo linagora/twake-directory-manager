@@ -7,7 +7,7 @@
 # The ldap-rest the console is tested against: `ldapRest.tested` in
 # package.json, which `npm run lint` checks this matches. The console
 # requires ldap-rest 2.14.0 (`ldapRest.min`, README, ldap-rest version).
-ARG LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:2.15.6
+ARG LDAP_REST_IMAGE=ghcr.io/linagora/ldap-rest:2.16.0
 
 # The console builds to JavaScript and CSS, which are the same whatever the
 # target architecture, so this stage runs natively. Left to follow the target
@@ -26,13 +26,17 @@ RUN npm run build && rm -f dist/*.map dist/twake-directory-manager.js dist/twake
 
 FROM ${LDAP_REST_IMAGE}
 
-# The base image's Alpine packages age between its release and this build:
-# upgrade them as root, and npm too, whose bundled tar 7.5.11 in 2.0.1's base
-# image still carries CVE-2026-59873 (fixed in 7.5.19); npm 11.21.1 bundles
-# tar 7.5.22. The image's CMD runs as the base image's node user, restored
-# below.
+# The base image's packages age between its release and this build: upgrade
+# them as root. ldap-rest 2.16.0 moved from Alpine, with npm, to Debian,
+# without; CI also builds on the oldest supported one. There, npm is upgraded
+# too: the tar it bundles carries CVE-2026-59873, and npm 11.21.1's does not.
+# The image's CMD runs as the base image's node user, restored below.
 USER root
-RUN apk upgrade --no-cache && npm install -g npm@11.21.1 && npm cache clean --force
+RUN if command -v apk >/dev/null; then \
+    apk upgrade --no-cache && npm install -g npm@11.21.1 && npm cache clean --force; \
+  else \
+    apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*; \
+  fi
 USER node
 
 # Inside ldap-rest's own static directory rather than in place of it, so the
@@ -103,4 +107,5 @@ ENV DM_CONSOLE_PLUGINS=core/static,/app/plugins/consoleRoot.mjs,/app/plugins/con
 
 EXPOSE 8081
 ENTRYPOINT ["twake-directory-manager"]
-CMD ["npx", "ldap-rest"]
+# Not `npx ldap-rest`: the image has no npx from ldap-rest 2.16.0
+CMD ["node", "/app/node_modules/ldap-rest/bin/index.mjs"]

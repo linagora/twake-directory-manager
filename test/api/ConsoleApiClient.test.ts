@@ -823,6 +823,19 @@ describe('ConsoleApiClient', () => {
     // The server's route, not the API's: no prefix.
     expect(oidc.logoutUrl).to.equal(`${baseUrl}/logout`);
 
+    nock(baseUrl)
+      .get('/api/v1/config')
+      .reply(200, {
+        apiPrefix: '/api',
+        ldapBase: '',
+        features: {
+          saml: { enabled: true, endpoints: { logout: '/saml/logout' } },
+        },
+      });
+    const saml = new ConsoleApiClient(baseUrl);
+    await saml.discover();
+    expect(saml.logoutUrl).to.equal(`${baseUrl}/saml/logout`);
+
     // A server naming the plugin without a logout route: nothing to link
     // to. (An ldap-rest older than the logout support names no
     // `openidconnect` at all, which the last case covers.)
